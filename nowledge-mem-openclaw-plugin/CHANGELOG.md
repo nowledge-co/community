@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.47] - 2026-11-29
+
+- Register CLI commands in metadata-only hosts without initializing the gateway runtime.
+- Distinguish configured context engines from per-turn activation and treat blank key values as unset in diagnostics.
+
 ## [0.8.46] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.

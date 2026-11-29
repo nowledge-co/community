@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildMemoryContextBlock } from "../main.js";
+import { automaticRecallQuery, buildMemoryContextBlock } from "../main.js";
+
+test("automatic recall bounds the query without splitting Unicode characters", () => {
+	const prefix = "问".repeat(255) + "🧠";
+	assert.equal(automaticRecallQuery(prefix + " heartbeat".repeat(500)), prefix);
+	assert.equal(automaticRecallQuery("a short question"), "a short question");
+});
 
 const memory = (title, content, extra = {}) => ({ title, content, score: 0.8, ...extra });
 
