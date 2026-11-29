@@ -48,6 +48,25 @@ export default {
 
 	register(api) {
 		const logger = api.logger;
+		if (api.registrationMode === "cli-metadata") {
+			// This host mode deliberately provides no runtime.system. Register
+			// commands without touching runtime or activating any gateway hooks.
+			api.registerCli(({ program }) => {
+				const cfg = parseConfig(api.pluginConfig, logger);
+				const http = new NowledgeMemClient(logger, undefined, cfg);
+				return createCliRegistrar({
+					checkHealth: async () => Boolean(await http.apiJson("GET", "/health", undefined, 5000)),
+					search: async (query, limit) => {
+						const qs = new URLSearchParams({ q: query, limit: String(Math.max(1, Math.min(100, limit))) });
+						const data = await http.apiJson("GET", `/memories/search?${qs}`);
+						return (data.memories ?? []).map((m) => ({
+							title: m.title, content: String(m.content ?? ""), score: Number(m.confidence ?? m.metadata?.similarity_score ?? 0),
+						}));
+					},
+				}, logger)({ program });
+			}, { descriptors: [{ name: "nowledge-mem", description: "Nowledge Mem knowledge base commands", hasSubcommands: true }] });
+			return;
+		}
 		const cfg = parseConfig(api.pluginConfig, logger);
 		const client = new NowledgeMemClient(logger, api.runtime.system, {
 			apiUrl: cfg.apiUrl,

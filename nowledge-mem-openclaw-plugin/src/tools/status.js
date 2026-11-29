@@ -24,6 +24,7 @@ export function createStatusTool(client, _logger, cfg, runtimeInfo = {}) {
 			properties: {},
 		},
 		async execute() {
+			const apiKeySet = typeof cfg.apiKey === "string" && cfg.apiKey.trim().length > 0;
 			const lines = [];
 			const details = {};
 			const sources = cfg._sources || {};
@@ -194,20 +195,23 @@ export function createStatusTool(client, _logger, cfg, runtimeInfo = {}) {
 			if (ceActive) {
 				if (ceSlot === NOWLEDGE_MEM_CONTEXT_ENGINE_COMPAT_ALIAS) {
 					lines.push(
-						`Context Engine slot: ${NOWLEDGE_MEM_CONTEXT_ENGINE_COMPAT_ALIAS} (active via compatibility alias)`,
+						`Context Engine slot: ${NOWLEDGE_MEM_CONTEXT_ENGINE_COMPAT_ALIAS} (configured via compatibility alias)`,
 					);
 					lines.push(
 						`  OpenClaw selected the plugin id for the context-engine slot. ${NOWLEDGE_MEM_CONTEXT_ENGINE_ID} remains the canonical manual setting.`,
 					);
 				} else {
 					lines.push(
-						`Context Engine slot: ${NOWLEDGE_MEM_CONTEXT_ENGINE_ID} (active)`,
+						`Context Engine slot: ${NOWLEDGE_MEM_CONTEXT_ENGINE_ID} (configured)`,
 					);
 				}
 				lines.push(
+					"  Registration does not prove per-turn activation. OpenClaw can use legacy on turns requiring durable transcript fencing.",
+				);
+				lines.push(
 					hookCaptureAllowed
-						? "  Thread capture runs through Context Engine afterTurn with hook fallback (agent_end, after_compaction, before_reset)."
-						: "  Thread capture runs through Context Engine afterTurn; the agent_end fallback is blocked by OpenClaw policy.",
+						? "  When selected, Context Engine afterTurn captures threads; capture hooks are available as fallback."
+						: "  When selected, Context Engine afterTurn captures threads; the agent_end fallback is blocked by OpenClaw policy.",
 				);
 			} else if (isNowledgeMemContextEngineSlot(ceSlot)) {
 				if (ceSlot === NOWLEDGE_MEM_CONTEXT_ENGINE_COMPAT_ALIAS) {
@@ -261,14 +265,14 @@ export function createStatusTool(client, _logger, cfg, runtimeInfo = {}) {
 			const mode = remote ? "remote" : "local";
 			details.mode = mode;
 			details.apiUrl = cfg.apiUrl || "http://127.0.0.1:14242";
-			details.apiKeySet = Boolean(cfg.apiKey);
+			details.apiKeySet = apiKeySet;
 			details.space = cfg.space || null;
 			details.spaceSource = sources.space || "default";
 
 			lines.push(
 				`Mode: ${remote ? `Remote (${cfg.apiUrl})` : "Local (127.0.0.1:14242)"}`,
 			);
-			lines.push(`API key: ${cfg.apiKey ? "set" : "not set"}`);
+			lines.push(`API key: ${apiKeySet ? "set" : "not set"}`);
 			lines.push(
 				`Ambient space: ${cfg.space ? `${cfg.space} (${details.spaceSource})` : "Default"}`,
 			);
@@ -353,7 +357,7 @@ export function createStatusTool(client, _logger, cfg, runtimeInfo = {}) {
 					lines.push(
 						"  Check that apiUrl is correct and the server is running.",
 					);
-					if (!cfg.apiKey) {
+					if (!apiKeySet) {
 						lines.push("  Remote mode usually requires an API key.");
 					}
 				} else {
@@ -429,7 +433,7 @@ export function createStatusTool(client, _logger, cfg, runtimeInfo = {}) {
 				},
 				apiUrl: { value: cfg.apiUrl || "(local)", source: sources.apiUrl },
 				apiKey: {
-					value: cfg.apiKey ? "(set)" : "(not set)",
+					value: apiKeySet ? "(set)" : "(not set)",
 					source: sources.apiKey,
 				},
 			};

@@ -657,6 +657,11 @@ function laterUpdateNote(update) {
 	return `updated later (${stated}): ${escapeForInline(update?.title || "Untitled", RECALL_ITEM_CHARS)}`;
 }
 
+export function automaticRecallQuery(text) {
+	// At most 512 UTF-16 units are needed for 256 Unicode code points.
+	return Array.from(text.slice(0, 512)).slice(0, 256).join("");
+}
+
 export function buildMemoryContextBlock(workingMemory, results, options = {}) {
 	const includeCliPlaybook = options.includeCliPlaybook === true;
 	const contextBundle = options.contextBundle;
@@ -1968,7 +1973,7 @@ export async function activate(context) {
 					);
 					wm = await client.readWorkingMemory();
 				}
-				const results = await client.search(currentContent, maxRecallResults);
+				const results = await client.search(automaticRecallQuery(currentContent), maxRecallResults);
 				const contextBlock = buildMemoryContextBlock(wm, results, {
 					contextBundle,
 					includeCliPlaybook: injectCliPlaybook,

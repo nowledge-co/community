@@ -25,7 +25,7 @@ test("status tool reports the configured context engine slot", async () => {
 		maxThreadMessageChars: 4000,
 		corpusSupplement: false,
 		apiUrl: "http://127.0.0.1:14242",
-		apiKey: "",
+		apiKey: "  ",
 		space: "",
 		_sources: {
 			sessionContext: "default",
@@ -50,6 +50,9 @@ test("status tool reports the configured context engine slot", async () => {
 	});
 
 	const result = await tool.execute();
+	assert.equal(result.details.apiKeySet, false);
+	assert.match(result.content[0].text, /API key: not set/);
+	assert.match(result.content[0].text, /durable transcript fencing/);
 
 	assert.equal(result.details.contextEngineSlot, "nowledge-mem");
 	assert.equal(result.details.captureMode, "context-engine+hooks");
@@ -57,7 +60,7 @@ test("status tool reports the configured context engine slot", async () => {
 	assert.equal(result.details.spaceSource, "default");
 	assert.match(
 		result.content[0].text,
-		/Context Engine slot: nowledge-mem \(active\)/,
+		/Context Engine slot: nowledge-mem \(configured\)/,
 	);
 	assert.match(result.content[0].text, /Ambient space:/);
 	assert.equal(result.details.pluginToolsAllowed, true);
@@ -179,7 +182,7 @@ test("status tool treats the plugin id as a compatible context engine slot", asy
 	assert.equal(result.details.captureMode, "context-engine+hooks");
 	assert.match(
 		result.content[0].text,
-		/Context Engine slot: openclaw-nowledge-mem \(active via compatibility alias\)/,
+		/Context Engine slot: openclaw-nowledge-mem \(configured via compatibility alias\)/,
 	);
 	assert.match(
 		result.content[0].text,
