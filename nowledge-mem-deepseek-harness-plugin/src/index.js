@@ -46,6 +46,7 @@ const DEFAULT_PROMPT_MAX_CHARS = 4_000
 const DEFAULT_THREAD_MESSAGE_MAX_CHARS = 16_000
 const DEFAULT_RECALL_LIMIT = 8
 const DEFAULT_TIMEOUT_MS = 8_000
+const BRIDGE_NOTICE_TIMEOUT_MS = 5_000
 const DEFAULT_STDOUT_MAX_BYTES = 512 * 1024
 
 export const Config = z.object({
@@ -523,8 +524,8 @@ export function apply(ctx, config = {}) {
     const startup = bridgeStartupHint(process.env, resolved.cliPath)
     const hint = startup ? [startup, bridgeSessionHint('deepseek-harness', sessionId)].filter(Boolean).join('\n') : ''
     if (hasBridgeNoticeCache()) {
-      const notice = await bridgeNoticeWithRunner('deepseek-harness', sessionId, async (args, timeout) => {
-        const result = await runNmem(ctx, {...resolved, commandTimeoutMs: timeout, stdoutMaxBytes: 65536, allowDangerFullAccessRetry: false}, ['--json', ...args, '--event=tool'], signal, false, undefined, agent.session)
+      const notice = await bridgeNoticeWithRunner('deepseek-harness', sessionId, async args => {
+        const result = await runNmem(ctx, {...resolved, commandTimeoutMs: BRIDGE_NOTICE_TIMEOUT_MS, stdoutMaxBytes: 65536, allowDangerFullAccessRetry: false}, ['--json', ...args, '--event=tool'], signal, false, undefined, agent.session)
         const stdout = successfulStdout(result)
         return {ok: stdout !== undefined, stdout: stdout ?? ''}
       })

@@ -146,6 +146,7 @@ test('generic notice uses actual DSH session and local command on active steps',
   const result = await host.step()
   assert.equal(host.requests.length, 1)
   assert.match(host.requests[0].command, /bridge.*notices.*check/u)
+  assert.equal(host.requests[0].timeoutMs, 5_000)
   assert.ok(host.requests[0].command.includes('--session-id=' + host.session.header.id))
   assert.ok(host.requests[0].command.includes('--event=tool'))
   const notice = result.messages[1]
