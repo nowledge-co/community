@@ -257,7 +257,7 @@ def merge_hooks_json(*, include_fallback: bool = True) -> None:
                 {
                     "type": "command",
                     "command": _mailbox_hook_command(),
-                    "timeout": 1,
+                    "timeout": 5,
                     "statusMessage": "Checking cached Nowledge Bridge arrivals...",
                 },
             ],
@@ -285,7 +285,7 @@ def merge_hooks_json(*, include_fallback: bool = True) -> None:
                     {
                         "type": "command",
                         "command": _mailbox_hook_command(event),
-                        "timeout": 1,
+                        "timeout": 5,
                         "statusMessage": "Checking cached Nowledge Bridge arrivals...",
                     }
                 ],

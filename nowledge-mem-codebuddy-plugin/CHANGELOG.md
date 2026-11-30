@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.4] - Unreleased
+
+- Allow extra time for local Bridge arrival hooks under host load.
+
 ## 0.1.3
 
 - Consume local Bridge mailbox notices for actual host sessions and release subscriptions on session end.

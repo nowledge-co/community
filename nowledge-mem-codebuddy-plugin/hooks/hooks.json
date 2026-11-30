@@ -27,7 +27,7 @@
           {
             "type": "command",
             "command": "sh \"${CODEBUDDY_PLUGIN_ROOT}/hooks/bridge-host-hook.sh\"",
-            "timeout": 2
+            "timeout": 5
           }
         ]
       }
@@ -47,7 +47,7 @@
           {
             "type": "command",
             "command": "sh \"${CODEBUDDY_PLUGIN_ROOT}/hooks/bridge-host-hook.sh\"",
-            "timeout": 2
+            "timeout": 5
           }
         ]
       }
@@ -100,7 +100,7 @@
           {
             "type": "command",
             "command": "sh \"${CODEBUDDY_PLUGIN_ROOT}/hooks/bridge-host-hook.sh\"",
-            "timeout": 2
+            "timeout": 5
           }
         ]
       }
