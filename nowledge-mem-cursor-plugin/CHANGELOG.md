@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.8] - Unreleased
+
+- Allow extra time for local Bridge arrival hooks under host load.
+
 ## [0.2.7] - Unreleased
 
 - Find Bridge contacts across accessible Spaces before asking for a Space, preserving the approved sender and communication scope.

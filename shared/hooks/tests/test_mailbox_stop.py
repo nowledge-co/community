@@ -454,9 +454,31 @@ class MailboxStateTests(unittest.TestCase):
             notices = [hook for hook in hooks if script in hook["command"]]
             self.assertEqual(len(notices), 1)
             self.assertFalse(notices[0].get("async", False))
-            self.assertEqual(notices[0]["timeout"], 1)
+            self.assertEqual(notices[0]["timeout"], 5)
+            for event in ("UserPromptSubmit", "PostToolUse", "SessionEnd"):
+                event_notices = [
+                    hook
+                    for entry in config["hooks"][event]
+                    for hook in entry["hooks"]
+                    if script in hook.get("command", "")
+                ]
+                self.assertEqual(len(event_notices), 1, event)
+                self.assertEqual(event_notices[0]["timeout"], 5, event)
             if package == "nowledge-mem-codex-plugin":
                 self.assertIn(script, notices[0]["commandWindows"])
+
+    def test_other_host_bridge_hooks_have_headroom(self):
+        for package, events, marker in (
+            ("nowledge-mem-cursor-plugin", ("sessionStart", "sessionEnd", "postToolUse"), "bridge-notice.mjs"),
+            ("nowledge-mem-codebuddy-plugin", ("SessionStart", "UserPromptSubmit", "SessionEnd"), "bridge-host-hook.sh"),
+        ):
+            config = json.loads((ROOT / package / "hooks/hooks.json").read_text())
+            for event in events:
+                groups = config["hooks"][event]
+                hooks = [hook for group in groups for hook in group.get("hooks", [group])]
+                notices = [hook for hook in hooks if marker in hook.get("command", "")]
+                self.assertEqual(len(notices), 1, (package, event))
+                self.assertEqual(notices[0]["timeout"], 5, (package, event))
 
     def test_real_launchers_work_from_an_unrelated_directory(self):
         with tempfile.TemporaryDirectory(prefix="mailbox launcher ") as directory:

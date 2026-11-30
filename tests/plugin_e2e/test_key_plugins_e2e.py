@@ -332,7 +332,7 @@ def test_key_plugin_static_contracts_are_declared():
     claude_read_skill = (CLAUDE_PLUGIN / "skills" / "read-working-memory" / "SKILL.md").read_text(encoding="utf-8")
     claude_search_skill = (CLAUDE_PLUGIN / "skills" / "search-memory" / "SKILL.md").read_text(encoding="utf-8")
     assert claude_manifest["name"] == "nowledge-mem"
-    assert claude_manifest["version"] == "0.7.43"
+    assert claude_manifest["version"] == "0.7.44"
     assert claude_marketplace_plugin["version"] == claude_manifest["version"]
     assert registry_by_id["claude-code"]["version"] == claude_manifest["version"]
     assert registry_by_id["grok"]["version"] == claude_manifest["version"]
@@ -404,7 +404,7 @@ def test_key_plugin_static_contracts_are_declared():
     codex_save_hook = (CODEX_PLUGIN / "hooks" / "nmem-stop-save.py").read_text(encoding="utf-8")
     codex_runtime = (CODEX_PLUGIN / "hooks" / "nmem_runtime.py").read_text(encoding="utf-8")
     assert codex_manifest["name"] == "nowledge-mem"
-    assert codex_manifest["version"] == "0.1.59"
+    assert codex_manifest["version"] == "0.1.60"
     assert registry_by_id["codex-cli"]["version"] == codex_manifest["version"]
     assert codex_manifest["skills"] == "./skills/"
     assert codex_manifest["mcpServers"] == "./.mcp.json"
@@ -584,7 +584,7 @@ def test_key_plugin_static_contracts_are_declared():
 
     droid_manifest = _read_json(DROID_PLUGIN / ".factory-plugin" / "plugin.json")
     droid_hooks = _read_json(DROID_PLUGIN / "hooks" / "hooks.json")
-    assert droid_manifest["version"] == "0.1.4"
+    assert droid_manifest["version"] == "0.1.5"
     assert "--source-app droid" in json.dumps(droid_hooks)
     assert "NMEM_AGENT_ID" in json.dumps(droid_hooks)
     assert "NMEM_HOST_AGENT_ID" in json.dumps(droid_hooks)
@@ -593,7 +593,7 @@ def test_key_plugin_static_contracts_are_declared():
 
     gemini_pkg = _read_json(GEMINI_PLUGIN / "package.json")
     gemini_hook = (GEMINI_PLUGIN / "hooks" / "session-start.mjs").read_text(encoding="utf-8")
-    assert gemini_pkg["version"] == "0.1.11"
+    assert gemini_pkg["version"] == "0.1.12"
     assert "context', '--source-app', 'gemini-cli'" in gemini_hook
     assert "NMEM_AGENT_ID" in gemini_hook
     assert "NMEM_HOST_AGENT_ID" in gemini_hook
@@ -638,7 +638,7 @@ def test_key_plugin_static_contracts_are_declared():
     cursor_working_memory_skill = (
         CURSOR_PLUGIN / "skills" / "read-working-memory" / "SKILL.md"
     ).read_text(encoding="utf-8")
-    assert cursor_manifest["version"] == "0.2.7"
+    assert cursor_manifest["version"] == "0.2.8"
     assert cursor_hooks["hooks"]["sessionStart"][0] == {
         "command": 'node "${CURSOR_PLUGIN_ROOT}/hooks/session-start.mjs"',
         "timeout": 15,
@@ -709,7 +709,7 @@ def test_key_plugin_static_contracts_are_declared():
         "marketplace remove"
         not in registry_by_id["workbuddy"]["install"]["updateCommand"]
     )
-    assert codebuddy_manifest["version"] == "0.1.3"
+    assert codebuddy_manifest["version"] == "0.1.4"
     assert registry_by_id["codebuddy"]["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["source"] == f"./{CODEBUDDY_PLUGIN.name}"
@@ -1611,8 +1611,8 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
     assert by_id["copilot-cli"]["version"] == "0.1.8"
-    assert by_id["gemini-cli"]["version"] == "0.1.11"
-    assert by_id["cursor"]["version"] == "0.2.7"
+    assert by_id["gemini-cli"]["version"] == "0.1.12"
+    assert by_id["cursor"]["version"] == "0.2.8"
     assert by_id["cursor"]["transport"] == "mcp+hook"
     assert by_id["cursor"]["capabilities"]["autoCapture"] is True
     assert by_id["cursor"]["threadSave"]["method"] == "hook+cli-native"
@@ -1626,7 +1626,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "/nmem-graph-explore" in by_id["google-antigravity"]["slashCommands"]
     assert "nmem-bridge-chat" in by_id["google-antigravity"]["skills"]
     assert "/nmem-bridge-chat" in by_id["google-antigravity"]["slashCommands"]
-    assert by_id["droid"]["version"] == "0.1.4"
+    assert by_id["droid"]["version"] == "0.1.5"
     assert by_id["openclaw"]["version"] == _read_json(OPENCLAW_PLUGIN / "package.json")["version"]
     assert by_id["proma"]["version"] == "0.1.10"
     assert by_id["opencode"]["version"] == "0.4.11"

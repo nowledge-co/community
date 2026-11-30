@@ -35,7 +35,7 @@
           {
             "type": "command",
             "command": "node",
-            "timeout": 2,
+            "timeout": 5,
             "args": [
               "${DROID_PLUGIN_ROOT}/hooks/bridge-notice.mjs"
             ]
@@ -57,7 +57,7 @@
           {
             "type": "command",
             "command": "node",
-            "timeout": 2,
+            "timeout": 5,
             "args": [
               "${DROID_PLUGIN_ROOT}/hooks/bridge-notice.mjs"
             ]
@@ -71,7 +71,7 @@
           {
             "type": "command",
             "command": "node",
-            "timeout": 2,
+            "timeout": 5,
             "args": [
               "${DROID_PLUGIN_ROOT}/hooks/bridge-notice.mjs"
             ]

@@ -76,6 +76,7 @@ test('Droid exec-form hook preserves actual session correlation without Python',
   for (const event of ['SessionStart','UserPromptSubmit','SessionEnd']) {
     const hook = config.hooks[event].flatMap(group => group.hooks).find(hook => hook.args?.[0]?.endsWith('/bridge-notice.mjs'))
     assert.equal(hook.command, 'node')
+    assert.equal(hook.timeout, 5)
     assert.deepEqual(hook.args, ['${DROID_PLUGIN_ROOT}/hooks/bridge-notice.mjs'])
   }
   const result = spawnSync(process.execPath, [fileURLToPath(new URL('bridge-notice.mjs', root))], {input:JSON.stringify({hook_event_name:'SessionStart',session_id:'actual-droid-session'}), encoding:'utf8', env:{...process.env,NMEM_BRIDGE_INBOX_ON_START:'1',NMEM_AGENT_CONTEXT:'fixture'}})

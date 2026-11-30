@@ -53,7 +53,7 @@
           {
             "type": "command",
             "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
-            "timeout": 1,
+            "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
         ]
@@ -82,7 +82,7 @@
           {
             "type": "command",
             "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
-            "timeout": 1,
+            "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
         ]
@@ -114,7 +114,7 @@
           {
             "type": "command",
             "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/subscriptions.json\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
-            "timeout": 1,
+            "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
         ]
@@ -126,7 +126,7 @@
           {
             "type": "command",
             "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
-            "timeout": 1,
+            "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
         ]

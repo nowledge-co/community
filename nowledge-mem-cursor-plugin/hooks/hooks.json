@@ -8,7 +8,7 @@
       },
       {
         "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/bridge-notice.mjs\"",
-        "timeout": 2
+        "timeout": 5
       }
     ],
     "stop": [
@@ -20,13 +20,13 @@
     "sessionEnd": [
       {
         "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/bridge-notice.mjs\"",
-        "timeout": 2
+        "timeout": 5
       }
     ],
     "postToolUse": [
       {
         "command": "node \"${CURSOR_PLUGIN_ROOT}/hooks/bridge-notice.mjs\"",
-        "timeout": 2
+        "timeout": 5
       }
     ]
   }
