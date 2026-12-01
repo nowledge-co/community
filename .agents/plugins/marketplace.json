@@ -7,8 +7,10 @@
     {
       "name": "nowledge-mem",
       "source": {
-        "source": "local",
-        "path": "./nowledge-mem-codex-plugin"
+        "source": "git-subdir",
+        "url": "https://github.com/nowledge-co/community.git",
+        "path": "nowledge-mem-codex-plugin",
+        "sha": "e340cef4a1ee976157df633d55e16141e449a6d3"
       },
       "policy": {
         "installation": "AVAILABLE",

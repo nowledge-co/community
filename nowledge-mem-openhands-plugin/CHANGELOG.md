@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.6] - Unreleased
+
+- Added a credential-free stdio setup for nmem 0.10.126+ without changing existing HTTP installations.
+
 ## [0.1.5] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.
