@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.5] - Unreleased
+
+- The default MCP connection follows the CLI workspace when a session starts (nmem 0.10.126+). Explicit MCP URL overrides still use HTTP, with the existing external-agent tool profile.
+
 ## [0.2.4] - Unreleased
 
 - Allow extra time for local Bridge notice checks under host load.

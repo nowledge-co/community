@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.4] - Unreleased
+
+- MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.
+
 ## [0.2.3] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.
