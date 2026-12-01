@@ -285,7 +285,8 @@ def merge_hooks_json(*, include_fallback: bool = True) -> None:
                     {
                         "type": "command",
                         "command": _mailbox_hook_command(event),
-                        "timeout": 5,
+                        # Codex caps SessionEnd hooks at three seconds.
+                        "timeout": 3 if event == "SessionEnd" else 5,
                         "statusMessage": "Checking cached Nowledge Bridge arrivals...",
                     }
                 ],
