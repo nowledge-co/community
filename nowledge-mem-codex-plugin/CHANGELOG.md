@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.62] - Unreleased
+
+- Explain how to diagnose a confirmed Bridge sandbox access failure while preserving the original connection and operation.
+
 ## [0.1.60] - Unreleased
 
 - Allow additional time for local Bridge arrival hooks to finish under host load.

@@ -164,6 +164,23 @@ is not discovered or Bridge is confirmed absent, use the public
 [install entry](https://mem.nowledge.co/SKILL.md) for supported installation.
 Do not silently install, reconnect or grant permissions while inspecting.
 
+## Diagnose a sandbox access failure
+
+If a Bridge operation shows that the host sandbox denied access to the current
+connection's local credential or lock files, or blocked its network access,
+explain the evidence and use the host's approval mechanism to retry the same
+safe, read-only diagnostic outside the sandbox. Preserve the executable, login,
+backend, approved Context and Space, native session, and original proof. If
+approval is denied, report the blocker; do not bypass the sandbox.
+If the original operation is known to have failed before any registration or
+message effect, use the same approval path to retry that operation unchanged.
+
+`context_state: required`, `delivery_ready: null`, an HTTP authorization refusal,
+or a timeout alone does not establish a sandbox failure. Follow the actual
+diagnostic and preserve known backend refusals. For a preparation or message
+operation whose outcome is uncertain, inspect and recover the same original as
+described below before any retry; never send a replacement or replace its proof.
+
 ## Send, receive and continue
 
 Use the commands actually shown by installed help. With direct Cloud Bridge,
