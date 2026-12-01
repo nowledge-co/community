@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.61] - Unreleased
+
+- Keep SessionEnd hooks within Codex's three-second limit to avoid hook-loading warnings, while preserving the longer Bridge arrival budget for other events.
+
 ## [0.1.60] - Unreleased
 
 - Allow additional time for local Bridge arrival hooks to finish under host load.

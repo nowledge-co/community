@@ -813,6 +813,15 @@ class HookTests(unittest.TestCase):
 
 
 class PackagedHookConfigTests(unittest.TestCase):
+    def test_mailbox_timeouts_respect_session_end_host_cap(self):
+        hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]
+        for event in ("SessionEnd", "UserPromptSubmit", "PostToolUse", "Stop"):
+            mailbox = [hook for entry in hooks[event] for hook in entry["hooks"]
+                       if "nmem-mailbox-stop.py" in hook.get("command", "")]
+            self.assertTrue(mailbox, event)
+            for hook in mailbox:
+                self.assertEqual(hook["timeout"], 3 if event == "SessionEnd" else 5, event)
+
     def test_packaged_hooks_json_uses_strict_codex_schema(self):
         payload = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))
 
@@ -1435,6 +1444,23 @@ class LauncherTests(unittest.TestCase):
 
 
 class InstallHookTests(unittest.TestCase):
+    def test_installed_mailbox_timeouts_respect_host_cap_and_preserve_other_hooks(self):
+        other = {"type": "command", "command": "echo keep", "timeout": 2}
+        self.module.GLOBAL_HOOKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.module.GLOBAL_HOOKS_FILE.write_text(json.dumps({"hooks": {
+            "SessionEnd": [{"hooks": [other]}],
+        }}), encoding="utf-8")
+        for _ in range(2):
+            self.module.merge_hooks_json()
+            hooks = self.module.load_json(self.module.GLOBAL_HOOKS_FILE)["hooks"]
+            self.assertEqual(hooks["SessionEnd"][0]["hooks"], [other])
+            self.assertEqual(len(hooks["SessionEnd"]), 2)
+            for event in ("SessionEnd", "UserPromptSubmit", "PostToolUse", "Stop"):
+                mailbox = [hook for entry in hooks[event] for hook in entry["hooks"]
+                           if "mailbox-stop.py" in hook.get("command", "")]
+                self.assertEqual(len(mailbox), 1, event)
+                self.assertEqual(mailbox[0]["timeout"], 3 if event == "SessionEnd" else 5, event)
+
     def setUp(self):
         self.module = load_module("install_hooks", INSTALL_MODULE_PATH)
         self.temp_dir = tempfile.TemporaryDirectory()
