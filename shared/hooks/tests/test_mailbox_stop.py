@@ -463,7 +463,10 @@ class MailboxStateTests(unittest.TestCase):
                     if script in hook.get("command", "")
                 ]
                 self.assertEqual(len(event_notices), 1, event)
-                self.assertEqual(event_notices[0]["timeout"], 5, event)
+                expected_timeout = (
+                    3 if package == "nowledge-mem-codex-plugin" and event == "SessionEnd" else 5
+                )
+                self.assertEqual(event_notices[0]["timeout"], expected_timeout, (package, event))
             if package == "nowledge-mem-codex-plugin":
                 self.assertIn(script, notices[0]["commandWindows"])
 
