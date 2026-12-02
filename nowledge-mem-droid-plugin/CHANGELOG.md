@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.6] - Unreleased
+
+- Run lifecycle context hooks on Windows and Unix hosts.
+
 ## [0.1.5] - Unreleased
 
 - Allow extra time for local Bridge arrival hooks under host load.

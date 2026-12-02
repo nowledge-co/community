@@ -1,6 +1,6 @@
 {
   "name": "nowledge-mem",
-  "version": "0.1.61",
+  "version": "0.1.62",
   "description": "Your Codex agent remembers past decisions, finds relevant context, and learns from every session, across all your AI tools.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
@@ -10,7 +10,10 @@
     "shortDescription": "Memory that follows you across AI tools",
     "developerName": "Nowledge Labs",
     "category": "Productivity",
-    "capabilities": ["Read", "Write"],
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
     "websiteURL": "https://mem.nowledge.co",
     "defaultPrompt": [
       "What was I working on?",

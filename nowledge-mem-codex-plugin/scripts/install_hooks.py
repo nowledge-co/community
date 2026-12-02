@@ -175,16 +175,10 @@ def _hook_command() -> str:
 
 
 def _mailbox_hook_command(event: str = "Stop") -> str:
-    state_file = "subscriptions.json" if event == "SessionEnd" else "enabled"
     command = f"{_quote_for_hook_command(Path(sys.executable))} {_quote_for_hook_command(HOOKS_DIR / 'nowledge-mem-mailbox-stop.py')}"
     if os.name == "nt":
-        return (
-            f'if defined NMEM_CLI_CONFIG_DIR (if exist "%NMEM_CLI_CONFIG_DIR%\\bridge-notices-v1\\{state_file}" ('
-            + command
-            + f')) else (if exist "%USERPROFILE%\\.nowledge-mem\\bridge-notices-v1\\{state_file}" ('
-            + command
-            + "))"
-        )
+        return command
+    state_file = "subscriptions.json" if event == "SessionEnd" else "enabled"
     return (
         '[ -f "${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/'
         + state_file
