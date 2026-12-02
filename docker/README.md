@@ -179,7 +179,9 @@ Caddy.
 
 A browser or desktop app connected to the Docker server is a remote client, even when reached through an SSH port forward. It shows the connection URL and key rather than privileged tunnel controls.
 
-**Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. There is no documented supported command in this build to set a named tunnel URL and token without rotating the Mem API key. Continue using Quick Link if a changing URL is acceptable. If a stable Dots MCP endpoint is required, wait for a Docker release with a documented host-side named tunnel setup; do not assume that upgrading alone enables it. The internal local management API is not a supported configuration interface.
+**Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. To configure a named tunnel without rotating an existing Mem API key, follow the [maintainer's container-loopback workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7256044442): create the tunnel and public hostname in Cloudflare, configure its HTTPS origin and token from inside the container, then start it with `nmem remote-access start`. The issue reporter confirmed the tunnel running on ARM64.
+
+Dots browser pairing is a separate step. The [host-side pairing workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7268787022) uses container loopback to generate a pairing URL, which must be opened in the same browser profile as Dots. The issue does not yet confirm successful pairing.
 
 Earlier images did not bundle `cloudflared` and asked you to run a sidecar. That step is gone.
 
