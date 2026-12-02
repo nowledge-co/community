@@ -36,30 +36,53 @@ On Windows PowerShell:
 
 ## Save or move to a Space the user names
 
-For requests such as "save this conversation to the Test Space". Act on this
-conversation only. Never create a Space or change a folder's Space.
+For requests such as "save this conversation to the Test Space", act only on
+the current conversation in an existing Space.
 
-1. Read the current session ID: `$CODEX_THREAD_ID`. Run every `nmem` command below through the packaged runner. If it is empty, say the session could
-   not be identified and stop. Do not pick the newest session instead.
-2. Check for the Thread: `nmem --json t show codex-<session-id> -n 1`.
-3. If it exists, preview with
-   `nmem --json t move codex-<session-id> --to-space "<name>" --dry-run`. If the target is a
-   shared Space or the preview shows people who cannot read the Thread today,
-   name the Space and ask before continuing. Then move the same Thread:
-   `nmem --json t move codex-<session-id> --to-space "<name>" --force`.
-   If it is already in that Space, there is nothing to move.
-4. If it does not exist, and the target is shared, ask first. Then run
-   `nmem --json t save --from codex --session-id <session-id> --space "<name>"`.
-5. Read it back: `nmem --json t show codex-<session-id> -n 1 --space "<name>"`. Report the
-   Space and message count it returns. Say it was saved only if this succeeds.
+1. Use `$CODEX_THREAD_ID` as the exact current session ID, `codex` as
+   `<host>`, and `codex-<session-id>` as `<thread-id>`. If the session ID
+   is missing, stop and report that the current session could not be identified.
+   Run every `nmem` command below through the packaged runner described above.
+2. Resolve the destination with `nmem --json spaces list` and
+   `nmem --json spaces show "<name>"`. Use the returned exact Space ID in all
+   write and verification commands. If you cannot resolve one writable target,
+   report the reason and ask which Space to use.
+3. Look up the exact Thread with `nmem --json t show "<thread-id>" -n 1`. Use
+   the returned `space_id` as the source. A missing result from one Space
+   only covers that Space. If the lookup was scoped by the current settings,
+   check the other readable candidate Spaces by exact ID. If you cannot
+   distinguish a missing Thread from a failed lookup or identify one exact
+   source, stop and explain what needs to be resolved.
+4. For an existing Thread in a different Space, preview the move:
 
-To check names and sharing, use `nmem --json spaces list` and
-`nmem --json spaces show "<name>"`.
+   ```bash
+   nmem --json t move "<thread-id>" --space-id "<source-id>" --to-space-id "<target-id>" --dry-run
+   ```
 
-If the name is ambiguous, unknown or not writable, report that cause, change
-nothing and ask which Space to use. Do not fall back to Default. Later messages
-continue in the chosen Space unless the host sets `NMEM_SPACE`, which still
-selects that Space for automatic saves; tell the user when it is set.
+   Continue only when the preview identifies one movable Thread. If the target
+   is shared or the preview shows new readers, name the destination and ask
+   for confirmation. If the preview requires the author to use the Team share
+   flow, direct them to **Share** on the conversation in Nowledge Mem. For an
+   allowed and confirmed move, repeat the same command with `--force` in
+   place of `--dry-run`.
+5. For a new Thread in a shared Space, confirm the destination with the user.
+   Save the current transcript in the target Space. Use the same save for a
+   Thread already there, including after a successful move, to capture the
+   latest available turns.
+
+   ```bash
+   nmem --json t save --from "<host>" --session-id "<session-id>" --space-id "<target-id>"
+   ```
+
+6. Read back `nmem --json t show "<thread-id>" -n 1 --space-id "<target-id>"`.
+   Confirm the same Thread ID and the exact target, and report the Space and
+   `total_messages`. If the move succeeded but the save or verification fails,
+   report the observed move and the failed step separately.
+
+Report an ambiguous, unknown or unwritable target without falling back to
+Default. Ordinary automatic capture follows the existing Thread. A host Space
+override can affect subsequent capture, so mention any known override when
+reporting the result.
 
 ## Options
 
