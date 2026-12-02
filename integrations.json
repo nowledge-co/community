@@ -1203,6 +1203,7 @@
         "threads": "handoff-only",
         "bestResultRequires": [
           "Install the native Droid plugin",
+          "Install Node.js 20 or newer and make node available on PATH",
           "Keep nmem available on this machine",
           "Start a fresh Droid session after install"
         ]
@@ -1211,7 +1212,7 @@
         "command": "droid plugin marketplace add https://github.com/nowledge-co/community && droid plugin install nowledge-mem@community",
         "updateCommand": "droid plugin marketplace update community && droid plugin update nowledge-mem@community",
         "detectionHint": "Running inside Droid (Factory)",
-        "configRequired": "Node.js 20+ on PATH is required for the ongoing Bridge notice hooks; they use Droid plugin exec form. Existing MCP and startup context paths remain available separately.",
+        "configRequired": "Node.js 20 or newer must be available as node on PATH for all automatic lifecycle hooks, including startup context, Working Memory, prompt guidance, and Bridge notices. Before installing or updating, run node --version in the environment that launches Droid. If it is missing, install Node.js and restart Droid; nmem commands remain available independently.",
         "agentGuide": {
           "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Droid. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
           "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明为 Droid 安装或更新 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证结果，并总结你改了什么。"
@@ -1220,7 +1221,7 @@
       },
       "toolNaming": {
         "convention": "cli-direct",
-        "note": "Shell hooks and declarative skills invoke nmem CLI"
+        "note": "Node.js lifecycle hooks and declarative skills invoke nmem CLI"
       },
       "skills": ["read-working-memory", "search-memory", "distill-memory", "save-handoff"],
       "slashCommands": ["/nowledge-read-working-memory", "/nowledge-search-memory", "/nowledge-distill-memory", "/nowledge-save-handoff", "/nowledge-status"]

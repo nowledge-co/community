@@ -3,6 +3,7 @@
 ## [0.1.6] - Unreleased
 
 - Run lifecycle context hooks on Windows and Unix hosts.
+- Require Node.js 20 or newer on Droid's PATH for all automatic lifecycle hooks; check `node --version` before updating.
 
 ## [0.1.5] - Unreleased
 

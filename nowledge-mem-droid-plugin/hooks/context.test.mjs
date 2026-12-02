@@ -16,6 +16,17 @@ test('lifecycle registrations use the cross-platform entrypoint', () => {
   assert.ok(items.filter(hook => hook.args?.[0]?.endsWith('/context.mjs')).every(hook => hook.command === 'node'))
 })
 
+test('missing Node is detectable before upgrading and recovery is documented', () => {
+  const emptyPath = mkdtempSync(join(tmpdir(), 'droid-no-node-'))
+  const result = spawnSync('node', ['--version'], { env: { ...process.env, PATH: emptyPath }, encoding: 'utf8' })
+  assert.equal(result.error?.code, 'ENOENT')
+  const readme = readFileSync(fileURLToPath(new URL('../README.md', import.meta.url)), 'utf8')
+  assert.match(readme, /before.{0,30}updating/is)
+  assert.match(readme, /node --version/)
+  assert.match(readme, /nmem wm read/)
+  assert.match(readme, /restart Droid/i)
+})
+
 test('startup returns context and passes identity and space', () => {
   const dir = mkdtempSync(join(tmpdir(), 'droid-context-'))
   const windows = process.platform === 'win32'
