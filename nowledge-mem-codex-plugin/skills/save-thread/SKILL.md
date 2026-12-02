@@ -74,10 +74,14 @@ the current conversation in an existing Space.
    nmem --json t save --from "<host>" --session-id "<session-id>" --space-id "<target-id>"
    ```
 
+   Inspect the save result for this exact session and Thread. A missing, skipped
+   or failed result leaves the requested save unconfirmed, even if the Thread
+   already appears in the target Space.
+
 6. Read back `nmem --json t show "<thread-id>" -n 1 --space-id "<target-id>"`.
    Confirm the same Thread ID and the exact target, and report the Space and
-   `total_messages`. If the move succeeded but the save or verification fails,
-   report the observed move and the failed step separately.
+   `total_messages`. Report save success only when the save result and readback
+   both confirm it. Report a verified move separately if the save is unconfirmed.
 
 Report an ambiguous, unknown or unwritable target without falling back to
 Default. Ordinary automatic capture follows the existing Thread. A host Space
