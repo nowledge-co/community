@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.62] - Unreleased
+
+- Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+
 ## [0.1.61] - Unreleased
 
 - Keep SessionEnd hooks within Codex's three-second limit to avoid hook-loading warnings, while preserving the longer Bridge arrival budget for other events.

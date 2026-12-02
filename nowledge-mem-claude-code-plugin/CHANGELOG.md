@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.45] - Unreleased
+
+- Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+
 ## [0.7.44] - Unreleased
 
 - Allow additional time for local Bridge arrival hooks to finish under host load.

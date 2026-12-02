@@ -1,6 +1,6 @@
 ---
 name: save-thread
-description: Save the current Codex session so the user can find it later or resume from another tool. Trigger only when the user explicitly asks to save or preserve this conversation.
+description: Save the current Codex session so the user can find it later or resume from another tool. Trigger only when the user explicitly asks to save or preserve this conversation, or to save or move it to a named Space.
 ---
 
 Save the actual Codex session transcript, not a summary, so it can be searched, resumed, or referenced from any connected tool.
@@ -33,6 +33,30 @@ On Windows PowerShell:
 2. Replace `<skill-dir>` with the absolute directory containing this `SKILL.md`,
    then run the platform-appropriate command above.
 3. Report whether the thread was created or updated, how many messages were stored, and the thread ID.
+
+## Save or move to a Space the user names
+
+For requests such as "save this conversation to the Test Space". Act on this
+conversation only. Never create a Space or change a folder's Space.
+
+1. Read the current session ID: `$CODEX_THREAD_ID`. Run every `nmem` command below through the packaged runner. If it is empty, say the session could
+   not be identified and stop. Do not pick the newest session instead.
+2. Check for the Thread: `nmem --json t show codex-<session-id> -n 1`.
+3. If it exists, preview with
+   `nmem --json t move codex-<session-id> --to-space "<name>" --dry-run`. If the target is a
+   shared Space or the preview shows people who cannot read the Thread today,
+   name the Space and ask before continuing. Then move the same Thread:
+   `nmem --json t move codex-<session-id> --to-space "<name>" --force`.
+   If it is already in that Space, there is nothing to move.
+4. If it does not exist, and the target is shared, ask first. Then run
+   `nmem --json t save --from codex --session-id <session-id> --space "<name>"`.
+5. Read it back: `nmem --json t show codex-<session-id> -n 1 --space "<name>"`. Report the
+   Space and message count it returns. Say it was saved only if this succeeds.
+
+If the name is ambiguous, unknown or not writable, report that cause, change
+nothing and ask which Space to use. Do not fall back to Default. Later messages
+continue in the chosen Space unless the host sets `NMEM_SPACE`, which still
+selects that Space for automatic saves; tell the user when it is set.
 
 ## Options
 
