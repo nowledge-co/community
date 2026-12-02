@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import importlib.util
 import io
 import json
@@ -469,8 +468,7 @@ class MailboxStateTests(unittest.TestCase):
                 )
                 self.assertEqual(event_notices[0]["timeout"], expected_timeout, (package, event))
             if package == "nowledge-mem-codex-plugin":
-                encoded = notices[0]["commandWindows"].split()[-1]
-                self.assertIn(script, base64.b64decode(encoded).decode("utf-16le"))
+                self.assertIn(script, notices[0]["commandWindows"])
 
     def test_other_host_bridge_hooks_have_headroom(self):
         for package, events, marker in (
