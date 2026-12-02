@@ -59,7 +59,7 @@ class AgentBridgeStartupTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "these two host adapters use POSIX hook syntax")
     def test_shell_hooks_inject_only_static_guidance(self):
-        for host in ("codebuddy", "droid"):
+        for host in ("codebuddy",):
             config = json.loads((ROOT / f"nowledge-mem-{host}-plugin/hooks/hooks.json").read_text())
             startup = next(hook["command"] for group in config["hooks"]["SessionStart"] for hook in group["hooks"] if "<nowledge_bridge_startup>" in hook["command"])
             for environment in ({}, OPTED_IN, {**OPTED_IN, "NMEM_AGENT_CONTEXT": "   "}):

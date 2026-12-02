@@ -582,12 +582,14 @@ def test_key_plugin_static_contracts_are_declared():
 
     droid_manifest = _read_json(DROID_PLUGIN / ".factory-plugin" / "plugin.json")
     droid_hooks = _read_json(DROID_PLUGIN / "hooks" / "hooks.json")
-    assert droid_manifest["version"] == "0.1.5"
-    assert "--source-app droid" in json.dumps(droid_hooks)
-    assert "NMEM_AGENT_ID" in json.dumps(droid_hooks)
-    assert "NMEM_HOST_AGENT_ID" in json.dumps(droid_hooks)
-    assert "rendered_markdown" in json.dumps(droid_hooks)
-    assert "wm read" in json.dumps(droid_hooks)
+    droid_hook = (DROID_PLUGIN / "hooks" / "context.mjs").read_text(encoding="utf-8")
+    assert droid_manifest["version"] == registry_by_id["droid"]["version"]
+    assert "context.mjs" in json.dumps(droid_hooks)
+    assert "'--source-app', 'droid'" in droid_hook
+    assert "NMEM_AGENT_ID" in droid_hook
+    assert "NMEM_HOST_AGENT_ID" in droid_hook
+    assert "rendered_markdown" in droid_hook
+    assert "'wm', 'read'" in droid_hook
 
     gemini_pkg = _read_json(GEMINI_PLUGIN / "package.json")
     gemini_hook = (GEMINI_PLUGIN / "hooks" / "session-start.mjs").read_text(encoding="utf-8")
@@ -1624,7 +1626,9 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "/nmem-graph-explore" in by_id["google-antigravity"]["slashCommands"]
     assert "nmem-bridge-chat" in by_id["google-antigravity"]["skills"]
     assert "/nmem-bridge-chat" in by_id["google-antigravity"]["slashCommands"]
-    assert by_id["droid"]["version"] == "0.1.5"
+    assert by_id["droid"]["version"] == _read_json(
+        COMMUNITY_ROOT / "nowledge-mem-droid-plugin/.factory-plugin/plugin.json"
+    )["version"]
     assert by_id["openclaw"]["version"] == _read_json(OPENCLAW_PLUGIN / "package.json")["version"]
     assert by_id["proma"]["version"] == "0.1.10"
     assert by_id["opencode"]["version"] == "0.4.11"
