@@ -33,7 +33,7 @@ test('startup returns context and passes identity and space', () => {
 
 test('bridge startup hint requires explicit opt-in and context', () => {
   const env = { ...process.env, NMEM_BRIDGE_INBOX_ON_START: '1', NMEM_AGENT_CONTEXT: 'approved' }
-  assert.match(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env }).stdout, /<nowledge_bridge_startup>/)
+  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env }).stdout, readFileSync(fileURLToPath(new URL('./bridge-startup.txt', import.meta.url)), 'utf8'))
   assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: { ...env, NMEM_AGENT_CONTEXT: '' } }).stdout, '')
 })
 
