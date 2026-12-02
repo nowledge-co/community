@@ -177,7 +177,9 @@ Caddy.
 
 `cloudflared` is bundled in the image (both the CPU and `:cuda` builds). You no longer install or run a separate Cloudflare Tunnel container. Bundled does not mean enabled by default: configure Access Anywhere once, then the server starts and maintains the tunnel.
 
-For a headless Docker host, run `docker compose exec -it mem nmem tui` and open **Access Anywhere**. A browser or desktop app already connected to this server is a remote client, so it intentionally shows the connection URL/key instead of privileged tunnel controls. Those controls are only available from the server host. After setup, the experience matches Access Anywhere in the desktop app.
+A browser or desktop app connected to the Docker server is a remote client, even when reached through an SSH port forward. It shows the connection URL and key rather than privileged tunnel controls.
+
+**Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. There is no documented supported command in this build to set a named tunnel URL and token without rotating the Mem API key. Continue using Quick Link if a changing URL is acceptable. If a stable Dots MCP endpoint is required, wait for a Docker release with a documented host-side named tunnel setup; do not assume that upgrading alone enables it. The internal local management API is not a supported configuration interface.
 
 Earlier images did not bundle `cloudflared` and asked you to run a sidecar. That step is gone.
 
