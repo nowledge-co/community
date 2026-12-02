@@ -100,7 +100,6 @@ TARGETS = {
 
 SHELL_HOSTS = (
     "nowledge-mem-codebuddy-plugin/hooks/hooks.json",
-    "nowledge-mem-droid-plugin/hooks/hooks.json",
 )
 DEVIN_LOCAL_CONFIG = "nowledge-mem-devin-plugin/hooks/bridge-local.json"
 
@@ -121,6 +120,12 @@ def main():
                 print(f"Stale Bridge startup helper: {target.relative_to(ROOT)}")
                 valid = False
     guidance = runpy.run_path(str(Path(__file__).with_name("agent_bridge_startup.py")))["_GUIDANCE"]
+    droid_guidance = ROOT / "nowledge-mem-droid-plugin/hooks/bridge-startup.txt"
+    if args.write:
+        droid_guidance.write_text(guidance + "\n", encoding="utf-8")
+    if not droid_guidance.is_file() or droid_guidance.read_text(encoding="utf-8") != guidance + "\n":
+        print(f"Stale Bridge startup guidance: {droid_guidance.relative_to(ROOT)}")
+        valid = False
     command = (
         '[ "${NMEM_BRIDGE_INBOX_ON_START:-}" = 1 ] || exit 0; '
         'case "${NMEM_AGENT_CONTEXT:-}" in *[![:space:]]*) '

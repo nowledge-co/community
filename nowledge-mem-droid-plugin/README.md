@@ -19,6 +19,11 @@ Droid does not yet have a Nowledge transcript importer wired into `nmem t save -
 
 ## Install
 
+Before installing or updating, run `node --version` in the environment that
+starts Droid. Install [Node.js 20 or newer](https://nodejs.org/en/download) if
+the command is missing or reports an older version, then restart Droid so it
+inherits the updated `PATH`.
+
 ```bash
 # Add the Nowledge community marketplace
 droid plugin marketplace add https://github.com/nowledge-co/community
@@ -52,6 +57,8 @@ input".
 - [Factory Droid](https://www.factory.ai/)
 - [Nowledge Mem](https://mem.nowledge.co) running locally, or a reachable remote Mem server
 - `nmem` CLI in your `PATH`
+- Node.js 20 or newer, available as `node` on Droid's `PATH`, for automatic
+  startup context, Working Memory, prompt guidance, and Bridge hooks
 
 If Nowledge Mem is already running on the same machine through the desktop app, the cleanest setup is to install the bundled CLI from **Settings -> Preferences -> Developer Tools -> Install CLI**.
 
@@ -157,6 +164,11 @@ nmem status
 
 ## Update
 
+Version 0.1.6 requires Node.js for the basic lifecycle hooks as well as Bridge
+notices. Check `node --version` in Droid's launch environment **before**
+updating. Without Node, the hooks cannot start; explicit `nmem` commands remain
+available.
+
 ```bash
 droid plugin marketplace update community
 droid plugin update nowledge-mem@community
@@ -188,6 +200,12 @@ This validates the plugin manifest, required files, honest handoff semantics, an
 
 ## Troubleshooting
 
+**`node` not found or startup context missing after an update:** Run
+`node --version` from the same environment that launches Droid. Install Node.js
+20 or newer, add `node` to that environment's `PATH`, and restart Droid. Check
+`/diagnostics` for hook launch errors; then start a fresh session. Until then,
+use `nmem wm read` directly.
+
 **`nmem` not found:** Install with `pip install nmem-cli` or `uvx --from nmem-cli nmem --version`.
 
 **Server not running:** Start the Nowledge Mem desktop app, or run `nmem serve` on your server.
@@ -209,4 +227,4 @@ Set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an approved Cloud
 
 ### Ongoing Bridge notice runtime
 
-The optional ongoing-notice adapter requires Node.js 20+ on PATH and a CLI with `bridge notices check`. It uses Droid's plugin exec-form hook (`command: node` plus an argument array), which avoids shell expansion on Windows, macOS and Linux. Existing MCP and startup-only use does not require this optional adapter. Install Node.js before enabling ongoing session notices.
+The optional ongoing-notice adapter also requires a CLI with `bridge notices check`. All lifecycle hooks use Droid's plugin exec-form hook (`command: node` plus an argument array), which avoids shell expansion on Windows, macOS and Linux. Node.js is required even when ongoing notices are disabled.
