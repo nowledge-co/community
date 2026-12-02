@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.62] - Unreleased
+
+- Run Windows Bridge mailbox hooks through the command interpreter.
+
 ## [0.1.61] - Unreleased
 
 - Keep SessionEnd hooks within Codex's three-second limit to avoid hook-loading warnings, while preserving the longer Bridge arrival budget for other events.
