@@ -69,6 +69,9 @@ conversation only. Never create a Space or change a folder's Space.
 5. Read it back: `nmem --json t show claude-code-<session-id> -n 1 --space "<name>"`. Report the
    Space and message count it returns. Say it was saved only if this succeeds.
 
+To check names and sharing, use `nmem --json spaces list` and
+`nmem --json spaces show "<name>"`.
+
 If the name is ambiguous, unknown or not writable, report that cause, change
 nothing and ask which Space to use. Do not fall back to Default. Later messages
 continue in the chosen Space unless the host sets `NMEM_SPACE`, which still
