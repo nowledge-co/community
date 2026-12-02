@@ -95,6 +95,9 @@ jobs:
         run: |
           python shared/hooks/sync.py
           python shared/hooks/sync-bridge-startup.py
+      - name: Test Windows mailbox shell compatibility
+        if: runner.os == 'Windows'
+        run: python -m unittest discover -s nowledge-mem-codex-plugin/tests -p test_windows_mailbox_shells.py
       - name: Test passive mailbox Stop adapters
         run: python -m unittest discover -s shared/hooks/tests -v
       - name: Install test dependency
