@@ -260,6 +260,28 @@ class StartupMailboxTests(unittest.TestCase):
             with mock.patch.dict(os.environ,{"NMEM_BRIDGE_SESSION_MAILBOX":"0"}):
                 self.assertFalse(observe(reply)["delivery_ready"])
 
+    def test_registration_refusal_keeps_safe_evidence_for_the_actual_window(self):
+        spec = importlib.util.spec_from_file_location("startup_refusal", ROOT / "shared/hooks/nmem_startup.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        correlation = "12345678-1234-1234-1234-123456789abc"
+        with mock.patch.dict(os.environ, {}, clear=True):
+            for host in ("claude-code", "codex"):
+                for request_id in (correlation, "private-secret"):
+                    def run(_cli, args, **kwargs):
+                        if args == ["status"]:
+                            return 0, {"backend": "cloud"}
+                        return 1, {"error_code": "cloud_session_registration_unavailable", "http_status": 403,
+                                   "request_id": request_id, "inspect_args": ["private-secret"]}
+                    result = helper.automatic_session_observation({"source": "resume", "session_id": "actual"},
+                        host=host, find_nmem=lambda: "nmem", run_result=run, validate_selection=helper.valid_selection)
+                    self.assertEqual(result["inspect_args"], ["--json", "bridge", "session",
+                                     f"--host={host}", "--session-id=actual", "status"])
+                    rendered = helper.render_automatic_session_context(result)
+                    self.assertEqual(correlation in rendered, request_id == correlation)
+                    self.assertNotIn("private-secret", rendered)
+                    self.assertFalse(result["delivery_ready"])
+
     def test_automatic_restored_context_requires_complete_approved_alias_projection(self):
         spec = importlib.util.spec_from_file_location("automatic_alias_projection", ROOT / "shared/hooks/nmem_startup.py")
         helper = importlib.util.module_from_spec(spec)

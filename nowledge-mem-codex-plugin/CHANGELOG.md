@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.62] - Unreleased
+
+- When Bridge declines to register this window, the agent can check its original connection and provide a request ID for support.
+
 ## [0.1.61] - Unreleased
 
 - Keep SessionEnd hooks within Codex's three-second limit to avoid hook-loading warnings, while preserving the longer Bridge arrival budget for other events.

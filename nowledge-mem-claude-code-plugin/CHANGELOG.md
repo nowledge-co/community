@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.45] - Unreleased
+
+- When Bridge declines to register this window, the agent can check its original connection and provide a request ID for support.
+
 ## [0.7.44] - Unreleased
 
 - Allow additional time for local Bridge arrival hooks to finish under host load.
