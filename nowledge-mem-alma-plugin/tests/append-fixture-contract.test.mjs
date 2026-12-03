@@ -34,4 +34,14 @@ test("append fixture: replaying a changed stable ID preserves the saved snapshot
 	assert.equal(mixed.messages_added, 1, "different IDs with equal text remain distinct, repeated IDs do not");
 	assert.equal(mixed.total_messages, 3);
 	assert.deepEqual(state.remote.get("synthetic-thread"), [...original, next]);
+	const unconditional = await post("/threads/synthetic-thread/append", {
+		messages: [revised], deduplicate: false, idempotency_key: "unconditional",
+	});
+	assert.equal(unconditional.messages_added, 1, "explicit unconditional append keeps its existing behavior");
+	assert.deepEqual(state.remote.get("synthetic-thread"), [...original, next, revised]);
+	const repeated = await post("/threads/synthetic-thread/append", {
+		messages: [original[0]], deduplicate: false, idempotency_key: "unconditional-identical",
+	});
+	assert.equal(repeated.messages_added, 1, "unconditional append also retains identical stable IDs");
+	assert.deepEqual(state.remote.get("synthetic-thread"), [...original, next, revised, original[0]]);
 });
