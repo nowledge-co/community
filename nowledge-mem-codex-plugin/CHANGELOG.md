@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.63] - Unreleased
+
+- Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+- Ask which Space you mean when a name does not match exactly, and say when a requested save did not happen.
+
 ## [0.1.62] - Unreleased
 
 - When Bridge declines to register this window, the agent can check its original connection and provide a request ID for support.
