@@ -3,6 +3,7 @@
 ## [0.1.62] - Unreleased
 
 - Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+- Ask which Space you mean when a name does not match exactly, and say when a requested save did not happen.
 
 ## [0.1.61] - Unreleased
 

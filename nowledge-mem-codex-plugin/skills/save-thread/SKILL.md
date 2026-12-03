@@ -45,8 +45,11 @@ the current conversation in an existing Space.
    Run every `nmem` command below through the packaged runner described above.
 2. Resolve the destination with `nmem --json spaces list` and
    `nmem --json spaces show "<name>"`. Use the returned exact Space ID in all
-   write and verification commands. If you cannot resolve one writable target,
-   report the reason and ask which Space to use.
+   write and verification commands. Treat a Space as the target only when the
+   user's name matches its name or ID exactly. If the name does not match
+   exactly, such as "Test Space" for a Space named "Test", name the candidate
+   Spaces and ask which one to use; do not pick one yourself. If you cannot
+   resolve one writable target, report the reason and ask which Space to use.
 3. Look up the exact Thread with `nmem --json t show "<thread-id>" -n 1`. Use
    the returned `space_id` as the source. A missing result from one Space
    only covers that Space. If the lookup was scoped by the current settings,
@@ -62,9 +65,10 @@ the current conversation in an existing Space.
    Continue only when the preview identifies one movable Thread. If the target
    is shared or the preview shows new readers, name the destination and ask
    for confirmation. If the preview requires the author to use the Team share
-   flow, direct them to **Share** on the conversation in Nowledge Mem. For an
-   allowed and confirmed move, repeat the same command with `--force` in
-   place of `--dry-run`.
+   flow, direct them to **Share** on the conversation in Nowledge Mem and stop
+   here: do not run the save in step 5, because the Thread is still in its
+   source Space. For an allowed and confirmed move, repeat the same command
+   with `--force` in place of `--dry-run`.
 5. For a new Thread in a shared Space, confirm the destination with the user.
    Save the current transcript in the target Space. Use the same save for a
    Thread already there, including after a successful move, to capture the
@@ -78,13 +82,20 @@ the current conversation in an existing Space.
    or failed result leaves the requested save unconfirmed, even if the Thread
    already appears in the target Space.
 
+   Another writer, such as automatic capture, can create the Thread between
+   the lookup and the save. If the save reports that the Thread is stored in
+   another Space, look it up again as in step 3, follow step 4 with its
+   confirmation rules, and then run this save again.
+
 6. Read back `nmem --json t show "<thread-id>" -n 1 --space-id "<target-id>"`.
    Confirm the same Thread ID and the exact target, and report the Space and
    `total_messages`. Report save success only when the save result and readback
    both confirm it. Report a verified move separately if the save is unconfirmed.
 
 Report an ambiguous, unknown or unwritable target without falling back to
-Default. Ordinary automatic capture follows the existing Thread. A host Space
+Default. In that report, say that the requested save did not happen, and that
+automatic capture may still store this conversation in its usual Space.
+Ordinary automatic capture follows the existing Thread. A host Space
 override can affect subsequent capture, so mention any known override when
 reporting the result.
 
