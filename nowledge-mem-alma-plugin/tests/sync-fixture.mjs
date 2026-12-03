@@ -115,7 +115,17 @@ export async function fixture(t) {
 				(message, index) =>
 					JSON.stringify(message) === JSON.stringify(stored[index]),
 			);
-		const added = duplicatePrefix ? [] : body.messages;
+		// Ordinary deduplicated append preserves an existing stable message ID,
+		// even when its content changed. It cannot repair an early stream snapshot.
+		const seenIds = new Set(stored.map((message) => message.external_id).filter(Boolean));
+		const added = duplicatePrefix ? [] : body.expected_message_count === undefined
+			? body.messages.filter((message) => {
+				if (!message.external_id) return true;
+				if (seenIds.has(message.external_id)) return false;
+				seenIds.add(message.external_id);
+				return true;
+			})
+			: body.messages;
 		remote.set(threadId, [...stored, ...added]);
 		const ack = {
 			success: true,
