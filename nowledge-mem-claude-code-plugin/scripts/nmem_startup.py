@@ -458,6 +458,15 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
     if type(status) is int and 400 <= status <= 599:
         observation["http_status"] = status
     if exit_code != 0 or "error_code" in reply or "http_status" in reply:
+        if (exit_code != 0 and observation.get("http_status") == 403
+                and cause == "cloud_session_registration_unavailable"):
+            request_id = reply.get("request_id")
+            if isinstance(request_id, str) and re.fullmatch(
+                    r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", request_id):
+                observation["request_id"] = request_id
+            # Reconstruct from the verified host inputs, never execute returned prose or commands.
+            observation["inspect_args"] = (["--json"] + ([f"--agent-context={name}"] if name else [])
+                + ["bridge", "session", f"--host={host}", f"--session-id={native}", "status"])
         return observation
     context = reply.get("context")
     selection = reply.get("selection")
@@ -519,9 +528,14 @@ def render_automatic_session_context(observation):
         return ""
     public = {key: value for key, value in observation.items() if key in {
         "state", "name", "host", "native_session_id", "agent_id", "resumed",
-        "delivery_ready", "session_args", "error_code", "http_status"}}
+        "delivery_ready", "session_args", "error_code", "http_status", "request_id", "inspect_args"}}
     guidance = ("Bridge preparation did not establish session delivery. Continue the main task and Working Memory independently. "
                 "Preserve this login and original session; do not create a key, replacement identity or proof to repair the failure.")
+    if public.get("inspect_args"):
+        guidance = ("Bridge could not confirm registration for this window. If the task needs Bridge, "
+                    "run inspect_args once with the configured nmem executable. If registration remains "
+                    "unverified, report the request ID when available. Keep the current window and login. "
+                    "Other work can continue.")
     if public.get("state") == "prepared" and public.get("delivery_ready") is True:
         guidance = ("Bridge is prepared for this actual run under the verified Agent identity. "
                     "No message was received or acknowledged by this hook. Use session_args as literal arguments "

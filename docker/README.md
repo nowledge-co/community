@@ -177,7 +177,11 @@ Caddy.
 
 `cloudflared` is bundled in the image (both the CPU and `:cuda` builds). You no longer install or run a separate Cloudflare Tunnel container. Bundled does not mean enabled by default: configure Access Anywhere once, then the server starts and maintains the tunnel.
 
-For a headless Docker host, run `docker compose exec -it mem nmem tui` and open **Access Anywhere**. A browser or desktop app already connected to this server is a remote client, so it intentionally shows the connection URL/key instead of privileged tunnel controls. Those controls are only available from the server host. After setup, the experience matches Access Anywhere in the desktop app.
+A browser or desktop app connected to the Docker server is a remote client, even when reached through an SSH port forward. It shows the connection URL and key rather than privileged tunnel controls.
+
+**Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. To configure a named tunnel without rotating an existing Mem API key, follow the [maintainer's container-loopback workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7256044442): create the tunnel and public hostname in Cloudflare, configure its HTTPS origin and token from inside the container, then start it with `nmem remote-access start`. The issue reporter confirmed the tunnel running on ARM64.
+
+Dots browser pairing is a separate step. The [host-side pairing workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7268787022) uses container loopback to generate a pairing URL, which must be opened in the same browser profile as Dots. The issue does not yet confirm successful pairing.
 
 Earlier images did not bundle `cloudflared` and asked you to run a sidecar. That step is gone.
 
