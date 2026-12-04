@@ -179,11 +179,13 @@ def _mailbox_hook_command(event: str = "Stop") -> str:
     command = f"{_quote_for_hook_command(Path(sys.executable))} {_quote_for_hook_command(HOOKS_DIR / 'nowledge-mem-mailbox-stop.py')}"
     if os.name == "nt":
         return (
+            'cmd.exe /d /s /c "' + (
             f'if defined NMEM_CLI_CONFIG_DIR (if exist "%NMEM_CLI_CONFIG_DIR%\\bridge-notices-v1\\{state_file}" ('
             + command
             + f')) else (if exist "%USERPROFILE%\\.nowledge-mem\\bridge-notices-v1\\{state_file}" ('
             + command
             + "))"
+            ).replace('"', '\\"') + '"'
         )
     return (
         '[ -f "${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/'

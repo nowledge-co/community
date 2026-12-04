@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run Windows Bridge mailbox hooks through the command interpreter.
+
 ## [0.1.63] - Unreleased
 
 - Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
