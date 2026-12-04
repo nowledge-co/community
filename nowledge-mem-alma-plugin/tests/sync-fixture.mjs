@@ -98,7 +98,7 @@ export async function fixture(t) {
 		if (keys.has(body.idempotency_key))
 			return reply(200, keys.get(body.idempotency_key));
 		const stored = remote.get(threadId) ?? [];
-		if (body.messages.length > 0 && body.messages.every(message => message.external_id && stored.some(previous => previous.external_id === message.external_id && previous.role === message.role && previous.content === message.content))) {
+		if ((body.deduplicate !== false || body.expected_message_count !== undefined) && body.messages.length > 0 && body.messages.every(message => message.external_id && stored.some(previous => previous.external_id === message.external_id && previous.role === message.role && previous.content === message.content))) {
 			const ack = { success: true, append_mode: "checkpointed", messages_added: 0, total_messages: stored.length };
 			keys.set(body.idempotency_key, ack);
 			return reply(200, ack);
@@ -110,12 +110,23 @@ export async function fixture(t) {
 			return reply(409, { error_code: "checkpoint_conflict" });
 		}
 		const duplicatePrefix =
+			body.deduplicate !== false &&
 			body.expected_message_count === undefined &&
 			body.messages.every(
 				(message, index) =>
 					JSON.stringify(message) === JSON.stringify(stored[index]),
 			);
-		const added = duplicatePrefix ? [] : body.messages;
+		// Ordinary deduplicated append preserves an existing stable message ID,
+		// even when its content changed. It cannot repair an early stream snapshot.
+		const seenIds = new Set(stored.map((message) => message.external_id).filter(Boolean));
+		const added = duplicatePrefix ? [] : body.expected_message_count === undefined && body.deduplicate !== false
+			? body.messages.filter((message) => {
+				if (!message.external_id) return true;
+				if (seenIds.has(message.external_id)) return false;
+				seenIds.add(message.external_id);
+				return true;
+			})
+			: body.messages;
 		remote.set(threadId, [...stored, ...added]);
 		const ack = {
 			success: true,
