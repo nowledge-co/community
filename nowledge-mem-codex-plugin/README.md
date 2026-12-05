@@ -215,6 +215,7 @@ exist. Normal hook setup and trust decisions remain unchanged.
 | `distill-memory` | Decisions, learnings emerge | Saves durable insights to memory, preferring MCP writes when present |
 | `explore-graph` | Memory search result or explicit graph request | Renders the exact retrieved Memory subgraph inline when possible, with a focused standalone fallback |
 | `status` | "Is Mem working?", errors | Checks connectivity |
+| `identity-from-session` | "Make an AI Identity from this session" | Writes the session's role as an `nmem-identity v1` block; after you agree, creates it on Nowledge Mem Cloud, or gives you the text to paste in Mem |
 
 The Agent retrieval policy is intentionally bounded: Normal is the default for
 simple recall, Deep is selected for conceptual or historical questions or when
