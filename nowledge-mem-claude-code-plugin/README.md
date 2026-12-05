@@ -90,6 +90,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 - **Search Memory** -- searches both distilled memories and prior sessions when continuity matters
 - **Distill Memory** -- suggests saving breakthroughs and decisions
 - **Read Working Memory** -- loads Context Bundle when available, or the lighter daily briefing fallback
+- **Identity from Session** -- when you ask, writes this session's role as an AI Identity; after you agree, creates it on Nowledge Mem Cloud (when its MCP tool is connected) or gives you the text to paste in Mem
 
 **Slash commands (you trigger):**
 

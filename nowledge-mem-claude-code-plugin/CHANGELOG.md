@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.48] - Unreleased
+
+- New `identity-from-session` skill: when you ask, the agent writes this session's role as an AI Identity, shows it to you, and creates it on Nowledge Mem Cloud after you agree. With local Mem it gives you the text to paste under New AI Identity.
+
 ## [0.7.47] - Unreleased
 
 - Claude Code shows a focused graph after a Memory search returns results. It uses your existing Mem connector for the inline card, or offers a standalone view when it can verify the browser's identity and Space.
