@@ -1,3 +1,4 @@
+import json
 from importlib import import_module
 from pathlib import Path
 
@@ -24,3 +25,16 @@ def test_search_routes_only_ranked_memory_results_to_the_connector():
     ):
         assert term in search
     assert "search-memory" in command
+
+
+def test_grok_discovers_only_its_registered_skills():
+    registry = json.loads((PLUGIN.parent / "integrations.json").read_text(encoding="utf-8"))
+    grok = next(entry for entry in registry["integrations"] if entry["id"] == "grok")
+    # Grok resolves its own manifest before the Claude-compatible fallback.
+    assert not (PLUGIN / "plugin.json").exists()
+    grok_manifest = json.loads((PLUGIN / ".grok-plugin/plugin.json").read_text(encoding="utf-8"))
+    roots = grok_manifest.pop("skills")
+    assert set(roots) == {f"./skills/{name}" for name in grok["skills"]}
+    assert "./skills/explore-graph" not in roots
+    assert all((PLUGIN / root / "SKILL.md").is_file() for root in roots)
+    assert grok_manifest == json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
