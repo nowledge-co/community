@@ -66,13 +66,12 @@ def node(key, label, kind, meta):
     return result
 
 
-def fragment(graph, *, codex=False):
+def fragment(graph):
     # HTML parses script end tags even inside JSON strings.
     data = json.dumps(graph, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    # The Codex host places its own menu over the top-right corner.
-    controls = "#nowledge-graph .absolute.top-2.right-2{right:42px}" if codex else ""
+    # Both desktop hosts place a menu over the top-right corner.
     return ('<style>#nowledge-graph button{padding:0}#nowledge-graph button svg{flex:none}'
-            f'{controls}</style>\n'
+            '#nowledge-graph .absolute.top-2.right-2{right:42px}</style>\n'
             f'<div id="nowledge-graph" role="region" aria-label="Nowledge Mem graph" '
             f'style="height:360px;width:100%">{len(graph["nodes"])} nodes · {len(graph["edges"])} relationships</div>\n'
             f'<script id="nowledge-graph-data" type="application/json">{data}</script>\n'
@@ -133,7 +132,7 @@ def main():
                     env={**os.environ, "NMEM_SPACE": space}, timeout=remaining)
 
     try:
-        html = fragment(snapshot(hits, expand), codex=args.output is not None)
+        html = fragment(snapshot(hits, expand))
         if args.output is None:
             print(html)
         else:
