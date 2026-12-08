@@ -699,13 +699,15 @@ def test_context_cache_refreshes_for_a_new_run_with_repeated_user_text() -> None
     def invoke_for(run_id: str) -> None:
         request = ModelRequest(
             model=FakeListChatModel(responses=["ok"]),
-            messages=[HumanMessage(content="same question")],
+            messages=[HumanMessage(content="same question", id="message-1")],
             runtime=runtime(run_id=run_id),
         )
         middleware.wrap_model_call(request, lambda _: ModelResponse(result=[]))
 
     invoke_for("run-1")
     invoke_for("run-1")
+    assert calls == 1
+
     invoke_for("run-2")
     assert calls == 2
 
