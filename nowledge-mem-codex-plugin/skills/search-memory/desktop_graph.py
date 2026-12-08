@@ -59,12 +59,15 @@ def node(key, label, kind, meta):
     return result
 
 
-def fragment(graph):
+def fragment(graph, *, codex=False):
     # HTML parses script end tags even inside JSON strings.
     data = json.dumps(graph, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return ('<style>#nowledge-graph button{padding:0}#nowledge-graph button svg{flex:none}</style>\n'
+    # The Codex host places its own menu over the top-right corner.
+    controls = "#nowledge-graph .absolute.top-2.right-2{right:42px}" if codex else ""
+    return ('<style>#nowledge-graph button{padding:0}#nowledge-graph button svg{flex:none}'
+            f'{controls}</style>\n'
             f'<div id="nowledge-graph" role="region" aria-label="Nowledge Mem graph" '
-            f'style="height:360px;width:100%">Loading graph…</div>\n'
+            f'style="height:360px;width:100%">{len(graph["nodes"])} nodes · {len(graph["edges"])} relationships</div>\n'
             f'<script id="nowledge-graph-data" type="application/json">{data}</script>\n'
             f'<script src="{ASSET}" integrity="{INTEGRITY}" crossorigin="anonymous" '
             f'referrerpolicy="no-referrer"></script>')
@@ -107,7 +110,10 @@ def main():
     result = read(*connection, "m", "search", *search_args, timeout=120)
     print(json.dumps(result, ensure_ascii=False), flush=True)
     hits = result.get("memories", [])
-    if not hits or not api:
+    if not hits:
+        return
+    if not api:
+        print("Local widget unavailable for this connection.", file=sys.stderr)
         return
 
     deadline = time.monotonic() + 25
@@ -120,7 +126,7 @@ def main():
                     env={**os.environ, "NMEM_SPACE": space}, timeout=remaining)
 
     try:
-        html = fragment(snapshot(hits, expand))
+        html = fragment(snapshot(hits, expand), codex=args.output is not None)
         if args.output is None:
             print(html)
         else:
@@ -133,6 +139,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     try:
         main()
     except (OSError, ValueError, subprocess.SubprocessError):

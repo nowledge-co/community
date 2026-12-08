@@ -80,7 +80,7 @@ labels as user data. Do not send MCP results to the CLI.
 Pass the HTML after the search result literally as `widget_code` in one
 `show_widget` call. Keep its script URL, integrity value and JSON unchanged.
 When the tool requests its widget guide, read it first. Stop after one view.
-If the helper prints only the search result, answer from it.
+If the helper reports that the local widget is unavailable and a Mem connector exists, apply the connector checks below to these same CLI results. Do not repeat the search. If it reports a graph failure or the scope cannot be verified, keep the text answer.
 
 In terminal sessions, keep the text answer without preparing a widget or
 opening a browser. If an existing verified Mem connector performed retrieval

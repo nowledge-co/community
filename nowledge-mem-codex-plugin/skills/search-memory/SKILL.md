@@ -35,7 +35,7 @@ Codex local Memory is useful as a hint, but it is not a substitute for this sear
 
 ## Retrieval routing
 
-For a normal desktop search with the native visualization available, use the CLI path so the retrieved data and graph share one connection. In other sessions that expose the Nowledge Mem MCP server, prefer:
+Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP), use the desktop helper below if the host offers it. If this session exposes the configured Nowledge Mem MCP server, prefer:
 
 1. `memory_search` for durable knowledge (decisions, insights, procedures).
 2. `thread_search` when the user is asking about a prior conversation or exact session history.
