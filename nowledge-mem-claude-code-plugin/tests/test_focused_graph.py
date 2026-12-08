@@ -1,0 +1,26 @@
+from importlib import import_module
+from pathlib import Path
+
+
+PLUGIN = Path(__file__).resolve().parents[1]
+
+
+def test_graph_skill_is_an_independent_copy():
+    # Apply the same isolated-install and symlink checks as the other packages.
+    contracts = import_module("nowledge-mem-codex-plugin.tests.test_codex_plugin")
+    canonical = PLUGIN.parent / "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
+    contracts.MemoryGraphSkillTests().assert_graph_package_is_standalone(
+        PLUGIN, canonical.read_bytes()
+    )
+
+
+def test_search_routes_only_ranked_memory_results_to_the_connector():
+    search = (PLUGIN / "skills/search-memory/SKILL.md").read_text(encoding="utf-8")
+    command = (PLUGIN / "commands/search.md").read_text(encoding="utf-8")
+    for term in (
+        "Claude Code only", "non-empty", "all exact Memory IDs", "ranked order",
+        "depth=1, limit=15", "empty results or thread-only", "explore-graph",
+        "explore_graph", "owner/member", "Space", "inline", "standalone",
+    ):
+        assert term in search
+    assert "search-memory" in command

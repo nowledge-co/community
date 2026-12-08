@@ -27,6 +27,9 @@ Filter by label:
 nmem --json m search "$ARGUMENTS" --label decision
 ```
 
+In Claude Code, follow the bundled `search-memory` skill's post-search graph
+instructions using these results directly. Do not repeat the search.
+
 ## Output
 
 Returns matching memories with:

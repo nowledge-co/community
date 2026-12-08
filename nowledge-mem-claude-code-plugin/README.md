@@ -86,6 +86,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 
 **Autonomous skills (the host invokes when relevant):**
 
+- **Explore Graph** (Claude Code) -- shows the memories returned by the current search using the [graph connector setup](#focused-graphs-in-claude-code).
 - **Search Memory** -- searches both distilled memories and prior sessions when continuity matters
 - **Distill Memory** -- suggests saving breakthroughs and decisions
 - **Read Working Memory** -- loads Context Bundle when available, or the lighter daily briefing fallback
@@ -248,6 +249,37 @@ Claude Code already has a clean override surface.
 - Do not edit the installed Nowledge Mem plugin files under Claude's plugin directory.
 
 Use `CLAUDE.local.md` for small personal memory-behavior changes such as "prefer saving Chinese notes" or "be more aggressive about searching prior release work" without forcing that rule on the whole team.
+
+## Focused graphs in Claude Code
+
+A Memory search with results automatically requests a focused graph of those
+Memory IDs in rank order, one hop deep with a limit of 15. Empty searches and
+thread-only searches skip this step. In hosts that render MCP Apps, expand a
+node in the inline card to explore its neighbors.
+
+1. In Claude Code, open `/mcp` and check your existing Nowledge Mem connector
+   for `explore_graph`. Use the connector paired to the same Mem endpoint,
+   owner/member identity and Space as your CLI. Claude Code can also use an
+   [existing claude.ai connector](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claudeai).
+2. If the default external-agent tool set hides the tool, explicitly opt in
+   on that connection. For a local Desktop HTTP connection, for example, use
+   the following **only if your CLI uses that same local Desktop** and you
+   have no matching connector already. For an existing configurable HTTP
+   connection, add the header to its current settings, preserving its URL,
+   authentication and scope. Reconnect and check `/mcp` again.
+
+   ```sh
+   claude mcp add --transport http --scope local nowledge-graph http://127.0.0.1:14242/mcp --header "X-Nmem-Tool-Set: knowledge-agent"
+   ```
+
+   This Desktop profile includes other tools. The plugin uses only
+   `explore_graph` from it for this flow. An account connector or hosted
+   backend may expose a different catalog.
+3. Start a fresh Code session and ask about a remembered decision. If the
+   host cannot confirm inline rendering, Claude explains the limitation and
+   opens a standalone page or returns a link with the same IDs when a trusted
+   browser session enforces the same permissions and Space. Without that
+   evidence you still get the search results. API keys never belong in links.
 
 ## CLI-first retrieval
 

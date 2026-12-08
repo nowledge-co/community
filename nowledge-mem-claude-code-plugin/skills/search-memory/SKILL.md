@@ -58,6 +58,23 @@ Use a known target `--offset` once; do not advance through pages.
 Use label, importance, or time filters only when they narrow this question. For code-backed knowledge,
 verify the finding against the current repository before treating it as current.
 
+## Show the retrieved memories (Claude Code only)
+
+After a successful, non-empty `nmem m search`, automatically use the bundled
+`explore-graph` skill. Skip empty results or thread-only retrieval. Use all exact Memory IDs
+from this search in ranked order, including for Deep Search. Keep thread IDs,
+source pointers and hits from earlier calls out of the graph.
+
+Before sending IDs, confirm that the chosen surface enforces the retrieval's
+endpoint, owner/member permissions, agent identity and active Space. Use the
+existing Nowledge Mem connector's advertised `explore_graph` tool with the
+comma-separated IDs in `memory_ids` and `depth=1, limit=15`.
+A tool result alone does not confirm a visible card. If the tool is missing
+or inline rendering is unavailable or unconfirmed, say so and follow the
+skill's standalone page/link fallback with the same IDs. Verify browser scope
+independently before offering a URL. If scope is uncertain, skip that surface
+and answer from the successful search.
+
 ## Respond Honestly
 
 Use retrieved knowledge naturally and cite the memory or original thread when
