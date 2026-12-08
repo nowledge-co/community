@@ -2,6 +2,10 @@
 
 > Your personal knowledge graph, built into Claude Code and Grok Build. Your agent remembers decisions, searches past work, and captures sessions -- without you asking.
 
+## Inline graph in Claude Desktop Code
+
+With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
+
 ## Install
 
 Claude Code:

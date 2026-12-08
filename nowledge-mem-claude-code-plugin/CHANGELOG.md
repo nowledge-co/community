@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.49] - Unreleased
+
+- Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
+
 ## [0.7.48] - Unreleased
 
 - New `identity-from-session` skill: when you ask, the agent writes this session's role as an AI Identity, shows it to you, and creates it on Nowledge Mem Cloud after you agree. With local Mem it gives you the text to paste under New AI Identity.

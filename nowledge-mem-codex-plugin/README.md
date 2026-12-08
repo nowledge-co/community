@@ -4,6 +4,10 @@
 
 Switch between Claude Code, Gemini, Cursor, and Codex without losing context. Decisions you made last week, procedures you discovered yesterday, the architecture rationale from three months ago: it's all there when you need it.
 
+## Inline graph in Codex Desktop
+
+With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
+
 ## What you get
 
 - **Pick up where you left off.** A native SessionStart hook injects your Context Bundle automatically, with Working Memory as fallback, while SubagentStart selectively gives context-heavy roles a bounded context snapshot.

@@ -1,0 +1,102 @@
+import base64
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+HELPER = Path("skills/search-memory/desktop_graph.py")
+claude = ROOT / "nowledge-mem-claude-code-plugin" / HELPER
+spec = importlib.util.spec_from_file_location("desktop_graph", claude)
+graph = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(graph)
+
+
+def hit(key, space="personal"):
+    return {"id": key, "space_id": space, "title": "Title " + key}
+
+
+def test_both_plugins_ship_the_same_helper_and_pin_the_renderer():
+    assert claude.read_bytes() == (ROOT / "nowledge-mem-codex-plugin" / HELPER).read_bytes()
+    asset = ROOT / "static/desktop-graph/minigraph.js"
+    digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
+    assert graph.INTEGRITY == "sha384-" + digest
+
+
+def test_keep_ranked_seeds_and_only_edges_inside_the_bounded_snapshot():
+    def expand(seed, space):
+        assert space == "personal"
+        return {
+            "center_node": seed,
+            "neighbors": [{"id": str(i), "label": str(i), "node_type": "entity",
+                           "metadata": {"space_id": space}} for i in range(20)],
+            "edges": [{"id": f"{seed}-{i}", "source": seed, "target": str(i), "edge_type": "MENTIONS"}
+                      for i in range(20)],
+        }
+    data = graph.snapshot([hit("b"), hit("a")], expand)
+    nodes = [n["id"] for n in data["nodes"]]
+    assert nodes[:2] == ["b", "a"]
+    assert len(nodes) == graph.LIMIT
+    assert len(data["edges"]) == 2 * (graph.LIMIT - 2)
+    assert all(e["target"] in nodes for e in data["edges"])
+
+
+def test_reject_foreign_neighbors_or_unverified_search_scope():
+    with pytest.raises(ValueError):
+        graph.snapshot([hit("a"), hit("b", "other")], lambda *_: pytest.fail("unexpected expansion"))
+    with pytest.raises(ValueError):
+        graph.snapshot([hit("a")], lambda *_: {"center_node": "a", "edges": [], "neighbors": [
+            {"id": "b", "metadata": {"space_id": "other"}}
+        ]})
+    with pytest.raises(ValueError):
+        graph.snapshot([hit("a")], lambda *_: {"center_node": "b"})
+
+
+def test_labels_stay_data_in_the_html_fragment():
+    title = "A </script> in a note & a quote \""
+    data = {"nodes": [{"label": title}], "edges": []}
+    html = graph.fragment(data)
+    payload = html.split('type="application/json">')[1].split("</script>")[0]
+    assert json.loads(payload) == data
+    assert title not in html
+    assert html.count("https://") == 1
+
+
+@pytest.mark.parametrize("api", ["https://mem.example.org", "http://localhost@foreign.test",
+                                 "http://u:p@localhost", "http://localhost/?key=secret"])
+def test_remote_and_credential_urls_cannot_expand(api):
+    assert graph.local_api(dict(api_url=api, mode="local", backend="local", status="ok")) is None
+
+
+def test_local_entry_point_uses_one_search_and_keeps_text_on_expansion_failure(monkeypatch, capsys):
+    import subprocess
+    from types import SimpleNamespace
+
+    api = "http://127.0.0.1:14242"
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if "status" in command:
+            value = dict(api_url=api, status="ok", mode="local", backend="local")
+        elif "search" in command:
+            value = {"memories": [hit("seed")]}
+        else:
+            assert command == ["nmem", "--json", "--api-url", api, "graph", "expand", "--depth", "1",
+                               "--limit", "15", "--", "seed"]
+            assert kwargs["env"]["NMEM_SPACE"] == "personal"
+            raise subprocess.CalledProcessError(1, command)
+        return SimpleNamespace(stdout=json.dumps(value))
+
+    monkeypatch.setattr(graph.subprocess, "run", run)
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.delenv("NMEM_CLI_PATH", raising=False)
+    monkeypatch.setattr(graph.sys, "argv", ["helper", "--", "decision", "-n", "1"])
+    graph.main()
+    out = capsys.readouterr()
+    assert len(calls) == 3
+    assert json.loads(out.out)["memories"] == [hit("seed")]
+    assert "Graph unavailable" in out.err
