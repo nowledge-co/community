@@ -50,13 +50,56 @@ source_thread, or thread search finds the likely conversation, inspect one small
 targeted range for the specific messages needed:
 
 ```bash
-nmem --json m get <memory_id>
+nmem --json m show <memory_id>
 nmem --json t show <thread_id> --limit 8 --offset 0 --content-limit 1200
 ```
 
 Use a known target `--offset` once; do not advance through pages.
 Use label, importance, or time filters only when they narrow this question. For code-backed knowledge,
 verify the finding against the current repository before treating it as current.
+
+## Show the retrieved memories (Claude Code only)
+
+Finish retrieval first. For a non-empty Memory result, automatically follow
+the bundled `explore-graph` skill with all exact Memory IDs in ranked order.
+Set the CLI result limit to the number requested (e.g. `-n 1` for the best
+single Memory). Build `memory_ids` directly from the final CLI result array
+before selecting which hits to cite in prose. Never trim the graph to citations.
+If Deep Search refines a Normal search, graph the final result once. Skip
+empty results or thread-only retrieval. Never combine IDs from different calls.
+
+**Before sending any IDs**, compare the CLI's `nmem --json status` API base
+(including its path prefix) and the owner/member, agent and exact Space used
+by the search with the selected connector's trusted pairing or configuration.
+For a local, single-owner Default Space, a verified connection to that same
+single-owner backend suffices. For a scoped connection, require evidence that
+the same principal, role, agent and Space restrictions apply to graph neighbors
+as well as the seeds. A tool name, an accessible Memory or a matching hostname
+alone cannot prove this. If either side is unknown or differs, do not send IDs
+to that connector, even as a probe. Read only non-secret configuration fields
+needed for this comparison, such as the connector URL. Never dump a settings
+file or inspect or print credential values.
+
+Use only the admitted connector's `explore_graph` with comma-separated
+`memory_ids` and `depth=1, limit=15`. Check the returned seed nodes against
+the CLI hits. Missing seeds, or bare ID-prefix labels with empty metadata in
+place of the retrieved Memories, are an unusable graph even if the call
+succeeded. Discard its neighbors, explain the mismatch and keep the CLI answer.
+
+On Claude Desktop Code, stop after a valid graph result. Let the host display
+the card. The model's inability to see the UI does not warrant a second view
+or a rendering claim. Use the standalone fallback when the tool is missing,
+fails, or the host is text-only, has widgets disabled, or reports no card.
+Briefly explain inline unavailability. For repeated searches under the same
+limitation, avoid repeating the notice.
+
+Only offer the canonical standalone page or link when the retrieval backend
+serves Graph Explorer **and** the browser session independently matches the
+retrieval authority. Preserve the same ranked IDs. Hosted Cloud
+(`backend: cloud` in CLI status) does not currently provide the Desktop
+`/graph/vis` or CLI graph expansion routes. Skip those fallbacks on Cloud
+and on backends with unknown support. If browser scope is unverified, skip
+the link and answer from the search. Apply these checks to expansion too.
 
 ## Respond Honestly
 
@@ -79,7 +122,7 @@ nmem config client set url and nmem config client set api-key.
 
 ### Bounded thread reads
 
-Search memories or threads first, then choose the specific conversation and message range needed. Call `thread_fetch_messages`, a host thread-fetch tool, or `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
+Search memories or threads first, then choose the specific conversation and message range needed. Use `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
 
 Never loop over offsets to reconstruct a conversation. Do not raise `--content-limit` to compensate for a slow or incomplete read. Small output limits do not guarantee cheap server-side work on every deployed backend. If a read is slow, incomplete, fails or times out, stop, report the evidence gap, and refine the search rather than retrying pages. A later explicit user request for another range is a new bounded read; a routine “continue” is not permission to drain the thread.
 

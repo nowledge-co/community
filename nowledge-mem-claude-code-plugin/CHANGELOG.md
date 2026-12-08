@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.47] - Unreleased
+
+- Claude Code shows a focused graph after a Memory search returns results. It uses your existing Mem connector for the inline card, or offers a standalone view when it can verify the browser's identity and Space.
+
 ## [0.7.46] - Unreleased
 
 - Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.

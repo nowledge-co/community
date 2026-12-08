@@ -7,6 +7,8 @@ on:
       - "integrations.json"
       - "shared/hooks/**"
       - "nowledge-mem-claude-code-plugin/**"
+      - "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
+      - "nowledge-mem-codex-plugin/tests/test_codex_plugin.py"
   push:
     branches:
       - main
@@ -15,6 +17,8 @@ on:
       - "integrations.json"
       - "shared/hooks/**"
       - "nowledge-mem-claude-code-plugin/**"
+      - "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
+      - "nowledge-mem-codex-plugin/tests/test_codex_plugin.py"
 
 permissions:
   contents: read

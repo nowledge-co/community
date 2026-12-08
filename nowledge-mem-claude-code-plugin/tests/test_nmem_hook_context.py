@@ -35,6 +35,7 @@ def test_prompt_routing_survives_missing_cli_without_reloading_context(module, c
     context = response["hookSpecificOutput"]["additionalContext"]
     assert response["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
     assert "run one targeted" in context
+    assert "graph instructions in search-memory" in context
     assert "not a substitute" in context
     assert "failed search as no matches" in context
     assert "systemMessage" not in response
@@ -332,7 +333,7 @@ def test_packaged_hooks_produce_valid_json_in_an_installed_plugin(
         )
 
 
-def test_claude_remains_cli_first_and_versions_match_registry():
+def test_claude_reuses_graph_connector_and_versions_match_registry():
     repository = PLUGIN_ROOT.parent
     registry = json.loads(
         (repository / "integrations.json").read_text(encoding="utf-8")
@@ -341,7 +342,13 @@ def test_claude_remains_cli_first_and_versions_match_registry():
     manifest = json.loads(
         (PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
-    assert by_id["claude-code"]["transport"] == "cli"
+    claude = by_id["claude-code"]
+    assert claude["transport"] == "cli+mcp"
+    assert claude["toolNaming"]["convention"] == "hybrid-cli+mcp"
+    assert claude["capabilities"]["graphExploration"]
+    assert "explore-graph" in claude["skills"]
+    assert by_id["grok"]["transport"] == "cli"
+    assert not by_id["grok"]["capabilities"]["graphExploration"]
     assert "mcpServers" not in manifest
     assert not (PLUGIN_ROOT / ".mcp.json").exists()
     assert (

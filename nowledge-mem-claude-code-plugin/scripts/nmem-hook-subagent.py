@@ -20,9 +20,9 @@ DEFAULT_SUBAGENT_CONTEXT_TYPES = frozenset(
 SUBAGENT_ROUTING_GUIDANCE = """## Nowledge Mem subagent routing
 
 You are working in an isolated subagent context. For continuation or
-prior-decision work, run one targeted search before concluding: prefer Nowledge
-`memory_search` / `thread_search` when available, otherwise use
-`nmem --json m search` / `nmem --json t search`. Do not distill speculative
+prior-decision work, run one targeted search before concluding: use
+`nmem --json m search` / `nmem --json t search` with the same CLI and Space
+as the parent. Use the quoted NMEM_CLI_PATH when configured. Do not distill speculative
 intermediate findings into durable memory. Preserve the configured Nowledge AI
 Identity; the host-generated child id is transient provenance."""
 SUBAGENT_CONTEXT_GUIDANCE = """Treat the injected Nowledge context as a starting
