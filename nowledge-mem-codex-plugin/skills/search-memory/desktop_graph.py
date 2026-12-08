@@ -34,15 +34,22 @@ def snapshot(hits, expand):
         graph = expand(key, space)
         if graph.get("center_node") != key:
             raise ValueError("the CLI returned another seed")
+        admitted = {key}
         for other in graph["neighbors"]:
             meta = other.get("metadata") or {}
-            if meta.get("space_id") != space:
-                raise ValueError("a graph neighbor has an unverified Space")
+            neighbor_space = meta.get("space_id")
+            if neighbor_space is None:
+                continue  # Legacy nodes without a Space cannot contribute nodes or edges.
+            if neighbor_space != space:
+                raise ValueError("a graph neighbor belongs to another Space")
+            admitted.add(other["id"])
             if len(nodes) < LIMIT and other["id"] not in nodes:
                 nodes[other["id"]] = node(other["id"], other.get("label"), other.get("node_type"), meta)
         for edge in graph["edges"]:
             source, target = edge["source"], edge["target"]
-            if key not in (source, target) or source not in nodes or target not in nodes:
+            if key not in (source, target) or not {source, target} <= admitted:
+                continue
+            if source not in nodes or target not in nodes:
                 continue
             kind = edge["edge_type"]
             edge_id = edge["id"]

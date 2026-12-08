@@ -100,3 +100,20 @@ def test_local_entry_point_uses_one_search_and_keeps_text_on_expansion_failure(m
     assert len(calls) == 3
     assert json.loads(out.out)["memories"] == [hit("seed")]
     assert "Graph unavailable" in out.err
+
+
+def test_legacy_neighbor_cannot_supply_an_edge_even_if_it_is_a_ranked_seed():
+    def expand(key, space):
+        if key == "b":
+            return {"center_node": key, "neighbors": [], "edges": []}
+        return {"center_node": key, "neighbors": [
+            {"id": "b", "metadata": {"space_id": None}},
+            {"id": "allowed", "metadata": {"space_id": space}},
+        ], "edges": [
+            {"id": "unknown-edge", "source": key, "target": "b", "edge_type": "EVOLVES"},
+            {"id": "valid-edge", "source": key, "target": "allowed", "edge_type": "MENTIONS"},
+        ]}
+
+    data = graph.snapshot([hit("a"), hit("b")], expand)
+    assert [node["id"] for node in data["nodes"]] == ["a", "b", "allowed"]
+    assert [edge["id"] for edge in data["edges"]] == ["valid-edge"]
