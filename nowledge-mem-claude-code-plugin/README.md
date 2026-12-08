@@ -6,6 +6,16 @@
 
 With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
 
+For a project that only needs search and the graph, install the search skill by itself.
+This option requires Python 3, a working local `nmem` CLI and the host's inline widget
+capability. It adds no Mem MCP server or plugin hooks. Run this command from the project:
+
+```sh
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin/skills/search-memory --agent claude-code -y
+```
+
+Start a new desktop conversation in the project and ask about a saved decision.
+
 ## Install
 
 Claude Code:

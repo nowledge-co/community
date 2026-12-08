@@ -8,6 +8,16 @@ Switch between Claude Code, Gemini, Cursor, and Codex without losing context. De
 
 With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
 
+For a project that only needs search and the graph, install the search skill by itself.
+This option requires Python 3, a working local `nmem` CLI and the host's inline widget
+capability. It adds no Mem MCP server or plugin hooks. Run this command from the project:
+
+```sh
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-codex-plugin/skills/search-memory --agent codex -y
+```
+
+Start a new desktop conversation in the project and ask about a saved decision.
+
 ## What you get
 
 - **Pick up where you left off.** A native SessionStart hook injects your Context Bundle automatically, with Working Memory as fallback, while SubagentStart selectively gives context-heavy roles a bounded context snapshot.
