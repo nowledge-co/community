@@ -75,7 +75,8 @@ def test_selected_subagent_injects_bounded_context_and_boundary():
     additional_context = output["additionalContext"]
     assert output["hookEventName"] == "SubagentStart"
     assert "isolated subagent context" in additional_context
-    assert "memory_search` / `thread_search" in additional_context
+    assert "memory_search` / `thread_search" not in additional_context
+    assert "NMEM_CLI_PATH" in additional_context
     assert "nmem --json m search" in additional_context
     assert "Do not distill speculative" in additional_context
     assert "Current Nowledge context" in additional_context

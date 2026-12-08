@@ -255,7 +255,7 @@ Use `CLAUDE.local.md` for small personal memory-behavior changes such as "prefer
 A Memory search with results automatically requests a focused graph of those
 Memory IDs in rank order, one hop deep with a limit of 15. Empty searches and
 thread-only searches skip this step. In hosts that render MCP Apps, expand a
-node in the inline card to explore its neighbors.
+node by asking about its neighbors in chat.
 
 1. In Claude Code, open `/mcp` and check your existing Nowledge Mem connector
    for `explore_graph`. Use the connector paired to the same Mem endpoint,
@@ -272,14 +272,18 @@ node in the inline card to explore its neighbors.
    claude mcp add --transport http --scope local nowledge-graph http://127.0.0.1:14242/mcp --header "X-Nmem-Tool-Set: knowledge-agent"
    ```
 
-   This Desktop profile includes other tools. The plugin uses only
+   This opt-in changes the catalog for that connection. Search, read and save
+   continue through the CLI, including in Claude Code subagents. The plugin uses only
    `explore_graph` from it for this flow. An account connector or hosted
    backend may expose a different catalog.
-3. Start a fresh Code session and ask about a remembered decision. If the
-   host cannot confirm inline rendering, Claude explains the limitation and
-   opens a standalone page or returns a link with the same IDs when a trusted
-   browser session enforces the same permissions and Space. Without that
-   evidence you still get the search results. API keys never belong in links.
+3. Start a fresh Code session and ask about a remembered decision. A valid
+   result goes to the inline card on Desktop Code. If the graph tool or widget
+   is unavailable, Claude can return the same ranked IDs in a standalone
+   Graph Explorer link on a supported Desktop backend. This requires a verified
+   browser session with the same identity, permissions and Space. Hosted Cloud
+   currently lacks the Desktop standalone and CLI expansion routes. If those
+   checks fail, the answer still includes the CLI results. API keys never
+   belong in links.
 
 ## CLI-first retrieval
 

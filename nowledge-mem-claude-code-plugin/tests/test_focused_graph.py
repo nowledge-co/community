@@ -1,5 +1,5 @@
 import json
-from importlib import import_module
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 
@@ -8,7 +8,10 @@ PLUGIN = Path(__file__).resolve().parents[1]
 
 def test_graph_skill_is_an_independent_copy():
     # Apply the same isolated-install and symlink checks as the other packages.
-    contracts = import_module("nowledge-mem-codex-plugin.tests.test_codex_plugin")
+    source = PLUGIN.parent / "nowledge-mem-codex-plugin/tests/test_codex_plugin.py"
+    spec = spec_from_file_location("codex_graph_contracts", source)
+    contracts = module_from_spec(spec)
+    spec.loader.exec_module(contracts)
     canonical = PLUGIN.parent / "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
     contracts.MemoryGraphSkillTests().assert_graph_package_is_standalone(
         PLUGIN, canonical.read_bytes()
@@ -24,6 +27,12 @@ def test_search_routes_only_ranked_memory_results_to_the_connector():
         "explore_graph", "owner/member", "Space", "inline", "standalone",
     ):
         assert term in search
+    for guard in (
+        "Before sending any IDs", "even as a probe", "empty metadata",
+        "stop after a valid graph result", "host is text-only", "backend: cloud",
+        "browser session independently matches", "graph the final result once",
+    ):
+        assert guard in search
     assert "search-memory" in command
 
 

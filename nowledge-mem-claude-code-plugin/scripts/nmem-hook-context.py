@@ -37,7 +37,8 @@ and no NMEM_SPACE override is set, pass that existing lane with --space.
 If retrieval is unavailable, say so briefly and continue; do not report a
 failed search as no matches.
 After a non-empty Memory search, follow the graph instructions in search-memory
-using those results directly.
+using those results directly. Before any graph call or expansion, apply the
+Claude Code connector, backend and browser checks in search-memory.
 Before searching, briefly tell the user what prior context you are looking for.
 Skip retrieval for trivial, independent tasks or an explicit fresh start.
 Save durable decisions and learnings autonomously with

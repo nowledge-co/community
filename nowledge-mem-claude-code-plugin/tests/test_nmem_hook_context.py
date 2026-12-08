@@ -333,7 +333,7 @@ def test_packaged_hooks_produce_valid_json_in_an_installed_plugin(
         )
 
 
-def test_claude_remains_cli_first_and_versions_match_registry():
+def test_claude_reuses_graph_connector_and_versions_match_registry():
     repository = PLUGIN_ROOT.parent
     registry = json.loads(
         (repository / "integrations.json").read_text(encoding="utf-8")
@@ -344,6 +344,7 @@ def test_claude_remains_cli_first_and_versions_match_registry():
     )
     claude = by_id["claude-code"]
     assert claude["transport"] == "cli+mcp"
+    assert claude["toolNaming"]["convention"] == "hybrid-cli+mcp"
     assert claude["capabilities"]["graphExploration"]
     assert "explore-graph" in claude["skills"]
     assert by_id["grok"]["transport"] == "cli"
