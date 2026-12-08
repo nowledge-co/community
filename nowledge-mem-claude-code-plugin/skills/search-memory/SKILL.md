@@ -62,6 +62,9 @@ verify the finding against the current repository before treating it as current.
 
 Finish retrieval first. For a non-empty Memory result, automatically follow
 the bundled `explore-graph` skill with all exact Memory IDs in ranked order.
+Set the CLI result limit to the number requested (e.g. `-n 1` for the best
+single Memory). Build `memory_ids` directly from the final CLI result array
+before selecting which hits to cite in prose. Never trim the graph to citations.
 If Deep Search refines a Normal search, graph the final result once. Skip
 empty results or thread-only retrieval. Never combine IDs from different calls.
 
@@ -73,7 +76,9 @@ single-owner backend suffices. For a scoped connection, require evidence that
 the same principal, role, agent and Space restrictions apply to graph neighbors
 as well as the seeds. A tool name, an accessible Memory or a matching hostname
 alone cannot prove this. If either side is unknown or differs, do not send IDs
-to that connector, even as a probe. Never inspect or print credential values.
+to that connector, even as a probe. Read only non-secret configuration fields
+needed for this comparison, such as the connector URL. Never dump a settings
+file or inspect or print credential values.
 
 Use only the admitted connector's `explore_graph` with comma-separated
 `memory_ids` and `depth=1, limit=15`. Check the returned seed nodes against

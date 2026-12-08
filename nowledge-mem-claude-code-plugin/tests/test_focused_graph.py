@@ -31,6 +31,7 @@ def test_search_routes_only_ranked_memory_results_to_the_connector():
         "Before sending any IDs", "even as a probe", "empty metadata",
         "stop after a valid graph result", "host is text-only", "backend: cloud",
         "browser session independently matches", "graph the final result once",
+        "final CLI result array", "Never trim the graph to citations",
     ):
         assert guard in search
     assert "search-memory" in command
