@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.50] - Unreleased
+
+- Show the memory graph automatically only in Claude Desktop Code. Terminal sessions keep the text answer and call no graph tool unless you ask to see the graph.
+- Move the graph steps into the Claude-only `claude-memory-graph` skill, so Grok Build and the shared `search-memory` skill no longer read them.
+- Send Memory IDs only to a Mem connector configured in Claude Code and paired with the CLI, also when you ask for the graph directly. Account-level claude.ai connectors cannot be paired, so the answer stays in text.
+- Offer a standalone graph page or link at most once per session unless you ask again.
+
 ## [0.7.49] - Unreleased
 
 - Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.

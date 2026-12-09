@@ -9,7 +9,7 @@ Search the knowledge base for memories matching the query.
 
 ## Command
 
-On Claude Desktop Code, load the bundled `search-memory` skill first and use its desktop helper when the native widget is available. For text search, run the following command.
+Load the bundled `search-memory` skill first. If this host also provides a memory graph skill, follow it; it may run the search for you. Otherwise run the following command.
 
 ```bash
 nmem --json m search "$ARGUMENTS"
@@ -29,8 +29,8 @@ Filter by label:
 nmem --json m search "$ARGUMENTS" --label decision
 ```
 
-In Claude Code, follow the bundled `search-memory` skill's post-search graph
-instructions using these results directly. Do not repeat the search.
+Follow the `search-memory` skill's "Show the retrieved memories" step with
+these results. Do not repeat the search.
 
 ## Output
 

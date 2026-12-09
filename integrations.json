@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "_comment": "Canonical registry of all Nowledge Mem integrations. Single source of truth: other surfaces (website integrations.ts, check-integration skill, README tables, marketplace JSONs) should reference or be validated against this file. autonomy.bootstrap/recall/distill use: automatic | guided | manual. autonomy.threads uses: automatic-capture | explicit-save | handoff-only | import-only | none. connect.skillUrl is the universal install contract. Per-tool install.agentGuide prompts must point to that skill first; per-tool docs remain behavior and troubleshooting references.",
+  "_comment": "Canonical registry of all Nowledge Mem integrations. Single source of truth: other surfaces (website integrations.ts, check-integration skill, README tables, marketplace JSONs) should reference or be validated against this file. autonomy.bootstrap/recall/distill use: automatic | guided | manual. autonomy.threads uses: automatic-capture | explicit-save | handoff-only | import-only | none. graphDisplay.mode uses: local-inline | connector-inline | text-related | on-request | none; graphDisplay.evidence uses: host-verified | static | unverified (see shared/memory-graph-display.md). graphExploration stays the legacy boolean. connect.skillUrl is the universal install contract. Per-tool install.agentGuide prompts must point to that skill first; per-tool docs remain behavior and troubleshooting references.",
   "version": "1.2.5",
   "connect": {
     "skillUrl": "https://mem.nowledge.co/SKILL.md",
@@ -30,6 +30,7 @@
         "workingMemory": false, "search": false, "distill": false,
         "autoRecall": false, "autoCapture": true, "graphExploration": false, "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "cherrystudio",
@@ -75,6 +76,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "mcp-sync",
         "note": "sync_thread can save caller-supplied original snapshots with threads:sync consent. Complete-history collection and automatic per-reply synchronization are not implied."
@@ -116,6 +118,7 @@
       "availability": "guided",
       "transport": "mcp",
       "capabilities": {"workingMemory": false, "search": false, "distill": false, "autoRecall": false, "autoCapture": false, "graphExploration": false, "status": false},
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {"method": "manual", "note": "No native conversation export or lifecycle capture verified. Do not claim full transcript sync from model-visible context."},
       "autonomy": {"bootstrap": "guided", "recall": "guided", "threads": "explicit-save", "bestResultRequires": ["Copilot Studio agent and tenant administrator approval", "Direct public HTTPS MCP endpoint", "Per-user authentication and explicit Space/write acceptance", "Real tenant validation before production use"]},
       "install": {
@@ -140,6 +143,7 @@
       "transport": "stdio-mcp",
       "minimumNmemVersion": "0.10.126",
       "capabilities": {"workingMemory": false, "search": false, "distill": false, "autoRecall": false, "autoCapture": true, "graphExploration": false, "status": false},
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {"method": "hook+cli-native", "runtime": "muse-code", "note": "Requires separate installation and approval of the native Stop hook. MCP registration alone does not upload conversations."},
       "install": {
         "command": "muse mcp add nowledge-mem --user -- nmem mcp",
@@ -166,6 +170,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "mcp-sync",
         "note": "Real-account Desktop OAuth, tool discovery, synthetic snapshot save, zero-addition replay and exact original readback passed. Context and search calls, personal transcript access, stable provider IDs, Cloud runtime and unattended scheduling require separate verification."
@@ -202,7 +207,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.49",
+      "version": "0.7.50",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -214,6 +219,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "local-inline", "evidence": "host-verified"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "claude-code",
@@ -249,7 +255,7 @@
         "convention": "hybrid-cli+mcp",
         "note": "SessionStart injects Context Bundle / Working Memory with a shared timeout budget and a user-visible read receipt. UserPromptSubmit requires one targeted nmem memory or thread search before concluding continuation, review, regression, release, connector, or prior-decision work. Read fallbacks preserve the configured Space. SubagentStart retains its exact allowlist and bounded context. After a non-empty Memory search, Claude Code uses the existing same-scope MCP connector for explore_graph. Search, reads, and saves use the CLI. Bridge contact searches follow bounded per-Space and cross-Space continuation arguments without treating an incomplete search as no match."
       },
-      "skills": ["read-working-memory", "search-memory", "explore-graph", "distill-memory", "save-thread", "bridge", "identity-from-session"],
+      "skills": ["read-working-memory", "search-memory", "claude-memory-graph", "explore-graph", "distill-memory", "save-thread", "bridge", "identity-from-session"],
       "slashCommands": ["/save", "/search", "/sum", "/status"]
     },
     {
@@ -257,7 +263,7 @@
       "name": "Grok Build",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.49",
+      "version": "0.7.50",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
@@ -269,6 +275,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "grok",
@@ -322,6 +329,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "none",
         "note": "Grok Bot is a cloud-managed host. Its documented plugin and hook surfaces may be available through Grok Bot or team settings, and the shared Claude-compatible package can be enabled there when the host exposes it. The Bot-specific transcript export and hook payload needed for automatic full-thread capture are not yet a verified Nowledge contract. Use MCP for memory operations and supported import paths for conversations you can export. The public sync_thread tool can store supplied original snapshots with explicit threads:sync consent. This is not a verified Grok transcript collector; use the shared Remote MCP guide to check original-message access, stable IDs, and host scheduling."
@@ -373,6 +381,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "none",
         "note": "Remote MCP gives ChatGPT access to Mem but not Mem access to ChatGPT transcripts. Use the browser extension or an official export for capture."
@@ -427,6 +436,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "none",
         "note": "Remote MCP does not expose Claude's private hosted transcripts. Use a supported export or the local Claude Code connector for capture."
@@ -477,6 +487,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "runtime": "copilot-cli",
@@ -528,6 +539,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "gemini-cli",
@@ -582,6 +594,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "hook+cli-native",
         "runtime": "antigravity",
@@ -667,6 +680,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "local-inline", "evidence": "host-verified"},
       "threadSave": {
         "method": "hook+cli-native",
         "runtime": "codex",
@@ -729,6 +743,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "connector-inline", "evidence": "static"},
       "threadSave": {
         "method": "hook+cli-native",
         "runtime": "dimagent",
@@ -781,6 +796,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "static"},
       "threadSave": {
         "method": "hook+cli-import",
         "runtime": "dim",
@@ -842,6 +858,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "host-native-pending",
         "note": "Raft mediates the human conversation through its own inbox and message transport. Its managed Codex rollout is an execution trace, so the Codex connector skips that rollout instead of creating a Thread full of control notices. Nowledge Mem skills and MCP work inside the worker today; lossless conversation sync requires a Raft-native conversation connector."
@@ -891,6 +908,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "child-runtime",
         "note": "Lody launches Claude Code, Codex, or another AI tool through Agent Config. Thread capture and MCP behavior come from that launched tool's connector. Set a Mem AI Identity only when an Agent Config represents a stable role."
@@ -939,6 +957,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "child-runtime",
         "note": "Multica launches the AI coding tool locally. Thread capture and MCP behavior come from that launched tool's connector. For Claude Code agents, save the Mem MCP config on the Multica agent so Multica forwards it with --mcp-config."
@@ -988,6 +1007,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "child-runtime",
         "note": "Cumora should connect Mem through the AI tool it launches. Supported sessions inside that tool can sync through that tool's connector. If a shared daemon serves several teammates, use a persona instruction that passes the teammate's agent_id on Context Bundle, memory, and thread calls instead of setting one daemon-wide NMEM_AGENT_ID."
@@ -1037,6 +1057,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "registry-guided-child-runtime",
         "runtime": "paseo",
@@ -1090,6 +1111,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "hook-capture",
         "runtime": "openhands",
@@ -1160,6 +1182,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "hook+cli-native",
         "command": "nmem t save --from cursor",
@@ -1212,6 +1235,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "none",
         "note": "Droid lacks a native transcript importer; save-handoff used instead"
@@ -1265,6 +1289,7 @@
         "contextEngine": true,
         "corpusSupplement": true
       },
+      "graphDisplay": {"mode": "text-related", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "note": "Plugin captures interactive sessions through Context Engine afterTurn and, when plugins.entries.openclaw-nowledge-mem.hooks.allowConversationAccess=true, agent_end as a safety net. Persists threads via Nowledge Mem HTTP API with incremental tail sync. Isolated cron, subagent, and OpenClaw 2.0 Incognito session keys are excluded from automatic capture. Memory tools still use nmem CLI. Sync acknowledgements, prefix hashing, and timeout parsing use the embedded shared TypeScript core; OpenClaw compaction and legacy cursor compatibility remain host-owned."
@@ -1320,6 +1345,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "note": "Plugin captures threads live via idle timer, thread switch, and quit hooks; shares snapshot selection, acknowledgement validation, hashing, and timeouts through the embedded TypeScript core while retaining legacy cursor compatibility and HTTP delivery"
@@ -1370,6 +1396,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "text-related", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "note": "Plugin captures Bub conversations via save_state hook; sends via nmem CLI"
@@ -1421,6 +1448,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "historicalCommand": "nmem t sync --from pi",
@@ -1473,6 +1501,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "historicalCommand": "nmem t sync --from step-code",
@@ -1525,6 +1554,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "historicalCommand": "nmem t sync --from hermes",
@@ -1578,6 +1608,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "ekko",
@@ -1633,6 +1664,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "text-related", "evidence": "static"},
       "threadSave": {
         "method": "sdk-extract+agent-end",
         "note": "Plugin listens for the Amp agent.end event, posts the event's completed turn messages to Nowledge Mem's thread API over HTTP, and keeps save_thread as an explicit idempotent full-transcript fallback"
@@ -1696,6 +1728,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "sdk-extract+event-idle",
         "historicalCommand": "nmem t sync --from opencode --all-projects",
@@ -1753,6 +1786,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "hook+cli-native",
         "runtime": "kimi-code",
@@ -1809,6 +1843,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "kimi-work",
@@ -1864,6 +1899,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "hook+cli-native",
         "command": "nmem t sync --from zcode --session-dir <transcript_path> --session-id <session-id> --all-projects --apply",
@@ -1916,6 +1952,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cordis-session-event+cli-import",
         "runtime": "deepseek-harness",
@@ -1976,6 +2013,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "cli-native",
         "historicalCommand": "nmem t sync --from mimo-code",
@@ -2027,6 +2065,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "historicalCommand": "nmem t sync --from omp",
@@ -2079,6 +2118,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "craft-agent",
@@ -2133,6 +2173,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "codebuddy",
@@ -2188,6 +2229,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "workbuddy",
@@ -2243,6 +2285,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "plugin-capture",
         "historicalCommand": "nmem t sync --from proma --apply",
@@ -2298,6 +2341,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "text-related", "evidence": "unverified"},
       "threadSave": {
         "method": "middleware-import",
         "runtime": "langgraph",
@@ -2353,6 +2397,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "host-native-pending",
         "runtime": "mirasim",
@@ -2407,6 +2452,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "child-runtime",
         "runtime": "cindy",
@@ -2460,6 +2506,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "connector-inline", "evidence": "static"},
       "threadSave": {
         "method": "handoff-only",
         "note": "Agent Plugins 1.0 standardizes skills and MCP, not lifecycle hooks or transcript access. Use a native connector for automatic full-thread capture."
@@ -2519,6 +2566,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "connector-inline", "evidence": "static"},
       "threadSave": {
         "method": "handoff-only",
         "note": "Generic skill environments cannot guarantee real transcript import; save-handoff creates a structured summary"
@@ -2565,6 +2613,7 @@
         "graphExploration": false,
         "status": true
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "explicit-save",
         "note": "Cradle's bundled @cradleapp/nowledge-mem plugin can explicitly search, read, create, and append Mem threads. Cradle does not yet expose the lifecycle hooks needed for automatic pre-turn recall, session capture, or pre-compaction capture."
@@ -2612,6 +2661,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "text-related", "evidence": "unverified"},
       "threadSave": {
         "method": "host-native",
         "note": "When Nowledge is selected as Arkloop's Memory provider, Arkloop creates a source=arkloop thread and appends new turns with stable external links and idempotency keys. It can triage and distill the saved conversation when automatic organization is enabled."
@@ -2659,6 +2709,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "host-native",
         "note": "OpticLM maintains @opticlm/nmem for its Extension functionality. The public SDK supports Mem spaces plus direct thread create, append, tail reconciliation, and delete operations. Optic owns when those operations run; the public SDK does not expose Working Memory or memory-search behavior."
@@ -2705,6 +2756,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "static"},
       "threadSave": {
         "method": "none"
       },
@@ -2748,6 +2800,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "none"
       },
@@ -2791,6 +2844,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "plugin-capture",
         "note": "Extension captures browser AI conversations via DOM extraction and sends via HTTP API"
@@ -2835,6 +2889,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "cli-native",
         "note": "nmem reads current Antigravity CLI/2.0 hook transcripts directly; decoded trajectory JSON from this extractor is the fallback for older cache-only sessions"
@@ -2879,6 +2934,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "manual-export",
         "note": "CLI tool decodes Windsurf Cascade protobuf history; outputs JSONL files for manual import into Nowledge Mem"
@@ -2922,6 +2978,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "hook+cli-native+api-v3",
         "runtime": "devin",
@@ -2984,6 +3041,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "handoff-only",
         "note": "The marketplace package exposes Skill, MCP, and App capabilities. MiniMax Code desktop has an optional local Bridge startup hook. The marketplace plugin searches existing Threads and saves explicit resumable summaries."
@@ -3039,6 +3097,7 @@
         "graphExploration": true,
         "status": true
       },
+      "graphDisplay": {"mode": "on-request", "evidence": "unverified"},
       "threadSave": {
         "method": "handoff-only",
         "note": "iCode persists sessions under ~/.chrys/sessions/<short-id>/ (session.json plus a trajectory event log). No nmem transcript parser is registered for that format yet, so the plugin injects the Context Bundle through iCode's user_prompt_submit system_reminder hook and saves explicit resumable handoffs; it does not claim automatic full-thread capture."
@@ -3091,6 +3150,7 @@
         "graphExploration": false,
         "status": false
       },
+      "graphDisplay": {"mode": "none", "evidence": "unverified"},
       "threadSave": {
         "method": "none",
         "note": "Depends on client capabilities"

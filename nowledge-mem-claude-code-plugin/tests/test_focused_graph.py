@@ -18,23 +18,44 @@ def test_graph_skill_is_an_independent_copy():
     )
 
 
-def test_search_routes_only_ranked_memory_results_to_the_connector():
-    search = (PLUGIN / "skills/search-memory/SKILL.md").read_text(encoding="utf-8")
-    command = (PLUGIN / "commands/search.md").read_text(encoding="utf-8")
+def test_claude_graph_skill_routes_only_ranked_memory_results():
+    graph = (PLUGIN / "skills/claude-memory-graph/SKILL.md").read_text(encoding="utf-8")
     for term in (
-        "Claude Code only", "non-empty", "all exact Memory IDs", "ranked order",
-        "depth=1, limit=15", "empty results or thread-only", "explore-graph",
-        "explore_graph", "owner/member", "Space", "inline", "standalone",
+        "Claude Code only", "non-empty", "exact ranked Memory IDs", "ranked order",
+        "depth=1, limit=15", "thread-only retrieval", "explore-graph",
+        "explore_graph", "owner/member", "Space", "show_widget", "desktop_graph.py",
     ):
-        assert term in search
+        assert term in graph
     for guard in (
-        "Before sending any IDs", "even as a probe", "empty metadata",
-        "stop after a valid graph result", "host is text-only", "backend: cloud",
+        # Host identification: anything but Desktop Code keeps the text answer.
+        "Identify the host", "Outside Claude Desktop Code, keep the text answer",
+        # The connector checks cover explicit requests and the shared skill.
+        "before every `explore_graph` call", "explicit\nrequest to see the graph",
+        "`claude mcp get <name>`", "reports only `api_url`, `mode` and `backend`",
+        "account-level connector", "cannot be paired", "even as a probe",
+        "empty metadata", "stop after a valid graph result", "backend: cloud",
         "browser session independently matches", "graph the final result once",
-        "final CLI result array", "Never trim the graph to citations",
+        "final search result array", "Never trim the graph to citations",
+        "at most once per session",
     ):
-        assert guard in search
-    assert "search-memory" in command
+        assert guard in graph, guard
+
+
+def test_shared_search_text_stays_host_neutral():
+    # Grok loads these files too; the graph route belongs to the Claude-only skill.
+    grok = json.loads((PLUGIN / ".grok-plugin/plugin.json").read_text(encoding="utf-8"))
+    shared = [PLUGIN / root / "SKILL.md" for root in grok["skills"]]
+    shared += sorted((PLUGIN / "commands").glob("*.md"))
+    for path in shared:
+        text = path.read_text(encoding="utf-8")
+        for term in ("explore_graph", "show_widget", "desktop_graph", "Claude Code only",
+                     "Claude Desktop", "claude-memory-graph", "/graph/vis"):
+            assert term not in text, f"{path.relative_to(PLUGIN)} mentions {term}"
+    search = (PLUGIN / "skills/search-memory/SKILL.md").read_text(encoding="utf-8")
+    assert "Do not open a browser or return a\ngraph link unless the user asks" in search
+    assert "./skills/claude-memory-graph" not in grok["skills"]
+    assert (PLUGIN / "skills/claude-memory-graph/desktop_graph.py").is_file()
+    assert not (PLUGIN / "skills/search-memory/desktop_graph.py").exists()
 
 
 def test_grok_discovers_only_its_registered_skills():
