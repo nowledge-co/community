@@ -1728,7 +1728,7 @@
         "graphExploration": false,
         "status": true
       },
-      "graphDisplay": {"mode": "none", "evidence": "static"},
+      "graphDisplay": {"mode": "none", "evidence": "host-verified", "note": "OpenCode 1.19.6 with the v1-compatible plugin 0.3.10 answered a Memory search in text with one search call and no graph tool, page or link. The 0.4.x plugin for OpenCode 2 has no host run recorded."},
       "threadSave": {
         "method": "sdk-extract+event-idle",
         "historicalCommand": "nmem t sync --from opencode --all-projects",
