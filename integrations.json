@@ -796,7 +796,7 @@
         "graphExploration": true,
         "status": true
       },
-      "graphDisplay": {"mode": "on-request", "evidence": "static"},
+      "graphDisplay": {"mode": "on-request", "evidence": "host-verified"},
       "threadSave": {
         "method": "hook+cli-import",
         "runtime": "dim",
@@ -1786,7 +1786,7 @@
         "graphExploration": false,
         "status": true
       },
-      "graphDisplay": {"mode": "none", "evidence": "static"},
+      "graphDisplay": {"mode": "none", "evidence": "host-verified"},
       "threadSave": {
         "method": "hook+cli-native",
         "runtime": "kimi-code",
