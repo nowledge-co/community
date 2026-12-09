@@ -9,6 +9,8 @@ Search the knowledge base for memories matching the query.
 
 ## Command
 
+On Claude Desktop Code, load the bundled `search-memory` skill first and use its desktop helper when the native widget is available. For text search, run the following command.
+
 ```bash
 nmem --json m search "$ARGUMENTS"
 ```

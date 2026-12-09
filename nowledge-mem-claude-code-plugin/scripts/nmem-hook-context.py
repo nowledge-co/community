@@ -28,7 +28,8 @@ nmem m add "<insight>" --title "<short title>" --importance 0.8"""
 ROUTING_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, release,
 connector, prior-decision, cross-tool, or exact-history work, run one targeted
 memory or thread search before concluding. Startup Context Bundle / Working
-Memory is a briefing, not a substitute for that search. Use
+Memory is a briefing, not a substitute for that search. Load search-memory before
+a desktop Memory search so its widget helper can perform the search once. Use
 nmem --json m search "query" -n 5 for durable knowledge, or
 nmem --json t search "query" --limit 5 for prior conversations; inspect only
 relevant results. Keep the configured identity and Space. If NMEM_CLI_PATH is
@@ -37,8 +38,8 @@ and no NMEM_SPACE override is set, pass that existing lane with --space.
 If retrieval is unavailable, say so briefly and continue; do not report a
 failed search as no matches.
 After a non-empty Memory search, follow the graph instructions in search-memory
-using those results directly. Before any graph call or expansion, apply the
-Claude Code connector, backend and browser checks in search-memory.
+using those results directly. Use its desktop CLI helper for native widgets and its
+connector, backend and browser checks for connector results.
 Before searching, briefly tell the user what prior context you are looking for.
 Skip retrieval for trivial, independent tasks or an explicit fresh start.
 Save durable decisions and learnings autonomously with
@@ -53,7 +54,7 @@ connector, prior-decision, cross-tool, or exact-history work, run one targeted
 nmem memory or thread search before concluding; the startup briefing is
 not a substitute. Keep the configured identity and Space. If retrieval fails,
 say so briefly; do not report a failed search as no matches. After a non-empty
-Memory search, follow the graph instructions in search-memory.
+Memory search, follow the graph instructions in search-memory. Load it before searching on desktop.
 """
 
 

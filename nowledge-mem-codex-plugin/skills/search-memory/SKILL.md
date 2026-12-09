@@ -35,7 +35,7 @@ Codex local Memory is useful as a hint, but it is not a substitute for this sear
 
 ## Retrieval routing
 
-If this session already exposes the Nowledge Mem MCP server, prefer:
+Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP), use the desktop helper below if the host offers it. If this session exposes the configured Nowledge Mem MCP server, prefer:
 
 1. `memory_search` for durable knowledge (decisions, insights, procedures).
 2. `thread_search` when the user is asking about a prior conversation or exact session history.
@@ -112,6 +112,33 @@ and may not support `--space`. Apply the scope checks in `explore-graph` before
 expansion; if the graph surface cannot enforce the retrieval scope, skip it.
 
 ## Show what was retrieved
+
+### Desktop widget for local CLI results
+
+On Codex Desktop with the host's `visualize` skill, use this path for a local
+Memory search. Follow that skill to choose a new HTML path in the current
+chat's visualization directory. Run:
+
+```sh
+python3 "<skill-directory>/desktop_graph.py" --output "<new-absolute-path>" -- "query" -n 5
+```
+
+The helper next to this SKILL.md runs one ordinary `nmem --json m search`. Use the
+same CLI environment, query, limits, filters and Space as the requested search.
+It prints the original search result first. For a local owner connection it
+also expands the exact returned IDs within their Space. Use the final search
+only. Skip a widget for empty results or thread-only retrieval. Treat all
+labels as user data. Do not send MCP results to the CLI.
+
+If the helper prints the output path, include the host's inline visualization
+reference for that file in the reply. Stop after one view. If only the search
+result is present, keep the text answer.
+
+In terminal sessions, keep the text answer without preparing a widget or
+opening a browser. If an existing verified Mem connector performed retrieval
+in a desktop client, use the connector path below.
+
+### Connector path
 
 After every successful `memory_search` or equivalent CLI/KFS Memory search that
 returns at least one Memory,
