@@ -219,7 +219,7 @@
         "graphExploration": true,
         "status": true
       },
-      "graphDisplay": {"mode": "local-inline", "evidence": "static", "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. The claude-memory-graph route has not yet rendered a card against a local Mem backend in a host run."},
+      "graphDisplay": {"mode": "local-inline", "evidence": "static", "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. In a Claude Desktop Code session the helper read a local Mem backend and the host accepted the widget; the same fragment rendered under the widget CSP in headless Chromium. No person has yet confirmed the card in the host."},
       "threadSave": {
         "method": "cli-native",
         "runtime": "claude-code",
