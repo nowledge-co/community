@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.50] - Unreleased
+
+- Grok Build on Windows can now launch the conversation capture hooks through PowerShell.
+
 ## [0.7.49] - Unreleased
 
 - Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
