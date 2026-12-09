@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.65] - Unreleased
+
+- Preserve configured Codex marketplaces when refreshing Nowledge Mem setup.
+
 ## [0.1.64] - Unreleased
 
 - New `identity-from-session` skill: when you ask, the agent writes this session's role as an AI Identity, shows it to you, and creates it on Nowledge Mem Cloud after you agree. With local Mem it gives you the text to paste under New AI Identity.

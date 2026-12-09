@@ -785,6 +785,19 @@ def _remove_managed_mcp_block(lines: list[str]) -> tuple[list[str], bool, bool]:
                     break
             if end_index is None:
                 return lines, removed, True
+
+            # Codex can insert tables before the trailing marker. Drop only
+            # the managed server's tables and keep other config in place.
+            in_owned_table = False
+            for block_index in range(index + 1, end_index):
+                block_line = lines[block_index]
+                if block_index in structural and TOML_SECTION_HEADER_RE.fullmatch(
+                    block_line.strip()
+                ):
+                    in_owned_table = bool(NOWLEDGE_MCP_SECTION_RE.fullmatch(block_line))
+                if not in_owned_table:
+                    cleaned.append(block_line)
+
             removed = True
             index = end_index + 1
             continue
