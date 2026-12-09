@@ -9,7 +9,7 @@ Search the knowledge base for memories matching the query.
 
 ## Command
 
-Load the bundled `search-memory` skill first and follow its "Show the retrieved memories" step. Otherwise run the following command.
+Load the bundled `search-memory` skill first. If a graph skill it names already ran the search, use that result. Otherwise run the following command.
 
 ```bash
 nmem --json m search "$ARGUMENTS"
@@ -29,8 +29,8 @@ Filter by label:
 nmem --json m search "$ARGUMENTS" --label decision
 ```
 
-Follow the `search-memory` skill's "Show the retrieved memories" step with
-these results. Do not repeat the search.
+After the search, follow the `search-memory` skill's "Show the retrieved
+memories" step with these results. Do not repeat the search.
 
 ## Output
 

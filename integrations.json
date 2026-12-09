@@ -219,7 +219,7 @@
         "graphExploration": true,
         "status": true
       },
-      "graphDisplay": {"mode": "local-inline", "evidence": "host-verified"},
+      "graphDisplay": {"mode": "local-inline", "evidence": "static", "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. The claude-memory-graph route has not yet rendered a card against a local Mem backend in a host run."},
       "threadSave": {
         "method": "cli-native",
         "runtime": "claude-code",
@@ -253,7 +253,7 @@
       },
       "toolNaming": {
         "convention": "hybrid-cli+mcp",
-        "note": "SessionStart injects Context Bundle / Working Memory with a shared timeout budget and a user-visible read receipt. UserPromptSubmit requires one targeted nmem memory or thread search before concluding continuation, review, regression, release, connector, or prior-decision work. Read fallbacks preserve the configured Space. SubagentStart retains its exact allowlist and bounded context. After a non-empty Memory search, Claude Code uses the existing same-scope MCP connector for explore_graph. Search, reads, and saves use the CLI. Bridge contact searches follow bounded per-Space and cross-Space continuation arguments without treating an incomplete search as no match."
+        "note": "SessionStart injects Context Bundle / Working Memory with a shared timeout budget and a user-visible read receipt. UserPromptSubmit requires one targeted nmem memory or thread search before concluding continuation, review, regression, release, connector, or prior-decision work. Read fallbacks preserve the configured Space. SubagentStart retains its exact allowlist and bounded context. After a non-empty Memory search, only Claude Desktop Code shows a graph automatically: first through the bundled CLI helper and its inline widget, then only through a connector paired with the CLI. Account-level claude.ai connectors are not used. Terminal sessions show a graph only on request. Search, reads, and saves use the CLI. Bridge contact searches follow bounded per-Space and cross-Space continuation arguments without treating an incomplete search as no match."
       },
       "skills": ["read-working-memory", "search-memory", "claude-memory-graph", "explore-graph", "distill-memory", "save-thread", "bridge", "identity-from-session"],
       "slashCommands": ["/save", "/search", "/sum", "/status"]

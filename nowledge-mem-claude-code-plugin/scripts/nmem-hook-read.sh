@@ -21,12 +21,12 @@ fi
 
 case " $* " in
   *" --event UserPromptSubmit "*)
-    printf '%s\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly.'
+    printf '%s\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly. Without Python, answer Memory searches in text and call no graph tool unless the user asks.'
     exit 0
     ;;
 esac
 if [ "${1:-}" = "--hook" ]; then
-  printf '%s\n' '{"systemMessage":"[Nowledge Mem] Python is unavailable. Check /nowledge-mem:status.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[Nowledge Mem] For continuation or prior-decision work, run one targeted nmem memory or thread search before concluding. If context was compacted, save durable insights before continuing."}}'
+  printf '%s\n' '{"systemMessage":"[Nowledge Mem] Python is unavailable. Check /nowledge-mem:status.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[Nowledge Mem] For continuation or prior-decision work, run one targeted nmem memory or thread search before concluding. If context was compacted, save durable insights before continuing. Without Python, answer Memory searches in text and call no graph tool unless the user asks."}}'
   exit 0
 fi
 # Only raw-output callers in the unconfigured Default lane can use the legacy file.

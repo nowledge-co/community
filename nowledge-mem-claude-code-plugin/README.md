@@ -8,12 +8,12 @@ With local Nowledge Mem and `nmem` available, ask about a saved decision. When t
 
 The graph route lives in the Claude-only `claude-memory-graph` skill. Grok Build does not load it, and the shared `search-memory` skill stays host-neutral.
 
-For a project that only needs search and the graph, install the two skills by themselves.
+For a project that only needs search and the graph, install these skills by themselves.
 This option requires Python 3, a working local `nmem` CLI and the host's inline widget
-capability. It adds no Mem MCP server or plugin hooks. Run this command from the project:
+capability. It adds no Mem MCP server or plugin hooks, so the terminal guidance from the hook does not apply. Run this command from the project:
 
 ```sh
-npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin --skill search-memory --skill claude-memory-graph --agent claude-code -y
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin --skill search-memory --skill claude-memory-graph --skill explore-graph --agent claude-code -y
 ```
 
 Start a new desktop conversation in the project and ask about a saved decision.

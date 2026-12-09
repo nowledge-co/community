@@ -16,7 +16,7 @@ CANONICAL_HELPER = (ROOT / "nowledge-mem-codex-plugin/skills/search-memory/deskt
 MODES = {"local-inline", "connector-inline", "text-related", "on-request", "none"}
 EVIDENCE = {"host-verified", "static", "unverified"}
 GRAPH_ROUTE = re.compile(r"explore_graph|show_widget|desktop_graph|/graph/vis")
-RELATED_TOOL = re.compile(r"connections|graph expand|graph_expand")
+RELATED_TOOL = re.compile(r"nmem[^\n]*graph expand|graph_expand|mem\.connections|nowledge_mem_connections|graph/expand")
 ENTRIES = [pytest.param(entry, id=entry["id"]) for entry in REGISTRY["integrations"]]
 
 
@@ -42,9 +42,12 @@ def test_entry_declares_a_known_mode_and_evidence(entry):
     assert set(display) <= {"mode", "evidence", "note"}
     assert display["mode"] in MODES
     assert display["evidence"] in EVIDENCE
-    # The legacy boolean must not deny a graph the new field promises.
+    # The legacy boolean and the new field must agree in both directions,
+    # except for unverified entries that only claim graph tool access.
     if display["mode"] != "none":
         assert entry["capabilities"]["graphExploration"] is True
+    elif entry["capabilities"]["graphExploration"]:
+        assert display["evidence"] == "unverified", "graphExploration without a declared display"
     # Package evidence needs a package in this repository.
     if display["evidence"] != "unverified":
         assert entry.get("directory") and (ROOT / entry["directory"]).is_dir()
@@ -74,10 +77,13 @@ def test_package_implements_its_declared_mode(entry):
                    and "test" not in p.parts]
         assert any(RELATED_TOOL.search(p.read_text(encoding="utf-8", errors="ignore")) for p in sources)
     else:
-        # A package without a graph route must not teach one.
-        for name in skills:
-            text = skill_text(entry, name)
-            assert not GRAPH_ROUTE.search(text), f"{entry['id']}: skills/{name} teaches a graph route"
+        # A package without a graph route must not teach one, in skills or commands.
+        texts = {f"skills/{name}": skill_text(entry, name) for name in skills}
+        for path in package_files(entry, "*.md"):
+            if "commands" in path.parts:
+                texts[str(path.relative_to(ROOT))] = path.read_text(encoding="utf-8")
+        for where, text in texts.items():
+            assert not GRAPH_ROUTE.search(text), f"{entry['id']}: {where} teaches a graph route"
 
 
 def test_local_inline_hosts_ship_one_helper_and_one_renderer():
