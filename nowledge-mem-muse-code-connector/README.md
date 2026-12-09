@@ -14,4 +14,17 @@ Connect Meta's terminal coding agent to the same Mem workspace as your CLI. This
 
 The bridge selects its workspace when the MCP session starts. After changing the CLI connection, open a new Muse Code session. To undo this registration, run `muse mcp remove nowledge-mem --user`. This removes the host entry, not Mem data.
 
-This connector does not install hooks or automatically upload conversations. See Meta's [configuration](https://dev.meta.ai/docs/muse-code/configuration) and [extension guide](https://dev.meta.ai/docs/muse-code/extending) for host capabilities.
+## Automatically save completed conversations
+
+MCP alone does not capture sessions. To send completed text conversations to your configured Mem workspace, install the optional native plugin from this checkout and explicitly approve its Stop hook:
+
+```sh
+muse plugins install ./nowledge-mem-muse-code-connector --scope user
+muse plugins approve nowledge-mem-sync:hook:save-thread
+```
+
+Start a new Muse Code session, finish a turn, then run `nmem t list --source muse-code`. The hook needs Python 3, Muse and nmem on PATH. Configure the intended workspace in the CLI profile available to the hook, not just in a temporary shell environment. Later turns use the same Thread ID. The hook uses the exact retained session, never the last session. It sends main-session human text and committed assistant text, not raw trajectories, tool results, model requests or reasoning. Copied sessions and logs with a history gap are skipped. Use the MCP-only setup if you don't want your conversations saved.
+
+The hook runs synchronously, has no offline queue, and refuses exports larger than 24 MiB. After a transient failure a later completed turn retries the conversation snapshot. To stop capture, run `muse plugins remove nowledge-mem-sync`. This does not delete existing Threads.
+
+See Meta's [configuration](https://dev.meta.ai/docs/muse-code/configuration) and [extension guide](https://dev.meta.ai/docs/muse-code/extending).
