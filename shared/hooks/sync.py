@@ -22,6 +22,8 @@ def main() -> int:
             root / "nowledge-mem-codex-plugin/hooks" / filename,
             root / "nowledge-mem-claude-code-plugin/scripts" / filename,
         )
+        if filename == "nmem_bridge_notice.py":
+            targets += (root / "nowledge-mem-muse-code-connector/hooks" / filename,)
         for target in targets:
             if options.write:
                 target.write_bytes(source)
