@@ -9,7 +9,7 @@ Search the knowledge base for memories matching the query.
 
 ## Command
 
-Load the bundled `search-memory` skill first. If this host also provides a memory graph skill, follow it; it may run the search for you. Otherwise run the following command.
+Load the bundled `search-memory` skill first and follow its "Show the retrieved memories" step. Otherwise run the following command.
 
 ```bash
 nmem --json m search "$ARGUMENTS"

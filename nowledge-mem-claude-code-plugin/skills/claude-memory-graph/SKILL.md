@@ -64,10 +64,12 @@ Use only a connector that trusted configuration pairs with the retrieval:
   for a local, single-owner Default Space. For any other Space, member role or
   agent, require configuration that states the same restriction for graph
   neighbors as well as the seeds.
-- An account-level connector, such as one added on claude.ai, shows no URL,
-  identity or Space to the session, so it cannot be paired. Do not send it
-  IDs. Say once that the graph needs a Mem connector configured in Claude
-  Code for the same Mem, and keep the text answer.
+- An account-level connector, added on claude.ai, has the scope
+  `claude.ai config`. `claude mcp get` shows no URL for it, and no command
+  shows its identity or Space, so it cannot be paired, even when
+  `claude mcp list` prints a URL. Do not send it IDs. Say once that the graph
+  needs a Mem connector configured in Claude Code for the same Mem, and keep
+  the text answer.
 
 A tool name, an accessible Memory or a matching hostname alone proves
 nothing. If either side is unknown or differs, do not send IDs to that

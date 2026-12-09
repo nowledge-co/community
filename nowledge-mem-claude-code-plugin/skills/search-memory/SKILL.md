@@ -60,10 +60,11 @@ verify the finding against the current repository before treating it as current.
 
 ## Show the retrieved memories
 
-Some hosts add their own graph skill for this step. If one is available, load
-it before a Memory search and follow it; it may run that search for you.
-Otherwise answer from the text results. Do not open a browser or return a
-graph link unless the user asks to see the graph.
+Answer from the text results. A host may also load its own graph skill for
+this step. Only when one already appears in your available skills, load it
+before the Memory search and follow it; it may run that search for you. Do not
+look for one in plugin files. Do not open a browser or return a graph link
+unless the user asks to see the graph.
 
 ## Respond Honestly
 

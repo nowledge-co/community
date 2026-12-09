@@ -283,8 +283,9 @@ node by asking about its neighbors in chat.
    `nmem --json status`. That status does not report identity or Space, so a
    matching URL is enough only for a local, single-owner Default Space.
    An [account-level claude.ai connector](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claudeai)
-   shows no URL, identity or Space to the session. Claude cannot pair it, so
-   it does not send Memory IDs to it and keeps the text answer.
+   (scope `claude.ai config`) shows no identity or Space to the session.
+   Claude cannot pair it, so it does not send Memory IDs to it and keeps the
+   text answer.
 2. If the default external-agent tool set hides the tool, explicitly opt in
    on that connection. For a local Desktop HTTP connection, for example, use
    the following **only if your CLI uses that same local Desktop** and you

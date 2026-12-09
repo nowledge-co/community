@@ -52,7 +52,8 @@ def test_shared_search_text_stays_host_neutral():
                      "Claude Desktop", "claude-memory-graph", "/graph/vis"):
             assert term not in text, f"{path.relative_to(PLUGIN)} mentions {term}"
     search = (PLUGIN / "skills/search-memory/SKILL.md").read_text(encoding="utf-8")
-    assert "Do not open a browser or return a\ngraph link unless the user asks" in search
+    assert "Do not open a browser or return a graph link\nunless the user asks" in search
+    assert "Do not\nlook for one in plugin files" in search
     assert "./skills/claude-memory-graph" not in grok["skills"]
     assert (PLUGIN / "skills/claude-memory-graph/desktop_graph.py").is_file()
     assert not (PLUGIN / "skills/search-memory/desktop_graph.py").exists()
