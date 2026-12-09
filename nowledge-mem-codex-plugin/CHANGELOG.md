@@ -1,8 +1,12 @@
 # Changelog
 
-## [0.1.65] - Unreleased
+## [0.1.66] - Unreleased
 
 - Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
+
+## [0.1.65] - Unreleased
+
+- Preserve configured Codex marketplaces when refreshing Nowledge Mem setup.
 
 ## [0.1.64] - Unreleased
 
