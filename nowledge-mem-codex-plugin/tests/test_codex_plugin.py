@@ -2289,6 +2289,77 @@ class InstallHookTests(unittest.TestCase):
         self.assertIn('"X-Nmem-Agent-Id" = "NMEM_AGENT_ID"', updated)
         self.assertNotIn("old_key", updated)
 
+    def test_install_codex_mcp_config_preserves_marketplace_inside_managed_markers(self):
+        config = self.module.CONFIG_FILE
+        config.parent.mkdir(parents=True, exist_ok=True)
+        marketplace = [
+            "# Pinned Git source for the work account.",
+            '[marketplaces."nowledge-community"]',
+            'source = "nowledge-co/community"',
+            'source_type = "git"',
+        ]
+        unrelated = [
+            "[mcp_servers.other]",
+            'url = "http://127.0.0.1:7000/mcp"',
+            '[[profiles.demo.rules]]',
+            'match = """',
+            "[mcp_servers.nowledge-mem.http_headers]",
+            '"""',
+        ]
+        config.write_text(
+            "\n".join([
+                self.module.MCP_MANAGED_BEGIN,
+                "[mcp_servers.nowledge-mem]",
+                'url = "https://old.example/mcp/"',
+                *marketplace,
+                *unrelated,
+                '["mcp_servers"."nowledge-mem".http_headers]',
+                'Authorization = "Bearer old_key"',
+                self.module.MCP_MANAGED_END,
+                "",
+            ]),
+            encoding="utf-8",
+        )
+        before = self.module._parse_codex_toml(config.read_text(encoding="utf-8"))
+        payload = {
+            "rendered": '[mcp_servers.nowledge-mem]\nurl = "http://127.0.0.1:14242/mcp"'
+        }
+
+        with mock.patch.object(self.module, "_load_codex_mcp_payload", return_value=payload):
+            self.assertTrue(self.module.install_codex_mcp_config())
+            first_refresh = config.read_text(encoding="utf-8")
+            self.module.install_codex_mcp_config()
+
+        after = self.module._parse_codex_toml(first_refresh)
+        self.assertEqual(after["marketplaces"], before["marketplaces"])
+        self.assertEqual(after["profiles"], before["profiles"])
+        self.assertEqual(after["mcp_servers"]["other"], before["mcp_servers"]["other"])
+        self.assertEqual(after["mcp_servers"]["nowledge-mem"], {"url": "http://127.0.0.1:14242/mcp"})
+        self.assertIn("\n".join(marketplace + unrelated), first_refresh)
+        self.assertLess(first_refresh.index(marketplace[0]), first_refresh.index(self.module.MCP_MANAGED_BEGIN))
+        self.assertEqual(config.read_text(encoding="utf-8"), first_refresh)
+
+    def test_install_codex_mcp_config_preserves_key_after_end_marker(self):
+        config = self.module.CONFIG_FILE
+        config.parent.mkdir(parents=True, exist_ok=True)
+        original = "\n".join([
+            "[features]",
+            "hooks = true",
+            self.module.MCP_MANAGED_BEGIN,
+            "[mcp_servers.nowledge-mem]",
+            'url = "https://old.example/mcp/"',
+            self.module.MCP_MANAGED_END,
+            "startup_timeout_sec = 10",
+            "",
+        ])
+        config.write_text(original, encoding="utf-8")
+        payload = {
+            "rendered": '[mcp_servers.nowledge-mem]\nurl = "http://127.0.0.1:14242/mcp"'
+        }
+        with mock.patch.object(self.module, "_load_codex_mcp_payload", return_value=payload):
+            self.assertFalse(self.module.install_codex_mcp_config())
+        self.assertEqual(config.read_text(encoding="utf-8"), original)
+
     def test_install_codex_mcp_config_preserves_unterminated_managed_block(self):
         self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         original = "\n".join(

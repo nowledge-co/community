@@ -785,6 +785,40 @@ def _remove_managed_mcp_block(lines: list[str]) -> tuple[list[str], bool, bool]:
                     break
             if end_index is None:
                 return lines, removed, True
+
+            # Codex can insert tables before the trailing marker. Drop only
+            # the managed server's tables and keep other config in place.
+            in_owned_table = False
+            for block_index in range(index + 1, end_index):
+                block_line = lines[block_index]
+                if block_index in structural and TOML_SECTION_HEADER_RE.fullmatch(
+                    block_line.strip()
+                ):
+                    next_table_owned = bool(NOWLEDGE_MCP_SECTION_RE.fullmatch(block_line))
+                    if in_owned_table and not next_table_owned:
+                        # Keep comments immediately leading into a foreign table.
+                        leading = block_index
+                        while leading - 1 > index and leading - 1 in structural:
+                            previous = lines[leading - 1].strip()
+                            if previous and not previous.startswith("#"):
+                                break
+                            leading -= 1
+                        cleaned.extend(lines[leading:block_index])
+                    in_owned_table = next_table_owned
+                if not in_owned_table:
+                    cleaned.append(block_line)
+
+            if in_owned_table:
+                # A TOML comment does not end a table. Refuse to detach an
+                # unmanaged key that still belongs to the old managed table.
+                for suffix_line in lines[end_index + 1:]:
+                    suffix = suffix_line.strip()
+                    if not suffix or suffix.startswith("#"):
+                        continue
+                    if not TOML_SECTION_HEADER_RE.fullmatch(suffix):
+                        return lines, removed, True
+                    break
+
             removed = True
             index = end_index + 1
             continue
@@ -847,11 +881,11 @@ def _install_mcp_config_from_payload(payload: dict) -> bool:
     (
         lines,
         removed_managed_block,
-        unterminated_managed_block,
+        unsafe_managed_block,
     ) = _remove_managed_mcp_block(lines)
-    if unterminated_managed_block:
+    if unsafe_managed_block:
         print(
-            "Codex MCP config: found an unterminated managed Nowledge Mem MCP block; "
+            "Codex MCP config: could not safely determine the managed Nowledge Mem MCP block; "
             "left config.toml unchanged. Remove or repair the managed BEGIN/END "
             "markers, then rerun this setup.",
             file=sys.stderr,
