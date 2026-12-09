@@ -275,7 +275,7 @@
         "graphExploration": false,
         "status": true
       },
-      "graphDisplay": {"mode": "none", "evidence": "static"},
+      "graphDisplay": {"mode": "none", "evidence": "host-verified"},
       "threadSave": {
         "method": "cli-native",
         "runtime": "grok",
@@ -1448,7 +1448,7 @@
         "graphExploration": false,
         "status": true
       },
-      "graphDisplay": {"mode": "none", "evidence": "static"},
+      "graphDisplay": {"mode": "none", "evidence": "host-verified"},
       "threadSave": {
         "method": "plugin-capture",
         "historicalCommand": "nmem t sync --from pi",
