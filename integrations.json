@@ -130,6 +130,25 @@
       "toolNaming": {"convention": "mcp-backend", "note": "Discover actual tools and schemas from the authorized server; capability flags remain false pending tenant acceptance."}
     },
     {
+      "id": "muse-code",
+      "name": "Muse Code",
+      "category": "coding",
+      "type": "connector",
+      "availability": "guided",
+      "version": null,
+      "directory": "nowledge-mem-muse-code-connector",
+      "transport": "stdio-mcp",
+      "minimumNmemVersion": "0.10.126",
+      "capabilities": {"workingMemory": false, "search": false, "distill": false, "autoRecall": false, "autoCapture": false, "graphExploration": false, "status": false},
+      "install": {
+        "command": "muse mcp add nowledge-mem --user -- nmem mcp",
+        "configRequired": "Check existing MCP registrations before adding. Configure nmem on the machine running Muse Code, then open a new session.",
+        "docsUrl": "https://github.com/nowledge-co/community/tree/main/nowledge-mem-muse-code-connector"
+      },
+      "skills": [],
+      "slashCommands": []
+    },
+    {
       "id": "muse",
       "name": "Muse",
       "category": "cloud",
