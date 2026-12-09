@@ -2293,6 +2293,7 @@ class InstallHookTests(unittest.TestCase):
         config = self.module.CONFIG_FILE
         config.parent.mkdir(parents=True, exist_ok=True)
         marketplace = [
+            "# Pinned Git source for the work account.",
             '[marketplaces."nowledge-community"]',
             'source = "nowledge-co/community"',
             'source_type = "git"',
@@ -2337,6 +2338,27 @@ class InstallHookTests(unittest.TestCase):
         self.assertIn("\n".join(marketplace + unrelated), first_refresh)
         self.assertLess(first_refresh.index(marketplace[0]), first_refresh.index(self.module.MCP_MANAGED_BEGIN))
         self.assertEqual(config.read_text(encoding="utf-8"), first_refresh)
+
+    def test_install_codex_mcp_config_preserves_key_after_end_marker(self):
+        config = self.module.CONFIG_FILE
+        config.parent.mkdir(parents=True, exist_ok=True)
+        original = "\n".join([
+            "[features]",
+            "hooks = true",
+            self.module.MCP_MANAGED_BEGIN,
+            "[mcp_servers.nowledge-mem]",
+            'url = "https://old.example/mcp/"',
+            self.module.MCP_MANAGED_END,
+            "startup_timeout_sec = 10",
+            "",
+        ])
+        config.write_text(original, encoding="utf-8")
+        payload = {
+            "rendered": '[mcp_servers.nowledge-mem]\nurl = "http://127.0.0.1:14242/mcp"'
+        }
+        with mock.patch.object(self.module, "_load_codex_mcp_payload", return_value=payload):
+            self.assertFalse(self.module.install_codex_mcp_config())
+        self.assertEqual(config.read_text(encoding="utf-8"), original)
 
     def test_install_codex_mcp_config_preserves_unterminated_managed_block(self):
         self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
