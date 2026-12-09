@@ -27,4 +27,10 @@ Start a new Muse Code session, finish a turn, then run `nmem t list --source mus
 
 The hook runs synchronously, has no offline queue, and refuses exports larger than 24 MiB. After a transient failure a later completed turn retries the conversation snapshot. To stop capture, run `muse plugins remove nowledge-mem-sync`. This does not delete existing Threads.
 
+### Bridge notices (host adapter preview)
+
+The separate `bridge-mail` hook checks for a fresh local Bridge notice addressed to this exact Muse session when you submit a prompt. It adds an instruction for opening the original, not the message body. It does not receive or acknowledge mail, wake an idle session, or register an identity. Thread saving does not require this hook.
+
+This requires a Mem client and backend that recognize the native host `muse-code`. If your CLI reports “Unsupported Bridge host”, keep your existing MCP and Agent mailbox configuration; approving the hook cannot enable native session delivery. Do not register the window as a different host.
+
 See Meta's [configuration](https://dev.meta.ai/docs/muse-code/configuration) and [extension guide](https://dev.meta.ai/docs/muse-code/extending).
