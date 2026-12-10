@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.68] - Unreleased
+
+- Use single-shot `bridge session prepare --cloud-only` at startup (keeping the 3s startup budget unchanged), report exact timeout phases with `prepare_args`, and surface verified session contacts.
+
 ## [0.1.67] - Unreleased
 
 - Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.

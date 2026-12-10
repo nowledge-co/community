@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.53] - Unreleased
+
+- Use single-shot `bridge session prepare --cloud-only` at startup, report exact timeout phases with `prepare_args`, and surface verified session contacts.
+
 ## [0.7.52] - Unreleased
 
 - Route direct graph skill calls through the Claude host and connector checks, including skill-only installs without hooks.
