@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.52] - Unreleased
+
+- Route direct graph skill calls through the Claude host and connector checks, including skill-only installs without hooks.
+
+- Show the memory graph automatically only in Claude Desktop Code. Terminal sessions keep the text answer and call no graph tool unless you ask to see the graph.
+- Move the graph steps into the Claude-only `claude-memory-graph` skill, so Grok Build and the shared `search-memory` skill no longer read them.
+- Send Memory IDs only to a Mem connector configured in Claude Code and paired with the CLI, also when you ask for the graph directly. Account-level claude.ai connectors cannot be paired, so the answer stays in text.
+- Offer a standalone graph page or link at most once per session unless you ask again.
+
 ## [0.7.51] - Unreleased
 
 - Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.

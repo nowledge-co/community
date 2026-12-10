@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-read.sh\"; if [ -f \"$SCRIPT\" ]; then sh \"$SCRIPT\" --hook --event UserPromptSubmit; else printf '%s\\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly.'; fi",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-read.sh\"; if [ -f \"$SCRIPT\" ]; then sh \"$SCRIPT\" --hook --event UserPromptSubmit; else printf '%s\\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly. Without Python, answer Memory searches in text and call no graph tool unless the user asks.'; fi",
             "timeout": 3
           }
         ]
