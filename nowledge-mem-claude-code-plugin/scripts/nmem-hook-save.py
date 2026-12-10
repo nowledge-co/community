@@ -38,6 +38,18 @@ CAPTURE_STATUS_TIMEOUT_SECONDS = 5.0
 CAPTURE_STATUS_TERMINAL = frozenset(
     {"acknowledged", "failed", "skipped", "disabled", "stalled"}
 )
+# Host conversation boundaries (#13281). The capture subprocess carries one in
+# NMEM_CAPTURE_BOUNDARY so a pending automatic review can run soon after the
+# conversation ends instead of waiting out the quiet window. Only events that
+# end or compact a conversation set one; per-turn events (Stop) never do.
+CAPTURE_BOUNDARY_ENV = "NMEM_CAPTURE_BOUNDARY"
+CAPTURE_BOUNDARY_BY_EVENT = {
+    "pre-compact": "pre_compact",
+    "session-end": "session_end",
+}
+# A detached worker drains payloads queued by several events, so each queued
+# payload records its own boundary under this private key.
+PAYLOAD_BOUNDARY_KEY = "_nmem_capture_boundary"
 _SCRIPT_DIR = Path(__file__).resolve().parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
@@ -290,14 +302,24 @@ def _take_latest_background_payload(key: str) -> dict[str, Any] | None:
         return None
 
     payload: dict[str, Any] | None = None
+    boundary: str | None = None
     for job in reversed(jobs):
         try:
             candidate = json.loads(job.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if isinstance(candidate, dict):
+        if not isinstance(candidate, dict):
+            continue
+        if payload is None:
             payload = candidate
+        if boundary is None:
+            boundary = _payload_capture_boundary(candidate)
+        if payload is not None and boundary is not None:
             break
+    # A later Stop must not discard a SessionEnd or PreCompact boundary that
+    # an older queued payload reported.
+    if payload is not None and boundary is not None:
+        payload[PAYLOAD_BOUNDARY_KEY] = boundary
 
     # Every queued Stop points at the same session transcript. Processing the
     # newest payload subsumes older ones because `nmem t save` reads the latest
@@ -520,9 +542,40 @@ def _capture_disabled(stdout: str) -> bool:
     )
 
 
-def _run_command(command: list[str] | str, timeout: float) -> subprocess.CompletedProcess[str]:
+def _payload_capture_boundary(payload: dict[str, Any]) -> str | None:
+    boundary = payload.get(PAYLOAD_BOUNDARY_KEY)
+    if boundary in CAPTURE_BOUNDARY_BY_EVENT.values():
+        return boundary
+    return None
+
+
+def _with_capture_boundary(payload: dict[str, Any], event: str) -> dict[str, Any]:
+    """Record the boundary this hook event reports, and only that one."""
+    marked = dict(payload)
+    marked.pop(PAYLOAD_BOUNDARY_KEY, None)
+    boundary = CAPTURE_BOUNDARY_BY_EVENT.get(event)
+    if boundary:
+        marked[PAYLOAD_BOUNDARY_KEY] = boundary
+    return marked
+
+
+def _capture_env(boundary: str | None) -> dict[str, str]:
+    # Never inherit a boundary: a per-turn capture must not claim one.
+    env = os.environ.copy()
+    env.pop(CAPTURE_BOUNDARY_ENV, None)
+    if boundary:
+        env[CAPTURE_BOUNDARY_ENV] = boundary
+    return env
+
+
+def _run_command(
+    command: list[str] | str,
+    timeout: float,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -649,6 +702,7 @@ def _report_skill_outcomes(nmem: str, payload: dict[str, Any], heartbeat=None) -
 
 def _run_capture_with_retries(
     command: list[str] | str,
+    env: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, int, str]:
     """Run ``nmem t capture`` until it acknowledges the enqueue.
 
@@ -672,7 +726,7 @@ def _run_capture_with_retries(
         attempt_timeout = min(PER_ATTEMPT_TIMEOUT_SECONDS, remaining)
 
         try:
-            proc = _run_command(command, attempt_timeout)
+            proc = _run_command(command, attempt_timeout, env)
         except subprocess.TimeoutExpired:
             last_returncode = 124
             last_stderr = (
@@ -845,7 +899,9 @@ def _capture_payload(
         return 0
 
     try:
-        enqueued, returncode, stderr = _run_capture_with_retries(command)
+        enqueued, returncode, stderr = _run_capture_with_retries(
+            command, _capture_env(_payload_capture_boundary(payload))
+        )
     except Exception as exc:
         print(f"nowledge-mem: {event} capture failed: {exc}", file=sys.stderr)
         _record_capture_outcome(event, session_id, "failed", detail=str(exc))
@@ -1000,6 +1056,9 @@ def main() -> int:
     parser.add_argument("--background-worker", help=argparse.SUPPRESS)
     parser.add_argument("--lease-token", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    # A boundary reaches nmem only through _capture_env for the event that
+    # reported it, never from the host's environment.
+    os.environ.pop(CAPTURE_BOUNDARY_ENV, None)
 
     if args.background_worker:
         if not args.lease_token:
@@ -1008,7 +1067,7 @@ def main() -> int:
             args.background_worker, args.event, args.lease_token
         )
 
-    payload = _read_hook_input()
+    payload = _with_capture_boundary(_read_hook_input(), args.event)
     if args.detach:
         try:
             _dispatch_background_capture(payload, args.event)

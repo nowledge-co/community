@@ -291,7 +291,7 @@ class HookTests(unittest.TestCase):
              mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
              mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
             self.assertEqual(self.module.main(), 0)
-        enqueue.assert_called_once_with("nmem", payload)
+        enqueue.assert_called_once_with("nmem", payload, "stop")
 
     def test_stop_process_does_not_launch_cli_without_context(self):
         marker = self.temp_path / "cli-called"
@@ -337,7 +337,7 @@ class HookTests(unittest.TestCase):
                      mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
                      mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
                     self.assertEqual(self.module.main(), 0)
-                enqueue.assert_called_once_with("nmem", payload)
+                enqueue.assert_called_once_with("nmem", payload, "stop")
 
     def test_stop_treats_disabled_automatic_capture_as_handled(self):
         payload = {
@@ -444,6 +444,46 @@ class HookTests(unittest.TestCase):
             self.assertEqual(self.module.main(), 0)
 
         full_save.assert_not_called()
+
+    def test_capture_boundary_reaches_only_the_session_end_enqueue(self):
+        """#13281: Stop runs after every turn and never reports a boundary."""
+        accepted = subprocess.CompletedProcess([], 0, stdout='{"status":"enqueued"}', stderr="")
+        payload = {"session_id": "s-1", "cwd": str(self.temp_path)}
+        for event, expected, timeout in (
+            ("stop", None, self.module.CAPTURE_ENQUEUE_TIMEOUT_SECONDS),
+            ("session-end", "session_end", self.module.SESSION_END_ENQUEUE_TIMEOUT_SECONDS),
+        ):
+            with self.subTest(event=event), \
+                 mock.patch.dict(os.environ, {"NMEM_CAPTURE_BOUNDARY": "explicit_save"}), \
+                 mock.patch.object(self.module.subprocess, "run", return_value=accepted) as run:
+                self.module._run_enqueue("nmem", payload, event)
+                env = run.call_args.kwargs["env"]
+                self.assertEqual(env.get("NMEM_CAPTURE_BOUNDARY"), expected)
+                self.assertEqual(run.call_args.kwargs["timeout"], timeout)
+
+    def test_session_end_hook_queues_a_final_capture_within_the_host_cap(self):
+        hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]
+        launches = {
+            event: [
+                hook for group in hooks[event] for hook in group["hooks"]
+                if "nmem-stop-launch.py" in hook["command"]
+            ]
+            for event in hooks
+        }
+        self.assertEqual(len(launches["SessionEnd"]), 1)
+        session_end = launches["SessionEnd"][0]
+        for key in ("command", "commandWindows"):
+            self.assertIn("--event session-end", session_end[key])
+            self.assertNotIn("--event stop", session_end[key])
+        self.assertLessEqual(session_end["timeout"], 3)
+        self.assertLess(self.module.SESSION_END_ENQUEUE_TIMEOUT_SECONDS, session_end["timeout"])
+        # Per-turn events never run the capture with a boundary label.
+        for event, found in launches.items():
+            if event == "SessionEnd":
+                continue
+            for hook in found:
+                for label in self.module.CAPTURE_BOUNDARY_BY_EVENT:
+                    self.assertNotIn(f"--event {label}", hook["command"], event)
 
     def test_stop_capture_budget_matches_packaged_hook_timeout(self):
         payload = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))
@@ -1454,7 +1494,15 @@ class InstallHookTests(unittest.TestCase):
             self.module.merge_hooks_json()
             hooks = self.module.load_json(self.module.GLOBAL_HOOKS_FILE)["hooks"]
             self.assertEqual(hooks["SessionEnd"][0]["hooks"], [other])
-            self.assertEqual(len(hooks["SessionEnd"]), 2)
+            self.assertEqual(len(hooks["SessionEnd"]), 3)
+            final = [hook for entry in hooks["SessionEnd"] for hook in entry["hooks"]
+                     if hook.get("command", "").endswith("--event session-end")]
+            self.assertEqual(len(final), 1)
+            self.assertLessEqual(final[0]["timeout"], 3)
+            stop = [hook for entry in hooks["Stop"] for hook in entry["hooks"]
+                    if "--event" in hook.get("command", "")
+                    and "mailbox-stop.py" not in hook.get("command", "")]
+            self.assertTrue(all(hook["command"].endswith("--event stop") for hook in stop))
             for event in ("SessionEnd", "UserPromptSubmit", "PostToolUse", "Stop"):
                 mailbox = [hook for entry in hooks[event] for hook in entry["hooks"]
                            if "mailbox-stop.py" in hook.get("command", "")]
@@ -2399,3 +2447,30 @@ class InstallHookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaveThreadRunnerTests(unittest.TestCase):
+    """#13281: an explicit save reports the explicit_save boundary."""
+
+    @unittest.skipIf(os.name == "nt", "POSIX runner")
+    def test_posix_runner_marks_the_save_explicit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = Path(temp) / "nmem"
+            fake.write_text("#!/bin/sh\nprintf '%s' \"$NMEM_CAPTURE_BOUNDARY\"\n", encoding="utf-8")
+            fake.chmod(0o755)
+            runner = PLUGIN_ROOT / "skills" / "save-thread" / "scripts" / "save_thread.sh"
+            proc = subprocess.run(
+                ["sh", str(runner), "--json", "t", "save"],
+                env={**os.environ, "NMEM_CLI_PATH": str(fake)},
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(proc.stdout, "explicit_save")
+
+    def test_windows_runner_marks_the_save_explicit(self):
+        runner = (PLUGIN_ROOT / "skills" / "save-thread" / "scripts" / "save_thread.ps1").read_text(
+            encoding="utf-8"
+        )
+        boundary = runner.index('$env:NMEM_CAPTURE_BOUNDARY = "explicit_save"')
+        self.assertLess(boundary, runner.index("& $nmem @args"))

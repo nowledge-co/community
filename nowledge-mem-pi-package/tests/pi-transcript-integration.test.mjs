@@ -37,15 +37,22 @@ function capture(t, entries, source = "pi", runtime = {}, header) {
     Object.assign(process.env, overrides);
     const priorFetch = globalThis.fetch;
     const requests = [];
+    const boundaries = [];
     let remoteCount = 0;
     globalThis.fetch = async (url, request) => {
         assert.equal(request.headers["X-Nmem-Space-Protocol"], "exact-v1");
         if (url.endsWith("/spaces")) return Response.json({spaces: [{id:"dialogue-fixture", name:"dialogue-fixture"}]});
         const body = JSON.parse(request.body);
+        // #13281 boundary-only appends are recorded apart from transcript writes.
+        if (body.capture_boundary !== undefined && body.messages.length === 0) {
+            boundaries.push({ url, body });
+            return Response.json({ success: true, messages_added: 0, total_messages: remoteCount });
+        }
         requests.push({ url, body });
         remoteCount += body.messages.length;
         return Response.json(url.endsWith("/append")
-            ? { success: true, messages_added: body.messages.length, total_messages: remoteCount }
+            ? { success: true, messages_added: body.messages.length, total_messages: remoteCount,
+                append_mode: body.expected_message_count === undefined ? "deduplicated" : "checkpointed" }
             : { thread: { thread_id: body.thread_id, message_count: remoteCount } });
     };
     const handlers = new Map();
@@ -73,7 +80,9 @@ function capture(t, entries, source = "pi", runtime = {}, header) {
             rmSync(root, { recursive: true, force: true });
         }
     });
-    return { requests, nativeId, root, cli: overrides.NMEM_CLI_PATH, notices,
+    return { requests, boundaries, nativeId, root, cli: overrides.NMEM_CLI_PATH, notices,
+        turnEnd: () => handlers.get("agent_end")({}, ctx),
+        shutdown: () => handlers.get("session_shutdown")({ reason: "quit" }, ctx),
         input: (value) => handlers.get("input")({ text: value }, ctx), flush: async () => {
         await handlers.get("input")({ text: "Fixture input" }, ctx);
         await handlers.get("session_before_compact")({}, ctx);
@@ -349,6 +358,30 @@ test("Pi sends only human dialogue through its native lifecycle", async (t) => {
     assert.equal(body.messages[2].metadata.agent_id, "fixture-agent");
     assert.equal(body.space_id, "dialogue-fixture");
     assert.ok(!JSON.stringify(body).includes("INTERNAL"));
+});
+
+test("Pi reports compaction and shutdown boundaries, never the per-turn capture", async (t) => {
+    const entries = [message("u1", "user", "Question"), message("a1", "assistant", "Answer")];
+    const { flush, input, turnEnd, shutdown, requests, boundaries, nativeId } = capture(t, entries);
+    await input("Fixture input");
+    await turnEnd();
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    assert.equal(requests.length, 1, "the per-turn capture saved the dialogue");
+    assert.equal(boundaries.length, 0, "a per-turn capture reports no boundary");
+
+    await flush();
+    assert.equal(requests.length, 1, "nothing new to write at compaction");
+    assert.equal(boundaries.length, 1);
+    assert.ok(boundaries[0].url.endsWith(`/threads/pi-${nativeId}/append`));
+    assert.equal(boundaries[0].body.capture_boundary, "pre_compact");
+    assert.equal(boundaries[0].body.space_id, "dialogue-fixture");
+
+    entries.push(message("u2", "user", "Later"), message("a2", "assistant", "Reply"));
+    await shutdown();
+    assert.equal(requests.length, 2, "shutdown still saves the last turn");
+    assert.equal(boundaries.length, 2);
+    assert.equal(boundaries[1].body.capture_boundary, "session_end");
+    assert.ok(requests.every(({ body }) => body.capture_boundary === undefined));
 });
 
 test("Pi preserves long text and attachment captions without synthetic placeholders", async (t) => {

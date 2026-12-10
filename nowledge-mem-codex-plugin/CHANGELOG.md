@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.69] - Unreleased
+
+- Queue a final thread capture at `SessionEnd` and tell Mem the conversation ended, so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn `Stop` capture never reports a boundary.
+- The `save-thread` runners report an explicit save to Mem the same way.
+
 ## [0.1.68] - Unreleased
 
 - Use single-shot `bridge session prepare --cloud-only` at startup (keeping the 3s startup budget unchanged), report exact timeout phases with `prepare_args`, and surface verified session contacts.

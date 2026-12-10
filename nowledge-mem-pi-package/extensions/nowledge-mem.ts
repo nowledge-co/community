@@ -27,7 +27,7 @@ import { exactSpaceBody, resolveThreadSyncTimeoutMs } from "./generated/plugin-c
 export { resolveThreadSyncTimeoutMs } from "./generated/plugin-core/index.js";
 
 const DEFAULT_SOURCE_APP = "pi";
-const DEFAULT_PLUGIN_VERSION = "0.8.24";
+const DEFAULT_PLUGIN_VERSION = "0.8.25";
 const DEFAULT_API_URL = "http://127.0.0.1:14242";
 const CONFIG_PATH = `${homedir()}/.nowledge-mem/config.json`;
 const LOCAL_WORKING_MEMORY_PATH = `${homedir()}/ai-now/memory.md`;
@@ -81,10 +81,18 @@ interface ThreadMessage {
 	metadata: JsonObject;
 }
 
+// Host conversation boundaries (#13281). Compaction, shutdown and leaving a
+// session tell Mem the conversation reached a boundary, so a pending automatic
+// review can run soon instead of after the quiet window. The per-turn capture
+// never reports one.
+export type CaptureBoundary = "pre_compact" | "session_end";
+const CAPTURE_BOUNDARY_FIELD = "capture_boundary";
+
 interface SyncState {
 	timer?: ReturnType<typeof setTimeout>;
 	inFlight?: Promise<void>;
 	latestPayload?: SyncPayload;
+	pendingBoundary?: CaptureBoundary;
 	created?: boolean;
 	lastError?: string;
 	acknowledged?: AcknowledgedCursor;
@@ -98,6 +106,7 @@ interface SyncPayload {
 	laneKey: string;
 	destination: ReturnType<typeof resolveConfig>;
 	binding?: ResumeReply["binding"];
+	boundary?: CaptureBoundary;
 }
 
 type StartupContextEntry = {
@@ -830,17 +839,37 @@ async function flushOnce(payload: SyncPayload, state: SyncState): Promise<void> 
 	state.lastError = undefined;
 }
 
+// An append with no messages that only makes an already pending automatic
+// review due now. Older backends answer it as an empty append. Best effort: a
+// lost boundary only leaves the review on the quiet window.
+async function reportCaptureBoundary(payload: SyncPayload, state: SyncState): Promise<void> {
+	const boundary = state.pendingBoundary;
+	// A newer queued payload reports the boundary after its own flush.
+	if (!boundary || state.latestPayload) return;
+	state.pendingBoundary = undefined;
+	// A selected-Thread binding writes through its own endpoint, which carries
+	// no boundary; that review keeps the quiet window.
+	if (payload.binding || !state.created || state.lastError) return;
+	await postJson(
+		`/threads/${encodeURIComponent(payload.threadId)}/append`,
+		{ messages: [], [CAPTURE_BOUNDARY_FIELD]: boundary },
+		payload.destination,
+	);
+}
+
 async function flushPayload(payload: SyncPayload): Promise<void> {
 	const key = payload.laneKey;
 	const state = syncStates.get(key) || {};
 	syncStates.set(key, state);
 	state.latestPayload = payload;
+	if (payload.boundary) state.pendingBoundary = payload.boundary;
 	if (!state.inFlight) {
 		state.inFlight = (async () => {
 			while (state.latestPayload) {
 				const latest = state.latestPayload;
 				state.latestPayload = undefined;
 				await flushOnce(latest, state);
+				await reportCaptureBoundary(latest, state);
 			}
 		})().finally(() => {
 			state.inFlight = undefined;
@@ -849,9 +878,10 @@ async function flushPayload(payload: SyncPayload): Promise<void> {
 	await state.inFlight;
 }
 
-async function flush(ctx: ExtensionContext, reason: string): Promise<void> {
+async function flush(ctx: ExtensionContext, reason: string, boundary?: CaptureBoundary): Promise<void> {
 	const payload = buildSyncPayload(ctx, reason);
 	if (!payload) return;
+	payload.boundary = boundary;
 	const state = syncStates.get(payload.laneKey);
 	if (state?.timer) {
 		clearTimeout(state.timer);
@@ -1149,7 +1179,7 @@ export default function nowledgeMemPi(pi: ExtensionAPI) {
 	});
 
 	pi.on("session_before_compact", async (_event, ctx) => {
-		await flush(ctx, "session_before_compact");
+		await flush(ctx, "session_before_compact", "pre_compact");
 	});
 
 	pi.on("session_compact", async (_event, ctx) => {
@@ -1159,7 +1189,7 @@ export default function nowledgeMemPi(pi: ExtensionAPI) {
 	pi.on("session_before_switch", async (event, ctx) => {
 		await closeBridgeSession(sourceApp(), sessionId(ctx), spawnNmem);
 		bridgeHint.forget(sessionId(ctx));
-		await flush(ctx, event.reason === "new" ? "session_new" : "session_resume");
+		await flush(ctx, event.reason === "new" ? "session_new" : "session_resume", "session_end");
 		evictSyncState(ctx);
 		evictStartupContext(ctx);
 	});
@@ -1167,7 +1197,7 @@ export default function nowledgeMemPi(pi: ExtensionAPI) {
 	pi.on("session_shutdown", async (event, ctx) => {
 		await closeBridgeSession(sourceApp(), sessionId(ctx), spawnNmem);
 		bridgeHint.forget(sessionId(ctx));
-		await flush(ctx, `session_shutdown:${event.reason}`);
+		await flush(ctx, `session_shutdown:${event.reason}`, "session_end");
 		evictSyncState(ctx);
 		evictStartupContext(ctx);
 	});

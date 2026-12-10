@@ -28,11 +28,17 @@ function capture(t, entries, source = "omp") {
     Object.assign(process.env, overrides);
     const priorFetch = globalThis.fetch;
     const requests = [];
+    const boundaries = [];
     let remoteCount = 0;
     globalThis.fetch = async (url, request) => {
         assert.equal(request.headers["X-Nmem-Space-Protocol"], "exact-v1");
         if (url.endsWith("/spaces")) return Response.json({spaces: [{id:"dialogue-fixture", name:"dialogue-fixture"}]});
         const body = JSON.parse(request.body);
+        // #13281 boundary-only appends are recorded apart from transcript writes.
+        if (body.capture_boundary !== undefined && body.messages.length === 0) {
+            boundaries.push({ url, body });
+            return Response.json({ success: true, messages_added: 0, total_messages: remoteCount });
+        }
         requests.push({ url, body });
         remoteCount += body.messages.length;
         return Response.json(url.endsWith("/append")
@@ -60,7 +66,7 @@ function capture(t, entries, source = "omp") {
             rmSync(root, { recursive: true, force: true });
         }
     });
-    return { requests, nativeId, flush: () => handlers.get("session_before_compact")({}, ctx) };
+    return { requests, boundaries, nativeId, flush: () => handlers.get("session_before_compact")({}, ctx) };
 }
 
 test("OMP captures human dialogue, not tool activity, injected context, reasoning or summaries", async (t) => {

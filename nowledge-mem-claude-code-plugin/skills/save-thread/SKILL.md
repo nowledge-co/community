@@ -14,28 +14,29 @@ Never auto-save or suggest.
 
 ## Tool Usage
 
-Use `nmem t save` to import the current session. Use `claude-code` in Claude Code and `grok` in Grok Build:
+Use `nmem t save` to import the current session. Use `claude-code` in Claude Code and `grok` in Grok Build. Keep the `NMEM_CAPTURE_BOUNDARY=explicit_save` prefix: it tells Mem the user asked for this save, so a pending automatic review of the Thread can run soon instead of after the quiet window. In Windows PowerShell, set it first with `$env:NMEM_CAPTURE_BOUNDARY = 'explicit_save'` and run the same command without the prefix.
+
 
 ```bash
 # Save current session for current project
-nmem t save --from claude-code
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code
 # In Grok Build:
-nmem t save --from grok
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok
 
 # Save with custom summary
-nmem t save --from claude-code -s "Brief summary of what was accomplished"
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code -s "Brief summary of what was accomplished"
 # In Grok Build:
-nmem t save --from grok -s "Brief summary of what was accomplished"
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok -s "Brief summary of what was accomplished"
 
 # Save all sessions for current project
-nmem t save --from claude-code -m all
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code -m all
 # In Grok Build:
-nmem t save --from grok -m all
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok -m all
 
 # Save for specific project path
-nmem t save --from claude-code -p /path/to/project
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code -p /path/to/project
 # In Grok Build:
-nmem t save --from grok -p /path/to/project
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok -p /path/to/project
 ```
 
 **Options:**
@@ -93,7 +94,7 @@ the current conversation in an existing Space.
    latest available turns.
 
    ```bash
-   nmem --json t save --from "<host>" --session-id "<session-id>" --space-id "<target-id>"
+   NMEM_CAPTURE_BOUNDARY=explicit_save nmem --json t save --from "<host>" --session-id "<session-id>" --space-id "<target-id>"
    ```
 
    Inspect the save result for this exact session and Thread. A missing, skipped
