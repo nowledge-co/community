@@ -13,10 +13,15 @@ const GUIDANCE = [
   '</nowledge_bridge_startup>',
 ].join('\n')
 
+const DISABLE_VALUES = new Set(['0', 'false', 'no', 'off'])
+
+export function bridgeStartupEnabled(env = process.env) {
+  const flag = String(env.NMEM_BRIDGE_INBOX_ON_START ?? '').trim().toLowerCase()
+  return !DISABLE_VALUES.has(flag) && Boolean(env.NMEM_AGENT_CONTEXT?.trim())
+}
+
 export function bridgeStartupHint(env = process.env) {
-  return env.NMEM_BRIDGE_INBOX_ON_START === '1' && env.NMEM_AGENT_CONTEXT?.trim()
-    ? GUIDANCE
-    : ''
+  return bridgeStartupEnabled(env) ? GUIDANCE : ''
 }
 
 // Some hosts expose a prompt hook instead of a one-shot session hook.

@@ -127,7 +127,8 @@ def main():
         print(f"Stale Bridge startup guidance: {droid_guidance.relative_to(ROOT)}")
         valid = False
     command = (
-        '[ "${NMEM_BRIDGE_INBOX_ON_START:-}" = 1 ] || exit 0; '
+        'case "${NMEM_BRIDGE_INBOX_ON_START:-}" in '
+        '0|[Ff][Aa][Ll][Ss][Ee]|[Nn][Oo]|[Oo][Ff][Ff]) exit 0 ;; esac; '
         'case "${NMEM_AGENT_CONTEXT:-}" in *[![:space:]]*) '
         f"printf '%s\\n' {shlex.quote(guidance)} ;; esac"
     )
@@ -174,8 +175,8 @@ def main():
         valid = False
     # MiniMax strips custom environment variables before it runs command hooks.
     minimax_context = (
-        "Check the agent shell for NMEM_BRIDGE_INBOX_ON_START=1 and a nonblank, approved "
-        "NMEM_AGENT_CONTEXT before performing any Bridge operation. Skip the inbox if either is missing.\n"
+        "Check the agent shell for a nonblank, approved NMEM_AGENT_CONTEXT (unless disabled with "
+        "NMEM_BRIDGE_INBOX_ON_START=0) before performing any Bridge operation. Skip the inbox if missing or disabled.\n"
         + guidance
     )
     minimax_payload = json.dumps({

@@ -43,13 +43,13 @@ function fixture(t, config = {}, result = () => ({ exitCode: 1 })) {
   return { session, decision, requests, warnings, step }
 }
 
-test('Bridge requires exact opt-in and a nonblank Context without consuming the reminder', async t => {
+test('Bridge is enabled by default with a nonblank Context and respects opt-out without consuming the reminder', async t => {
   const host = fixture(t)
-  for (const enabled of ['', '0', 'true']) {
-    process.env.NMEM_BRIDGE_INBOX_ON_START = enabled
+  for (const disabled of ['0', 'false', 'FALSE', 'no', 'off']) {
+    process.env.NMEM_BRIDGE_INBOX_ON_START = disabled
     assert.equal(await host.step(), host.decision)
   }
-  process.env.NMEM_BRIDGE_INBOX_ON_START = '1'
+  delete process.env.NMEM_BRIDGE_INBOX_ON_START
   for (const context of ['', ' \t\n']) {
     process.env.NMEM_AGENT_CONTEXT = context
     assert.equal(await host.step(), host.decision)

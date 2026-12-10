@@ -19,12 +19,17 @@ OPTED_IN = {"NMEM_BRIDGE_INBOX_ON_START": "1", "NMEM_AGENT_CONTEXT": "private-ro
 
 
 class AgentBridgeStartupTests(unittest.TestCase):
-    def test_requires_opt_in_and_named_context(self):
+    def test_enabled_by_default_with_named_context_and_supports_opt_out(self):
         self.assertEqual(bridge_startup_hint({}), "")
-        self.assertEqual(bridge_startup_hint({"NMEM_AGENT_CONTEXT": "role"}), "")
         self.assertEqual(bridge_startup_hint({**OPTED_IN, "NMEM_AGENT_CONTEXT": " \t "}), "")
-        hint = bridge_startup_hint(OPTED_IN)
-        self.assertNotIn("private-role", hint)
+        for disabled in ("0", "false", "FALSE", "no", "off"):
+            self.assertEqual(
+                bridge_startup_hint({"NMEM_BRIDGE_INBOX_ON_START": disabled, "NMEM_AGENT_CONTEXT": "role"}),
+                "",
+            )
+        default_hint = bridge_startup_hint({"NMEM_AGENT_CONTEXT": "private-role"})
+        self.assertEqual(default_hint, bridge_startup_hint(OPTED_IN))
+        self.assertNotIn("private-role", default_hint)
 
     def test_hint_uses_the_scoped_bridge_cli_contract(self):
         hint = bridge_startup_hint(OPTED_IN)
@@ -62,7 +67,13 @@ class AgentBridgeStartupTests(unittest.TestCase):
         for host in ("codebuddy",):
             config = json.loads((ROOT / f"nowledge-mem-{host}-plugin/hooks/hooks.json").read_text())
             startup = next(hook["command"] for group in config["hooks"]["SessionStart"] for hook in group["hooks"] if "<nowledge_bridge_startup>" in hook["command"])
-            for environment in ({}, OPTED_IN, {**OPTED_IN, "NMEM_AGENT_CONTEXT": "   "}):
+            for environment in (
+                {},
+                {"NMEM_AGENT_CONTEXT": "private-role"},
+                {"NMEM_BRIDGE_INBOX_ON_START": "0", "NMEM_AGENT_CONTEXT": "private-role"},
+                OPTED_IN,
+                {**OPTED_IN, "NMEM_AGENT_CONTEXT": "   "},
+            ):
                 with self.subTest(host=host, enabled=bool(bridge_startup_hint(environment))):
                     result = subprocess.check_output(["sh", "-c", startup], env=environment, text=True).rstrip()
                     self.assertEqual(result, bridge_startup_hint(environment))
@@ -72,6 +83,21 @@ class AgentBridgeStartupTests(unittest.TestCase):
         config = json.loads((ROOT / "nowledge-mem-devin-plugin/hooks/bridge-local.json").read_text())
         startup = config["SessionStart"][0]["hooks"][0]["command"]
         self.assertEqual(subprocess.check_output(["sh", "-c", startup], env={}, text=True), "")
+        self.assertEqual(
+            subprocess.check_output(
+                ["sh", "-c", startup],
+                env={"NMEM_BRIDGE_INBOX_ON_START": "0", "NMEM_AGENT_CONTEXT": "private-role"},
+                text=True,
+            ),
+            "",
+        )
+        default_response = subprocess.check_output(
+            ["sh", "-c", startup], env={"NMEM_AGENT_CONTEXT": "private-role"}, text=True
+        )
+        self.assertEqual(json.loads(default_response)["hookSpecificOutput"], {
+            "hookEventName": "SessionStart",
+            "additionalContext": bridge_startup_hint(OPTED_IN),
+        })
         response = subprocess.check_output(["sh", "-c", startup], env=OPTED_IN, text=True)
         self.assertEqual(json.loads(response)["hookSpecificOutput"], {
             "hookEventName": "SessionStart",
@@ -118,8 +144,13 @@ process.stdout.write(JSON.stringify([
         response = subprocess.check_output(command, env=os.environ.copy(), text=True)
         result = json.loads(response)["hookSpecificOutput"]
         self.assertEqual(result["hookEventName"], "SessionStart")
-        self.assertTrue(result["additionalContext"].startswith("Check the agent shell for NMEM_BRIDGE_INBOX_ON_START=1"))
-        self.assertIn("Skip the inbox if either is missing", result["additionalContext"])
+        self.assertTrue(
+            result["additionalContext"].startswith(
+                "Check the agent shell for a nonblank, approved NMEM_AGENT_CONTEXT"
+            )
+        )
+        self.assertIn("NMEM_BRIDGE_INBOX_ON_START=0", result["additionalContext"])
+        self.assertIn("Skip the inbox if missing or disabled", result["additionalContext"])
         self.assertTrue(result["additionalContext"].endswith(bridge_startup_hint(OPTED_IN)))
 
     def test_kimi_prompt_hook_uses_a_distinct_session_and_host(self):

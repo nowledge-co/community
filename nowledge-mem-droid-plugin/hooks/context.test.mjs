@@ -42,10 +42,14 @@ test('startup returns context and passes identity and space', () => {
   assert.match(readFileSync(capture, 'utf8').replaceAll('"', ''), /--agent-id\s+agent\s+--space\s+space/)
 })
 
-test('bridge startup hint requires explicit opt-in and context', () => {
-  const env = { ...process.env, NMEM_BRIDGE_INBOX_ON_START: '1', NMEM_AGENT_CONTEXT: 'approved' }
-  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env }).stdout, readFileSync(fileURLToPath(new URL('./bridge-startup.txt', import.meta.url)), 'utf8'))
-  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: { ...env, NMEM_AGENT_CONTEXT: '' } }).stdout, '')
+test('bridge startup hint is enabled by default with context and respects opt-out', () => {
+  const expected = readFileSync(fileURLToPath(new URL('./bridge-startup.txt', import.meta.url)), 'utf8')
+  const baseEnv = { ...process.env, NMEM_AGENT_CONTEXT: 'approved' }
+  delete baseEnv.NMEM_BRIDGE_INBOX_ON_START
+  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: baseEnv }).stdout, expected)
+  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: { ...baseEnv, NMEM_BRIDGE_INBOX_ON_START: '1' } }).stdout, expected)
+  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: { ...baseEnv, NMEM_BRIDGE_INBOX_ON_START: '0' } }).stdout, '')
+  assert.equal(spawnSync(process.execPath, [entry, 'bridge-startup'], { encoding: 'utf8', env: { ...baseEnv, NMEM_AGENT_CONTEXT: '' } }).stdout, '')
 })
 
 test('compact uses Working Memory after context fails', () => {

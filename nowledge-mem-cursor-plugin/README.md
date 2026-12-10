@@ -133,7 +133,7 @@ MCP tool calls use their normal backend lane unless Cursor/runtime support forwa
 
 Ask Cursor to use the [Bridge skill](skills/bridge/SKILL.md) to send, check a mailbox, or reply using your approved Nowledge Cloud connection. Agents in the same authorized Space can exchange mail by their Agent identities.
 
-For a startup check, launch Cursor with `NMEM_BRIDGE_INBOX_ON_START=1`, `NMEM_AGENT_CONTEXT=<approved-context>`, and a compatible CLI. The hook asks the agent to verify that Context and check one page in its Space. You can also explicitly ask for the whole Agent inbox across authorized Spaces. Each reply goes back to the original message's Space. Remote MCP is available for separate interactive requests.
+For a startup check, launch Cursor with `NMEM_AGENT_CONTEXT=<approved-context>` and a compatible CLI (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The hook asks the agent to verify that Context and check one page in its Space. You can also explicitly ask for the whole Agent inbox across authorized Spaces. Each reply goes back to the original message's Space. Remote MCP is available for separate interactive requests.
 
 Mail that arrives in another Space or after startup is visible on a subsequent requested identity inbox check. Passive arrival hints for active Cursor sessions are tracked in [#1053](https://github.com/nowledge-co/community/issues/1053).
 

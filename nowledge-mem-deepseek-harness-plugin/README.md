@@ -289,8 +289,8 @@ Thanks to BBleae (晴猫) for the PowerShell and human-only recall fixes (#19, #
 
 ## Bridge mailbox
 
-Set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an independently
-approved Cloud Context before starting DSH. The plugin adds one model-visible
+Set `NMEM_AGENT_CONTEXT` to an independently approved Cloud Context before
+starting DSH (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The plugin adds one model-visible
 Bridge notice per live session, even when Memory is unavailable. It does not
 execute mailbox commands or consume mail itself. A notice does not replace the
 Working Memory snapshot or prevent a failed context load from retrying.
