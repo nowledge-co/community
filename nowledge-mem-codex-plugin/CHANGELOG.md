@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.68] - Unreleased
+
+- Queue a final thread capture at `SessionEnd` and tell Mem the conversation ended, so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn `Stop` capture never reports a boundary.
+- The `save-thread` runners report an explicit save to Mem the same way.
+
 ## [0.1.67] - Unreleased
 
 - Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.

@@ -130,7 +130,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 | `UserPromptSubmit` | Every user message | Claude Code injects a short targeted-retrieval reminder, even if startup reading failed; the full guidance is loaded at startup |
 | `PreCompact` | Before manual or automatic compaction | Saves the exact Claude Code or Grok Build session by hook `session_id` before context is compressed |
 | `Stop` | Model finishes responding | Captures session to knowledge graph |
-| `SubagentStop` | Grok Build subagent finishes | Captures the subagent session without blocking the subagent gate |
+| `SubagentStop` | Grok Build subagent finishes (Grok Build only) | Captures the subagent session without blocking the subagent gate |
 | `SessionEnd` | Grok Build process exits | Performs a final best-effort session capture after the last turn |
 
 In Claude Code, the `SessionStart` hook tries `nmem context` first so the model receives owner identity, AI Identity, active space, active rules, Working Memory, and KFS paths when the installed CLI supports it. It falls back to `nmem wm read`, then to `~/ai-now/memory.md` only as the **Default-space** compatibility path.
@@ -161,7 +161,9 @@ an API call producing context that Grok cannot deliver. Grok exposes the same
 Context Bundle flow through the model-invoked `read-working-memory` skill;
 run `/read-working-memory` explicitly when you want to force a refresh.
 
-The `PreCompact` hook runs the same client-side thread save before the host compresses context. The `Stop`, `SubagentStop`, and `SessionEnd` hooks run it again through a detached worker with a bounded retry window, so short transcript-flush delays or process exit do not turn into silent no-op saves. Claude Code uses `nmem t save --from claude-code`; Grok Build uses `nmem t save --from grok`. Both paths pass the host session id into `nmem t save`, so concurrent sessions in the same project do not have to rely on "latest session" guessing.
+The `PreCompact` hook runs the same client-side thread save before the host compresses context. The `Stop` and `SessionEnd` hooks, and Grok Build's `SubagentStop` hook, run it again through a detached worker with a bounded retry window, so short transcript-flush delays or process exit do not turn into silent no-op saves. Claude Code uses `nmem t save --from claude-code`; Grok Build uses `nmem t save --from grok`. Both paths pass the host session id into `nmem t save`, so concurrent sessions in the same project do not have to rely on "latest session" guessing.
+
+`PreCompact` and `SessionEnd` also tell Mem that the conversation reached a boundary (`NMEM_CAPTURE_BOUNDARY` set to `pre_compact` or `session_end` for that capture only). A pending automatic review of the Thread may then run soon instead of after the quiet window. `Stop` runs after every turn and never reports a boundary. Claude Code side chats are captured by their own session hooks, so the plugin does not register `SubagentStop` for Claude Code.
 
 If the desktop app's Claude Code file watcher is also enabled, you can leave it on. The watcher and plugin hooks converge on the same `claude-code-<sessionId>` thread, so repeated saves update the existing thread instead of creating a second one.
 

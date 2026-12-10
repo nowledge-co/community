@@ -170,8 +170,8 @@ def _quote_for_hook_command(path: Path) -> str:
     return json.dumps(str(path))
 
 
-def _hook_command() -> str:
-    return f"{_quote_for_hook_command(Path(sys.executable))} {_quote_for_hook_command(INSTALLED_HOOK)} --event stop"
+def _hook_command(event: str = "stop") -> str:
+    return f"{_quote_for_hook_command(Path(sys.executable))} {_quote_for_hook_command(INSTALLED_HOOK)} --event {event}"
 
 
 def _mailbox_hook_command(event: str = "Stop") -> str:
@@ -278,6 +278,21 @@ def merge_hooks_json(*, include_fallback: bool = True) -> None:
             handlers = [hook for hook in entry["hooks"] if not _is_nowledge_hook(hook)]
             if handlers:
                 retained.append(dict(entry, hooks=handlers))
+        if event == "SessionEnd":
+            # Final capture; it reports the session_end boundary (#13281).
+            retained.append(
+                {
+                    "matcher": ".*",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _hook_command("session-end"),
+                            "timeout": 3,
+                            "statusMessage": "Queueing final Codex thread capture...",
+                        }
+                    ],
+                }
+            )
         retained.append(
             {
                 "matcher": ".*",

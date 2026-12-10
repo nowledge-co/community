@@ -745,7 +745,7 @@ def test_key_plugin_static_contracts_are_declared():
     pi_pkg = _read_json(PI_PLUGIN / "package.json")
     pi_extension = (PI_PLUGIN / "extensions" / "nowledge-mem.ts").read_text(encoding="utf-8")
     pi_history_sync = (PI_PLUGIN / "scripts" / "sync-history.mjs").read_text(encoding="utf-8")
-    assert pi_pkg["version"] == "0.8.24"
+    assert pi_pkg["version"] == "0.8.25"
     assert "./extensions/nowledge-mem.ts" in pi_pkg["pi"]["extensions"]
     assert "./skills" in pi_pkg["pi"]["skills"]
     assert pi_pkg["bin"]["nowledge-mem-pi-sync"] == "scripts/sync-history.mjs"
@@ -1633,7 +1633,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert by_id["proma"]["version"] == "0.1.10"
     assert by_id["opencode"]["version"] == "0.4.11"
     assert by_id["opencode"]["install"]["requiresHostVersionSelection"] is True
-    assert by_id["pi"]["version"] == "0.8.24"
+    assert by_id["pi"]["version"] == "0.8.25"
     assert by_id["pi"]["capabilities"]["autoRecall"] is True
     assert by_id["pi"]["autonomy"]["recall"] == "startup-context-injection"
     assert by_id["grok-bot"]["version"] is None
@@ -2435,6 +2435,7 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
 
         const { default: nowledgeMemPi } = await import(process.env.PI_EXTENSION_URL);
         const calls = [];
+        const reportedBoundaries = [];
         let latestAppendCompleted = false;
         let resolveCreateSeen;
         const createSeen = new Promise((resolve) => { resolveCreateSeen = resolve; });
@@ -2443,6 +2444,13 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
           req.on("data", (chunk) => raw += chunk);
           req.on("end", () => {
             const body = raw ? JSON.parse(raw) : {};
+            // #13281 boundary-only appends are counted apart from transcript writes.
+            if (body.capture_boundary !== undefined && body.messages?.length === 0) {
+              reportedBoundaries.push({ url: req.url, boundary: body.capture_boundary });
+              res.setHeader("content-type", "application/json");
+              res.end(JSON.stringify({ success: true, messages_added: 0, total_messages: 0 }));
+              return;
+            }
             calls.push({ url: req.url, body });
             if (body.thread_id === "pi-transport-failure") {
               req.socket.destroy();
@@ -2602,6 +2610,16 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
         if (boundaryCalls.length !== 1) {
           throw new Error(`session boundary duplicated sync: ${JSON.stringify(boundaryCalls)}`);
         }
+        // A failed write reports no boundary; each lifecycle flush reports one
+        // after its own write, coalesced flushes report it once.
+        const expectedBoundaries = [
+          { url: "/threads/pi-existing-thread/append", boundary: "pre_compact" },
+          { url: "/threads/pi-latest-payload/append", boundary: "pre_compact" },
+          { url: "/threads/pi-boundary/append", boundary: "session_end" },
+        ];
+        if (JSON.stringify(reportedBoundaries) !== JSON.stringify(expectedBoundaries)) {
+          throw new Error(`unexpected boundaries: ${JSON.stringify(reportedBoundaries)}`);
+        }
         if (warnings.length !== 0) {
           throw new Error(`interactive diagnostics leaked to stderr: ${JSON.stringify(warnings)}`);
         }
@@ -2628,7 +2646,7 @@ def test_pi_thread_sync_timeout_contract():
     readme = (PI_PLUGIN / "README.md").read_text(encoding="utf-8")
     changelog = (PI_PLUGIN / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert pi_pkg["version"] == "0.8.24"
+    assert pi_pkg["version"] == "0.8.25"
     assert pi_registry["version"] == pi_pkg["version"]
     assert 'from "./generated/plugin-core/index.js"' in extension
     assert "resolveThreadSyncTimeoutMs(process.env.NMEM_SYNC_TIMEOUT_MS)" in extension
