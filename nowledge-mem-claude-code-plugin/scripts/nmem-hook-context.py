@@ -28,8 +28,7 @@ nmem m add "<insight>" --title "<short title>" --importance 0.8"""
 ROUTING_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, release,
 connector, prior-decision, cross-tool, or exact-history work, run one targeted
 memory or thread search before concluding. Startup Context Bundle / Working
-Memory is a briefing, not a substitute for that search. Load search-memory before
-a desktop Memory search so its widget helper can perform the search once. Use
+Memory is a briefing, not a substitute for that search. Use
 nmem --json m search "query" -n 5 for durable knowledge, or
 nmem --json t search "query" --limit 5 for prior conversations; inspect only
 relevant results. Keep the configured identity and Space. If NMEM_CLI_PATH is
@@ -37,9 +36,6 @@ set, use its quoted value as the executable. If an AI Identity resolved a lane
 and no NMEM_SPACE override is set, pass that existing lane with --space.
 If retrieval is unavailable, say so briefly and continue; do not report a
 failed search as no matches.
-After a non-empty Memory search, follow the graph instructions in search-memory
-using those results directly. Use its desktop CLI helper for native widgets and its
-connector, backend and browser checks for connector results.
 Before searching, briefly tell the user what prior context you are looking for.
 Skip retrieval for trivial, independent tasks or an explicit fresh start.
 Save durable decisions and learnings autonomously with
@@ -53,9 +49,22 @@ PROMPT_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, releas
 connector, prior-decision, cross-tool, or exact-history work, run one targeted
 nmem memory or thread search before concluding; the startup briefing is
 not a substitute. Keep the configured identity and Space. If retrieval fails,
-say so briefly; do not report a failed search as no matches. After a non-empty
-Memory search, follow the graph instructions in search-memory. Load it before searching on desktop.
+say so briefly; do not report a failed search as no matches.
 """
+# The graph route depends on the host. Claude Code reports how it was started;
+# only Claude Desktop Code offers the inline widget.
+DESKTOP_GRAPH_GUIDANCE = """[Nowledge Mem] Host: Claude Desktop Code. Load
+claude-memory-graph before a Memory search so its widget helper performs the
+search once, and follow it after a non-empty Memory search. Before any
+explore_graph call, including an explicit graph request, pass its connector checks."""
+TEXT_GRAPH_GUIDANCE = """[Nowledge Mem] Host: Claude Code without an inline
+widget. Answer Memory searches in text. Do not call explore_graph, open a browser
+or return a graph link unless the user asks to see the graph; then load
+claude-memory-graph and pass its connector checks first."""
+# Per-turn reminders of the same routes.
+DESKTOP_GRAPH_PROMPT = "Desktop Code: load claude-memory-graph before a Memory search."
+TEXT_GRAPH_PROMPT = ("No inline widget: answer Memory searches in text; no graph tool,"
+                     " page or link unless the user asks.")
 
 
 class ContextRead(NamedTuple):
@@ -63,6 +72,12 @@ class ContextRead(NamedTuple):
     source: str
     reason: str = ""
     scope: dict | None = None
+
+
+def graph_guidance(*, prompt: bool = False) -> str:
+    if os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop":
+        return DESKTOP_GRAPH_PROMPT if prompt else DESKTOP_GRAPH_GUIDANCE
+    return TEXT_GRAPH_PROMPT if prompt else TEXT_GRAPH_GUIDANCE
 
 
 def is_grok_runtime() -> bool:
@@ -324,7 +339,7 @@ def main(
     if is_grok_runtime():
         return 0
     if event == "UserPromptSubmit":
-        write_response(event, PROMPT_GUIDANCE.strip())
+        write_response(event, PROMPT_GUIDANCE.strip() + "\n" + graph_guidance(prompt=True))
         return 0
     deadline = time.monotonic() + timeout
     result = load_context(timeout)
@@ -332,7 +347,7 @@ def main(
         if result.content:
             print(result.content)
         return 0
-    content = ROUTING_GUIDANCE.strip()
+    content = ROUTING_GUIDANCE.strip() + "\n\n" + graph_guidance()
     if result.content:
         content += "\n\n## Current Nowledge context\n\n" + result.content
         message = f"[Nowledge Mem] Loaded session context: {result.source}."
@@ -405,9 +420,9 @@ if __name__ == "__main__":
         if not options.raw and not is_grok_runtime():
             write_response(
                 options.event,
-                PROMPT_GUIDANCE.strip()
+                PROMPT_GUIDANCE.strip() + "\n" + graph_guidance(prompt=True)
                 if options.event == "UserPromptSubmit"
-                else ROUTING_GUIDANCE.strip(),
+                else ROUTING_GUIDANCE.strip() + "\n\n" + graph_guidance(),
                 "[Nowledge Mem] Startup context unavailable. Check /nowledge-mem:status."
                 if options.event == "SessionStart"
                 else "",

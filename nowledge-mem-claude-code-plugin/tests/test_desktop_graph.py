@@ -8,8 +8,8 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = Path("skills/search-memory/desktop_graph.py")
-claude = ROOT / "nowledge-mem-claude-code-plugin" / HELPER
+claude = ROOT / "nowledge-mem-claude-code-plugin/skills/claude-memory-graph/desktop_graph.py"
+codex = ROOT / "nowledge-mem-codex-plugin/skills/search-memory/desktop_graph.py"
 spec = importlib.util.spec_from_file_location("desktop_graph", claude)
 graph = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(graph)
@@ -20,7 +20,7 @@ def hit(key, space="personal"):
 
 
 def test_both_plugins_ship_the_same_helper_and_pin_the_renderer():
-    assert claude.read_bytes() == (ROOT / "nowledge-mem-codex-plugin" / HELPER).read_bytes()
+    assert claude.read_bytes() == codex.read_bytes()
     asset = ROOT / "static/desktop-graph/minigraph.js"
     digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
     assert graph.INTEGRITY == "sha384-" + digest
