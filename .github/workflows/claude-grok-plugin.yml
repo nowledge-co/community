@@ -6,7 +6,7 @@ on:
       - ".github/workflows/claude-grok-plugin.yml"
       - "integrations.json"
       - "shared/memory-graph-display.md"
-      - "tests/guidance/test_graph_display.py"
+      - "tests/graph_display/test_graph_display.py"
       - "shared/hooks/**"
       - "nowledge-mem-claude-code-plugin/**"
       - "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
@@ -18,7 +18,7 @@ on:
       - ".github/workflows/claude-grok-plugin.yml"
       - "integrations.json"
       - "shared/memory-graph-display.md"
-      - "tests/guidance/test_graph_display.py"
+      - "tests/graph_display/test_graph_display.py"
       - "shared/hooks/**"
       - "nowledge-mem-claude-code-plugin/**"
       - "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
@@ -58,4 +58,4 @@ jobs:
       - name: Test Claude Code and Grok Build hook contracts
         run: python -m pytest nowledge-mem-claude-code-plugin/tests -q
       - name: Test graph display registry and package contracts
-        run: python -m pytest tests/guidance/test_graph_display.py -q
+        run: python -m pytest tests/graph_display/test_graph_display.py -q
