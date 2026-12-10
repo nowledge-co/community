@@ -75,7 +75,8 @@ A tool name, an accessible Memory or a matching hostname alone proves
 nothing. If either side is unknown or differs, do not send IDs to that
 connector, even as a probe.
 
-For an admitted connector, follow the bundled `explore-graph` skill: build
+For an admitted connector, read the shared graph reference at
+`../explore-graph/references/graph-contract.md` after these checks. Build
 `memory_ids` from the final search result array in ranked order, before
 choosing which hits to cite. Never trim the graph to citations, and never
 combine IDs from different calls. If Deep Search refines a Normal search,

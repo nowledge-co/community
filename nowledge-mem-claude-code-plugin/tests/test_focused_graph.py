@@ -1,4 +1,5 @@
 import json
+import shutil
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[1]
 
 
-def test_graph_skill_is_an_independent_copy():
+def test_graph_skill_and_shared_reference_are_self_contained(tmp_path):
     # Apply the same isolated-install and symlink checks as the other packages.
     source = PLUGIN.parent / "nowledge-mem-codex-plugin/tests/test_codex_plugin.py"
     spec = spec_from_file_location("codex_graph_contracts", source)
@@ -14,8 +15,14 @@ def test_graph_skill_is_an_independent_copy():
     spec.loader.exec_module(contracts)
     canonical = PLUGIN.parent / "nowledge-mem-npx-skills/skills/explore-graph/SKILL.md"
     contracts.MemoryGraphSkillTests().assert_graph_package_is_standalone(
-        PLUGIN, canonical.read_bytes()
+        PLUGIN, (PLUGIN / "skills/explore-graph/SKILL.md").read_bytes()
     )
+    reference = Path("skills/explore-graph/references/graph-contract.md")
+    for path in (reference.parent, reference):
+        assert not (PLUGIN / path).is_symlink()
+    installed = tmp_path / "plugin"
+    shutil.copytree(PLUGIN, installed, symlinks=True)
+    assert (installed / reference).read_bytes() == canonical.read_bytes()
 
 
 def test_claude_graph_skill_routes_only_ranked_memory_results():

@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import shutil
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -415,3 +416,23 @@ def test_missing_python_emits_a_structured_unavailable_receipt(tmp_path):
     response = json.loads(result.stdout)
     assert "Python is unavailable" in response["systemMessage"]
     assert "targeted" in response["hookSpecificOutput"]["additionalContext"]
+    assert "call no graph tool unless the user asks" in response["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.mark.parametrize("missing_script", [False, True])
+def test_prompt_fallback_keeps_graphs_on_request_without_python(tmp_path, missing_script):
+    shell = shutil.which("sh")
+    hooks = json.loads(HOOKS_PATH.read_text(encoding="utf-8"))
+    command = hooks["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+    # Keep the real shell available while excluding all Python executables.
+    command = command.replace('then sh "', "then " + shlex.quote(shell.replace("\\", "/")) + ' "')
+    result = subprocess.run(
+        [shell, "-c", command],
+        env={"PATH": str(tmp_path),
+             "CLAUDE_PLUGIN_ROOT": str(tmp_path if missing_script else PLUGIN_ROOT)},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert "run one targeted" in result.stdout
+    assert "answer Memory searches in text" in result.stdout
+    assert "call no graph tool unless the user asks" in result.stdout

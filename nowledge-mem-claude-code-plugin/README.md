@@ -103,7 +103,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 **Autonomous skills (the host invokes when relevant):**
 
 - **Memory Graph** (Claude Code) -- after a non-empty Memory search, shows those memories and their direct neighbors inline in Claude Desktop Code, or through a [paired graph connector](#focused-graphs-in-claude-code). Terminal sessions keep the text answer.
-- **Explore Graph** (Claude Code) -- the shared graph skill; Claude applies the Memory Graph connector checks before each call.
+- **Explore Graph** (Claude Code) -- a thin entry point that loads Memory Graph before rendering or expansion, including skill-only installs without hooks. It bundles the unchanged shared graph reference.
 - **Search Memory** -- searches both distilled memories and prior sessions when continuity matters
 - **Distill Memory** -- suggests saving breakthroughs and decisions
 - **Read Working Memory** -- loads Context Bundle when available, or the lighter daily briefing fallback
