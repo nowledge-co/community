@@ -4,14 +4,16 @@
 
 ## Inline graph in Claude Desktop Code
 
-With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
+With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer and do not call a graph tool or open a page unless you ask to see the graph.
 
-For a project that only needs search and the graph, install the search skill by itself.
+The graph route lives in the Claude-only `claude-memory-graph` skill. Grok Build does not load it, and the shared `search-memory` skill stays host-neutral.
+
+For a project that only needs search and the graph, install these skills by themselves.
 This option requires Python 3, a working local `nmem` CLI and the host's inline widget
-capability. It adds no Mem MCP server or plugin hooks. Run this command from the project:
+capability. It adds no Mem MCP server or plugin hooks, so the terminal guidance from the hook does not apply. Run this command from the project:
 
 ```sh
-npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin/skills/search-memory --agent claude-code -y
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin --skill search-memory --skill claude-memory-graph --skill explore-graph --agent claude-code -y
 ```
 
 Start a new desktop conversation in the project and ask about a saved decision.
@@ -100,7 +102,8 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 
 **Autonomous skills (the host invokes when relevant):**
 
-- **Explore Graph** (Claude Code) -- shows the memories returned by the current search using the [graph connector setup](#focused-graphs-in-claude-code).
+- **Memory Graph** (Claude Code) -- after a non-empty Memory search, shows those memories and their direct neighbors inline in Claude Desktop Code, or through a [paired graph connector](#focused-graphs-in-claude-code). Terminal sessions keep the text answer.
+- **Explore Graph** (Claude Code) -- a thin entry point that loads Memory Graph before rendering or expansion, including skill-only installs without hooks. It bundles the unchanged shared graph reference.
 - **Search Memory** -- searches both distilled memories and prior sessions when continuity matters
 - **Distill Memory** -- suggests saving breakthroughs and decisions
 - **Read Working Memory** -- loads Context Bundle when available, or the lighter daily briefing fallback
@@ -267,15 +270,22 @@ Use `CLAUDE.local.md` for small personal memory-behavior changes such as "prefer
 
 ## Focused graphs in Claude Code
 
-A Memory search with results automatically requests a focused graph of those
-Memory IDs in rank order, one hop deep with a limit of 15. Empty searches and
+In Claude Desktop Code, a Memory search with results automatically requests a
+focused graph of those Memory IDs in rank order, one hop deep with a limit of 15.
+Terminal sessions request it only when you ask to see the graph. Empty searches and
 thread-only searches skip this step. In hosts that render MCP Apps, expand a
 node by asking about its neighbors in chat.
 
 1. In Claude Code, open `/mcp` and check your existing Nowledge Mem connector
-   for `explore_graph`. Use the connector paired to the same Mem endpoint,
-   owner/member identity and Space as your CLI. Claude Code can also use an
-   [existing claude.ai connector](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claudeai).
+   for `explore_graph`. Use a connector configured in Claude Code and paired to
+   the same Mem endpoint, owner/member identity and Space as your CLI. Claude
+   compares the URL from `claude mcp get <name>` with `api_url` from
+   `nmem --json status`. That status does not report identity or Space, so a
+   matching URL is enough only for a local, single-owner Default Space.
+   An [account-level claude.ai connector](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claudeai)
+   (scope `claude.ai config`) shows no identity or Space to the session.
+   Claude cannot pair it, so it does not send Memory IDs to it and keeps the
+   text answer.
 2. If the default external-agent tool set hides the tool, explicitly opt in
    on that connection. For a local Desktop HTTP connection, for example, use
    the following **only if your CLI uses that same local Desktop** and you
@@ -294,7 +304,8 @@ node by asking about its neighbors in chat.
 3. Start a fresh Code session and ask about a remembered decision. A valid
    result goes to the inline card on Desktop Code. If the graph tool or widget
    is unavailable, Claude can return the same ranked IDs in a standalone
-   Graph Explorer link on a supported Desktop backend. This requires a verified
+   Graph Explorer link on a supported Desktop backend, at most once per
+   session unless you ask again. This requires a verified
    browser session with the same identity, permissions and Space. Hosted Cloud
    currently lacks the Desktop standalone and CLI expansion routes. If those
    checks fail, the answer still includes the CLI results. API keys never

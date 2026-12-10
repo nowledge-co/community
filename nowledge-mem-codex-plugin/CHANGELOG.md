@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.67] - Unreleased
+
+- Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.
+
 ## [0.1.66] - Unreleased
 
 - Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
