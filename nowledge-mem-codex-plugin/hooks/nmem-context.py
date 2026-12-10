@@ -100,13 +100,13 @@ def _read_hook_input() -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def _run_nmem_result(
+def _run_nmem_outcome(
     nmem: str,
     args: list[str],
     *,
     timeout_seconds: float,
     env: dict[str, str] | None = None,
-) -> tuple[int, dict[str, Any]] | None:
+) -> tuple[int | None, dict[str, Any] | None, str]:
     try:
         proc = subprocess.run(
             _build_nmem_command(nmem, "--json", *args),
@@ -119,15 +119,43 @@ def _run_nmem_result(
             env=env,
             **_windows_no_window_kwargs(),
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    except subprocess.TimeoutExpired:
+        return None, None, "timeout"
+    except OSError:
+        return None, None, "os_error"
     if len(proc.stdout.encode("utf-8")) > 64 * 1024:
-        return None
+        return proc.returncode, None, "response_too_large"
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        return None
-    return (proc.returncode, payload) if isinstance(payload, dict) else None
+        if proc.returncode == 2 and "--cloud-only" in (proc.stderr or ""):
+            return proc.returncode, None, "unsupported_flag"
+        return proc.returncode, None, "invalid_response"
+    if isinstance(payload, dict):
+        if (
+            proc.returncode == 2
+            and payload.get("error") == "bad_arguments"
+            and (
+                payload.get("invalid_arg") == "--cloud-only"
+                or "--cloud-only" in str(payload.get("message") or "")
+            )
+        ):
+            return proc.returncode, None, "unsupported_flag"
+        return proc.returncode, payload, ""
+    return proc.returncode, None, "invalid_response"
+
+
+def _run_nmem_result(
+    nmem: str,
+    args: list[str],
+    *,
+    timeout_seconds: float,
+    env: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]] | None:
+    exit_code, payload, _error = _run_nmem_outcome(
+        nmem, args, timeout_seconds=timeout_seconds, env=env
+    )
+    return (exit_code, payload) if exit_code is not None and payload is not None else None
 
 
 def _run_nmem_json(nmem: str, args: list[str], *, timeout_seconds: float) -> dict[str, Any] | None:
@@ -470,10 +498,11 @@ def main(payload: dict[str, Any] | None = None) -> int:
         automatic = None
         if automatic_bridge_enabled():
             automatic = automatic_session_observation(payload, host="codex", find_nmem=_nmem_command,
-                run_result=_run_nmem_result, validate_selection=_typed_selection, read_json=_run_nmem_json,
+                run_result=_run_nmem_outcome, validate_selection=_typed_selection,
                 expected_context=scope.get("context") if scope else None)
         observation = (_session_mailbox_observation(payload, expected_context=scope.get("context") if scope else None)
-                       if session_mode else (None if automatic and automatic.get("backend") == "cloud"
+                       if session_mode else (None if automatic and automatic.get("backend") != "local"
+                           and automatic.get("phase") != "preflight"
                            else _mailbox_observation(timeout_seconds=max(0, mailbox_deadline - time.monotonic()))))
         if startup_context:
             context_parts.extend(["## Current Nowledge context", startup_context])

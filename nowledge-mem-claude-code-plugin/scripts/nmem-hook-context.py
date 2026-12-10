@@ -185,6 +185,8 @@ def read_json(
     try:
         payload = json.loads(result.stdout)
     except (ValueError, TypeError):
+        if result.returncode == 2 and "--cloud-only" in (result.stderr or ""):
+            return {}, "unsupported_flag"
         return {}, "invalid_response"
     if not isinstance(payload, dict):
         return {}, "invalid_response"
@@ -207,6 +209,58 @@ def _mailbox_json(nmem, args, *, timeout_seconds):
 def _mailbox_result(nmem, args, *, timeout_seconds, env=None):
     payload, error = read_json(nmem, args, timeout_seconds, allow_failure=True, env=env)
     return (1 if error else 0, payload) if payload else None
+
+
+def _run_nmem_outcome(
+    nmem: str,
+    args: list[str],
+    *,
+    timeout_seconds: float,
+    env: dict[str, str] | None = None,
+) -> tuple[int | None, dict | None, str]:
+    kwargs = {}
+    if sys.platform == "win32":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    try:
+        result = subprocess.run(
+            command_args(nmem, ["--json", *args]),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(0.1, timeout_seconds),
+            check=False,
+            env=env,
+            **kwargs,
+        )
+    except subprocess.TimeoutExpired:
+        return None, None, "timeout"
+    except OSError:
+        return None, None, "cli_unavailable"
+    if len(result.stdout.encode("utf-8")) > MAX_RESPONSE_BYTES:
+        return result.returncode, None, "response_too_large"
+    try:
+        payload = json.loads(result.stdout)
+    except (ValueError, TypeError):
+        if result.returncode == 2 and "--cloud-only" in (result.stderr or ""):
+            return result.returncode, None, "unsupported_flag"
+        return result.returncode, None, "invalid_response"
+    if not isinstance(payload, dict):
+        return result.returncode, None, "invalid_response"
+    if (
+        result.returncode == 2
+        and payload.get("error") == "bad_arguments"
+        and (
+            payload.get("invalid_arg") == "--cloud-only"
+            or "--cloud-only" in str(payload.get("message") or "")
+        )
+    ):
+        return result.returncode, None, "unsupported_flag"
+    return result.returncode, payload, ""
+
+
+def _automatic_mailbox_result(nmem, args, *, timeout_seconds, env=None):
+    return _run_nmem_outcome(nmem, args, timeout_seconds=timeout_seconds, env=env)
 
 
 def space_args() -> list[str]:
@@ -382,12 +436,11 @@ def main(
     if automatic_bridge_enabled():
         def automatic_result(nmem, args, *, timeout_seconds, env=None):
             remaining = deadline - time.monotonic()
-            return _mailbox_result(nmem, args, timeout_seconds=min(timeout_seconds, remaining), env=env) if remaining > 0 else None
-        def automatic_read(nmem, args, *, timeout_seconds):
-            remaining = deadline - time.monotonic()
-            return _mailbox_json(nmem, args, timeout_seconds=min(timeout_seconds, remaining)) if remaining > 0 else None
+            if remaining <= 0:
+                return (None, None, "timeout")
+            return _automatic_mailbox_result(nmem, args, timeout_seconds=min(timeout_seconds, remaining), env=env)
         automatic = automatic_session_observation(payload, host="claude-code", find_nmem=find_nmem,
-            run_result=automatic_result, validate_selection=valid_selection, read_json=automatic_read,
+            run_result=automatic_result, validate_selection=valid_selection,
             expected_context=result.scope.get("context") if result.scope else None)
         content += "\n\n" + render_automatic_session_context(automatic)
     if compact:

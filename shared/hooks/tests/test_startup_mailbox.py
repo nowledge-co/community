@@ -116,9 +116,13 @@ class StartupMailboxTests(unittest.TestCase):
                         self.assertLess(memory[0], automatic[0])
                         command = calls[automatic[0]]
                         self.assertEqual(command, ["bridge","session",f"--host={host}",
-                            "--session-id=exact-native","prepare"])
+                            "--session-id=exact-native","prepare","--cloud-only"])
+                        self.assertNotIn(["status"], calls)
                         observation = json.loads(context.split("## Nowledge Bridge automatic session\n\n",1)[1].split("\n\n",1)[0])
                         self.assertEqual(observation["delivery_ready"], True if failure == "ready" else None)
+                        if failure == "timeout":
+                            self.assertEqual(observation["phase"], "prepare")
+                            self.assertEqual(observation["reason"], "prepare_timeout")
                         self.assertNotIn("private-secret", context)
                         self.assertFalse(any(args[:2] in (["bridge","setup"],["agents","register"])
                                              for args in calls))
@@ -137,12 +141,12 @@ class StartupMailboxTests(unittest.TestCase):
                         prepare = [
                             "--agent-context=reviewer", "bridge", "session",
                             f"--host={host}", "--session-id=exact-native", "prepare",
-                            "--expected-context-revision=" + "a" * 64,
+                            "--expected-context-revision=" + "a" * 64, "--cloud-only",
                         ]
                         self.assertIn("independent working memory", context)
                         self.assertEqual(calls.count(prepare), 1)
-                        self.assertLess(calls.index(memory), calls.index(["status"]))
-                        self.assertLess(calls.index(["status"]), calls.index(prepare))
+                        self.assertNotIn(["status"], calls)
+                        self.assertLess(calls.index(memory), calls.index(prepare))
                         section = context.split("## Nowledge Bridge automatic session\n\n", 1)[1]
                         observation = json.loads(section.split("\n\n", 1)[0])
                         self.assertTrue(observation["delivery_ready"])
@@ -163,7 +167,10 @@ class StartupMailboxTests(unittest.TestCase):
                     self.assertIn("independent working memory", context)
                     memory = ["wm", "read", "--space-id", space]
                     self.assertIn(memory, calls)
-                    self.assertLess(calls.index(memory), calls.index(["status"]))
+                    self.assertNotIn(["status"], calls)
+                    prepare_indices = [i for i, args in enumerate(calls) if "prepare" in args]
+                    self.assertEqual(len(prepare_indices), 1)
+                    self.assertLess(calls.index(memory), prepare_indices[0])
                     legacy_context, legacy_calls = self.invoke(
                         host, named=True, native=True, explicit_space=space,
                         legacy_space=space, identity="Reviewer", mutate=literal_space,
@@ -198,37 +205,51 @@ class StartupMailboxTests(unittest.TestCase):
                     self.assertNotIn('"delivery_ready": true', context)
 
     def test_automatic_backend_discovery_preserves_existing_local_mailbox(self):
-        for host in ("codex", "claude-code"):
-            for backend in ("local", "cloud", None, {}, False, "remote"):
-                with self.subTest(host=host, backend=backend):
-                    context, calls = self.invoke(host, named=backend == "local", native=False,
-                        automatic=None, backend=backend, failure="ready", source="resume")
-                    self.assertIn("independent working memory", context)
-                    prepared = [args for args in calls if args[:2] == ["bridge", "session"]]
-                    self.assertEqual(bool(prepared), backend == "cloud")
-                    if backend == "local":
-                        self.assertNotIn("## Nowledge Bridge automatic session", context)
-                        if host == "codex":
-                            self.assertIn("Local mailbox observation", context)
-                            self.assertIn("pre-completion", context)
-                            self.assertIn(["--agent-context", "reviewer", "mailbox", "status"], calls)
-                    elif backend == "cloud":
-                        self.assertEqual(len(prepared), 1)
-                        self.assertIn('"delivery_ready": true', context)
-                    self.assertIn(["status"], calls)
+        for legacy_cli in (False, True):
+            for host in ("codex", "claude-code"):
+                for backend in ("local", "cloud", None, {}, False, "remote"):
+                    with self.subTest(legacy_cli=legacy_cli, host=host, backend=backend):
+                        context, calls = self.invoke(host, named=backend == "local", native=False,
+                            automatic=None, backend=backend, failure="ready", source="resume",
+                            legacy_cloud_only=legacy_cli)
+                        self.assertIn("independent working memory", context)
+                        prepared = [args for args in calls if "prepare" in args and "--cloud-only" not in args] if legacy_cli else [args for args in calls if "prepare" in args]
+                        if legacy_cli:
+                            self.assertIn(["status"], calls)
+                            self.assertEqual(bool(prepared), backend == "cloud")
+                        else:
+                            self.assertNotIn(["status"], calls)
+                            self.assertEqual(len(prepared), 1)
+                        if backend == "local":
+                            self.assertNotIn("## Nowledge Bridge automatic session", context)
+                            if host == "codex":
+                                self.assertIn("Local mailbox observation", context)
+                                self.assertIn("pre-completion", context)
+                                self.assertIn(["--agent-context", "reviewer", "mailbox", "status"], calls)
+                        elif backend == "cloud":
+                            self.assertEqual(len(prepared), 1)
+                            self.assertIn('"delivery_ready": true', context)
 
     def test_automatic_known_cloud_failure_never_uses_available_local_mailbox(self):
-        for failure in ("timeout", "malformed", "exception"):
-            with self.subTest(failure=failure):
-                context, calls = self.invoke("codex", named=True, native=False,
-                    automatic=None, backend="cloud", failure=failure, legacy_mailbox_ready=True)
-                self.assertIn("independent working memory", context)
-                self.assertIn(["status"], calls)
-                self.assertEqual(sum("prepare" in args for args in calls), 1)
-                self.assertFalse(any("mailbox" in args for args in calls))
-                self.assertNotIn("Local mailbox observation", context)
-                self.assertNotIn("pre-completion", context)
-                self.assertIn('"delivery_ready": null', context)
+        for host in ("codex", "claude-code"):
+            for failure in ("timeout", "malformed", "exception", "other_bad_arg"):
+                with self.subTest(host=host, failure=failure):
+                    context, calls = self.invoke(host, named=True, native=False,
+                        automatic=None, backend="cloud", failure=failure, legacy_mailbox_ready=True)
+                    self.assertIn("independent working memory", context)
+                    self.assertNotIn(["status"], calls)
+                    self.assertEqual(sum("prepare" in args for args in calls), 1)
+                    self.assertFalse(any("mailbox" in args for args in calls))
+                    self.assertNotIn("Local mailbox observation", context)
+                    self.assertNotIn("pre-completion", context)
+                    self.assertIn('"delivery_ready": null', context)
+                    if failure == "timeout":
+                        self.assertIn('"reason": "prepare_timeout"', context)
+                        self.assertIn('"prepare_args":', context)
+                    elif failure == "malformed":
+                        self.assertIn('"reason": "invalid_prepare_response"', context)
+                    elif failure == "other_bad_arg":
+                        self.assertIn('"reason": "cli_command_failed"', context)
 
     def test_automatic_session_refuses_mismatched_or_unproven_readiness(self):
         spec=importlib.util.spec_from_file_location("automatic_bridge_test",ROOT/"shared/hooks/nmem_startup.py")
@@ -324,8 +345,8 @@ class StartupMailboxTests(unittest.TestCase):
         with mock.patch.dict(os.environ,{"NMEM_AGENT_CONTEXT":"ducter-context","NMEM_AGENT_ID":"ducter"},clear=True):
             helper.automatic_session_observation(payload,host="codex",find_nmem=lambda:"nmem",run_result=prepare,
                 validate_selection=helper.valid_selection,expected_context=expected)
-            self.assertEqual(calls,[["status"],["--agent-context=ducter-context","bridge","session","--host=codex",
-                "--session-id=actual","prepare","--expected-context-revision="+"a"*64]])
+            self.assertEqual(calls,[["--agent-context=ducter-context","bridge","session","--host=codex",
+                "--session-id=actual","prepare","--expected-context-revision="+"a"*64,"--cloud-only"]])
             calls.clear()
             for change in ({"revision":None},{"revision":"old"},{"configured":False},{"selection":None}):
                 helper.automatic_session_observation(payload,host="codex",find_nmem=lambda:"nmem",run_result=prepare,
@@ -343,7 +364,7 @@ class StartupMailboxTests(unittest.TestCase):
         check_prepare_space_environment=False,
         event="SessionStart", pending_reference=None,
         original_kind=None, pending=True, memory_available=True, cli_available=True,
-        selection_available=True, agent_type="researcher", bundle_mode="old_cli", automatic=False, backend="cloud", legacy_mailbox_ready=False,
+        selection_available=True, agent_type="researcher", bundle_mode="old_cli", automatic=False, backend="cloud", legacy_mailbox_ready=False, legacy_cloud_only=False,
     ):
         folder = ROOT / ("nowledge-mem-codex-plugin/hooks" if host == "codex" else "nowledge-mem-claude-code-plugin/scripts")
         script = folder / ("nmem-context.py" if host == "codex" else "nmem-hook-context.py")
@@ -394,6 +415,39 @@ class StartupMailboxTests(unittest.TestCase):
                     current["scope"]["space_id"] = "other-space"
                 reply = {"name": "reviewer", "configured": True, "selection": current, "revision":"a" * 64}
             elif bridge_args[:2] == ["bridge", "session"]:
+                if legacy_cloud_only and "--cloud-only" in args:
+                    return subprocess.CompletedProcess(
+                        argv,
+                        2,
+                        json.dumps({
+                            "error": "bad_arguments",
+                            "invalid_arg": "--cloud-only",
+                            "message": "error: unexpected argument '--cloud-only' found",
+                        }),
+                        "",
+                    )
+                if failure == "other_bad_arg":
+                    return subprocess.CompletedProcess(
+                        argv,
+                        2,
+                        json.dumps({
+                            "error": "bad_arguments",
+                            "invalid_arg": "--host",
+                            "message": "error: invalid value for '--host'",
+                        }),
+                        "",
+                    )
+                if "--cloud-only" in args and backend == "local":
+                    return subprocess.CompletedProcess(argv, 0, json.dumps({
+                        "schema_version": 1, "backend": "local", "state": "skipped_local_backend",
+                        "delivery_ready": None, "coverage": "this_session",
+                    }), "")
+                if "--cloud-only" in args and backend != "cloud":
+                    return subprocess.CompletedProcess(argv, 1, json.dumps({
+                        "success": False, "diagnostic": {
+                            "operation": "native_prepare", "phase": "backend_verification", "error_kind": "unclassified",
+                        },
+                    }), "")
                 if check_prepare_space_environment:
                     child_env = kwargs.get("env") or os.environ
                     expected = (explicit_space if explicit_space == selection["scope"]["space_id"]
