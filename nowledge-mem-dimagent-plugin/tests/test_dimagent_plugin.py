@@ -326,7 +326,10 @@ class DimAgentCaptureTests(unittest.TestCase):
             entry for entry in registry["integrations"] if entry["id"] == "dimagent"
         )
         self.assertEqual(integration["directory"], PLUGIN_ROOT.name)
-        self.assertEqual(integration["version"], "0.1.1")
+        manifest = json.loads(
+            (PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(integration["version"], manifest["version"])
         self.assertTrue(integration["capabilities"]["autoCapture"])
         self.assertEqual(integration["autonomy"]["threads"], "automatic-capture")
         self.assertIn("dimagent", registry["connect"]["appliesTo"])
@@ -455,9 +458,13 @@ class DimAgentLauncherTests(unittest.TestCase):
                     shadow_cli.chmod(0o755)
             env = os.environ.copy()
             env.pop("PYTHONPATH", None)
+            env.pop("CLAUDE_PLUGIN_ROOT", None)
+            # DimAgent replaces this token in the command but does not export
+            # a plugin root environment variable to the launched process.
+            placeholder = "%CLAUDE_PLUGIN_ROOT%" if os.name == "nt" else "${CLAUDE_PLUGIN_ROOT}"
+            command = command.replace(placeholder, str(plugin))
             env.update(
                 {
-                    "CLAUDE_PLUGIN_ROOT": str(plugin),
                     "DIMCODE_HOME": str(root / "dimagent"),
                     "NMEM_CLI_PATH": str(launcher),
                     "DIMAGENT_TEST_RECORD": str(record),

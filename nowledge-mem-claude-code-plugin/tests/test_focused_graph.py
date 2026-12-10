@@ -66,6 +66,7 @@ def test_grok_discovers_only_its_registered_skills():
     assert not (PLUGIN / "plugin.json").exists()
     grok_manifest = json.loads((PLUGIN / ".grok-plugin/plugin.json").read_text(encoding="utf-8"))
     roots = grok_manifest.pop("skills")
+    assert grok_manifest.pop("hooks") == "./hooks/grok-capture.json"
     assert set(roots) == {f"./skills/{name}" for name in grok["skills"]}
     assert "./skills/explore-graph" not in roots
     assert all((PLUGIN / root / "SKILL.md").is_file() for root in roots)

@@ -118,7 +118,7 @@ class StartupMailboxTests(unittest.TestCase):
                         self.assertEqual(command, ["bridge","session",f"--host={host}",
                             "--session-id=exact-native","prepare"])
                         observation = json.loads(context.split("## Nowledge Bridge automatic session\n\n",1)[1].split("\n\n",1)[0])
-                        self.assertEqual(observation["delivery_ready"], failure == "ready")
+                        self.assertEqual(observation["delivery_ready"], True if failure == "ready" else None)
                         self.assertNotIn("private-secret", context)
                         self.assertFalse(any(args[:2] in (["bridge","setup"],["agents","register"])
                                              for args in calls))
@@ -228,7 +228,7 @@ class StartupMailboxTests(unittest.TestCase):
                 self.assertFalse(any("mailbox" in args for args in calls))
                 self.assertNotIn("Local mailbox observation", context)
                 self.assertNotIn("pre-completion", context)
-                self.assertIn('"delivery_ready": false', context)
+                self.assertIn('"delivery_ready": null', context)
 
     def test_automatic_session_refuses_mismatched_or_unproven_readiness(self):
         spec=importlib.util.spec_from_file_location("automatic_bridge_test",ROOT/"shared/hooks/nmem_startup.py")
