@@ -55,7 +55,7 @@ test('sessionStart enables Bridge inbox check by default with a Context and resp
     NMEM_AGENT_CONTEXT: ' ',
   }), {});
 
-  const defaultOn = buildHookOutput(null, { NMEM_AGENT_CONTEXT: 'reviewer' }, '/usr/local/bin/nmem');
+  const defaultOn = buildHookOutput(null, { NMEM_AGENT_CONTEXT: 'reviewer' }, process.execPath);
   assert.match(defaultOn.additional_context, /Nowledge Bridge inbox check requested/);
   assert.doesNotMatch(defaultOn.additional_context, /reviewer/);
 
