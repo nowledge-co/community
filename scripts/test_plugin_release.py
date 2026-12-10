@@ -137,6 +137,48 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             release.verify_clawhub("0.8.34", {}, skill, "a" * 40)
 
+    def test_registry_connect_metadata_env_override_and_dim_only_isolation(self):
+        import json
+        import re
+
+        registry_path = Path(__file__).resolve().parent.parent / "integrations.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        by_id = {entry["id"]: entry for entry in registry["integrations"]}
+
+        # 1. Dim-only machine must not auto-detect DimAgent or share DIMCODE_HOME target.
+        dimagent_install = by_id["dimagent"]["install"]
+        dim_install = by_id["dim"]["install"]
+        self.assertEqual(dimagent_install["supportLevel"], "D")
+        self.assertTrue(dimagent_install["detect"].get("manualConfirmationRequired"))
+        self.assertNotIn("DIMCODE_HOME", dimagent_install["detect"].get("envVars", []))
+        self.assertIsNone(dimagent_install.get("configPath"))
+        self.assertEqual(dim_install["configPath"], "${DIMCODE_HOME:-~/.dim}")
+
+        # 2. Hosts with home-dir env overrides must declare both override and default path.
+        expected_env_config_paths = {
+            "kimi-code": ("KIMI_CODE_HOME", "/custom/kimi/mcp.json", "~/.kimi-code/mcp.json"),
+            "kimi-work": (
+                "KIMI_WORK_HOME",
+                "/custom/kimi-work/mcp.json",
+                "~/Library/Application Support/kimi-desktop/daimon-share/daimon/runtime/kimi-code/home/mcp.json",
+            ),
+            "dim": ("DIMCODE_HOME", "/custom/dim", "~/.dim"),
+            "grok": ("GROK_HOME", "/custom/grok/installed-plugins/registry.json", "~/.grok/installed-plugins/registry.json"),
+            "hermes": ("HERMES_HOME", "/custom/hermes", "~/.hermes"),
+            "deepseek-harness": ("DSH_HOME", "/custom/dsh/profiles", "~/.dsh/profiles"),
+            "workbuddy": ("WORKBUDDY_CONFIG_DIR", "/custom/workbuddy", "~/.workbuddy"),
+        }
+        pattern = re.compile(r"^\$\{([A-Z0-9_]+):-([^}]+)\}(.*)$")
+        for host_id, (env_var, expected_override, expected_default) in expected_env_config_paths.items():
+            cfg = by_id[host_id]["install"].get("configPath", "")
+            match = pattern.match(cfg)
+            self.assertIsNotNone(match, f"{host_id} configPath must use ${{VAR:-default}} form, got {cfg!r}")
+            var_name, default_base, suffix = match.groups()
+            self.assertEqual(var_name, env_var)
+            override_base = expected_override[: len(expected_override) - len(suffix)] if suffix else expected_override
+            self.assertEqual(f"{override_base}{suffix}", expected_override)
+            self.assertEqual(f"{default_base}{suffix}", expected_default)
+
 
 if __name__ == "__main__":
     unittest.main()

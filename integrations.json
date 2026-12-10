@@ -442,7 +442,7 @@
             "~/.grok/installed-plugins/registry.json"
           ]
         },
-        "configPath": "~/.grok/installed-plugins/registry.json",
+        "configPath": "${GROK_HOME:-~/.grok}/installed-plugins/registry.json",
         "verify": {
           "doctorToolId": "grok",
           "command": "nmem --json doctor"
@@ -1030,13 +1030,14 @@
           "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明在 DimAgent 中连接 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证，然后完成一次短会话，并在 durable capture 确认后用 nmem t list --source dimagent 检查。"
         },
         "docsUrl": "https://github.com/nowledge-co/community/tree/main/nowledge-mem-dimagent-plugin#readme",
-        "supportLevel": "C",
+        "supportLevel": "D",
         "detect": {
-          "envVars": [
-            "DIMCODE_HOME"
-          ]
+          "manualConfirmationRequired": true,
+          "ambiguousWith": [
+            "dim"
+          ],
+          "reason": "DimAgent shares DIMCODE_HOME / ~/.dim with Dim and has no distinct automated install signal; confirm with the user before installing."
         },
-        "configPath": "$DIMCODE_HOME",
         "verify": {
           "command": "nmem t list --source dimagent"
         }
@@ -1107,10 +1108,11 @@
             "dimcode"
           ],
           "envVars": [
+            "DIM_SESSION_ID",
             "DIMCODE_HOME"
           ]
         },
-        "configPath": "$DIMCODE_HOME",
+        "configPath": "${DIMCODE_HOME:-~/.dim}",
         "verify": {
           "command": "nmem t list --source dim"
         }
@@ -2046,7 +2048,7 @@
             "HERMES_HOME"
           ]
         },
-        "configPath": "~/.hermes",
+        "configPath": "${HERMES_HOME:-~/.hermes}",
         "verify": {
           "command": "nmem doctor"
         }
@@ -2370,7 +2372,7 @@
             "KIMI_CODE_HOME"
           ]
         },
-        "configPath": "~/.kimi-code/mcp.json",
+        "configPath": "${KIMI_CODE_HOME:-~/.kimi-code}/mcp.json",
         "verify": {
           "mcpHost": "kimi-code",
           "manualCheck": "Run /plugins install https://github.com/nowledge-co/community/tree/main and /reload in Kimi Code"
@@ -2444,7 +2446,7 @@
             "KIMI_WORK_HOME"
           ]
         },
-        "configPath": "$KIMI_WORK_HOME/mcp.json",
+        "configPath": "${KIMI_WORK_HOME:-~/Library/Application Support/kimi-desktop/daimon-share/daimon/runtime/kimi-code/home}/mcp.json",
         "verify": {
           "mcpHost": "kimi-work",
           "command": "nmem doctor"
@@ -2592,7 +2594,7 @@
             "DSH_HOME"
           ]
         },
-        "configPath": "~/.dsh/profiles",
+        "configPath": "${DSH_HOME:-~/.dsh}/profiles",
         "verify": {
           "mcpHost": "deepseek-harness",
           "command": "nmem t list --source deepseek-harness"
@@ -2950,7 +2952,7 @@
             "WORKBUDDY_CONFIG_DIR"
           ]
         },
-        "configPath": "~/.workbuddy",
+        "configPath": "${WORKBUDDY_CONFIG_DIR:-~/.workbuddy}",
         "verify": {
           "mcpHost": "workbuddy",
           "manualCheck": "Install from WorkBuddy Plugins -> + marketplace URL, Trust, and reload"
