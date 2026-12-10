@@ -71,3 +71,17 @@ def test_grok_discovers_only_its_registered_skills():
     assert "./skills/explore-graph" not in roots
     assert all((PLUGIN / root / "SKILL.md").is_file() for root in roots)
     assert grok_manifest == json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+
+
+def test_direct_graph_entrypoint_applies_claude_checks_without_hooks():
+    skill = (PLUGIN / "skills/explore-graph/SKILL.md").read_text(encoding="utf-8")
+    description = skill.split("description: ", 1)[1].split("\n", 1)[0]
+    assert "claude-memory-graph" in description
+    assert "automatically after successful Memory retrieval" not in description
+    for guard in (
+        "Before every graph rendering or expansion", "load `claude-memory-graph`",
+        "even when no plugin hooks are installed", "Terminal sessions keep text",
+        "connector pairing checks", "Do not send IDs", "references/graph-contract.md",
+        "override the automatic trigger", "progressive expansion",
+    ):
+        assert guard in skill, guard
