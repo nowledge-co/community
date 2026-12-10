@@ -333,7 +333,7 @@ class DimAgentCaptureTests(unittest.TestCase):
         self.assertTrue(integration["capabilities"]["autoCapture"])
         self.assertEqual(integration["autonomy"]["threads"], "automatic-capture")
         self.assertIn("dimagent", registry["connect"]["appliesTo"])
-        self.assertEqual(registry["version"], "1.2.5")
+        self.assertEqual(registry["version"], "1.2.6")
         self.assertEqual(
             integration["install"]["docsUrl"],
             "https://github.com/nowledge-co/community/tree/main/"
