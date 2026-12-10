@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.67
+## [0.1.67] - Unreleased
 
 - Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.
 
