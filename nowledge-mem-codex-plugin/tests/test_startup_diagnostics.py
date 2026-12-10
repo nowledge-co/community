@@ -38,9 +38,9 @@ class StartupDiagnosticsTests(unittest.TestCase):
     def test_cli_typed_diagnostic_reaches_model_without_private_fields(self):
         value=self.observe((1,{'success':False,'diagnostic':{
             'operation':'native_prepare','phase':'connection_resolution',
-            'error_kind':'other','detail':'PRIVATE_TOKEN'}}))
+            'error_kind':'unclassified','detail':'PRIVATE_TOKEN'}}))
         self.assertEqual(value['diagnostic'],{'operation':'native_prepare',
-            'phase':'connection_resolution','error_kind':'other'})
+            'phase':'connection_resolution','error_kind':'unclassified'})
         text=STARTUP.render_automatic_session_context(value)
         self.assertIn('connection_resolution',text)
         self.assertNotIn('PRIVATE_TOKEN',text)

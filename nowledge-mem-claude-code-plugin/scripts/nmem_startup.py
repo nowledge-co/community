@@ -480,7 +480,7 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
             and diagnostic.get("error_kind") in {
                 "io_not_found", "io_permission_denied", "io_timed_out", "io_other",
                 "json_io", "json_syntax", "json_data", "json_eof", "request_timeout",
-                "request_connect", "request_build", "request_decode", "request_other", "other"}):
+                "request_connect", "request_build", "request_decode", "request_other", "unclassified"}):
         observation["diagnostic"] = {key: diagnostic[key] for key in ("operation", "phase", "error_kind")}
     cause = reply.get("error_code")
     if isinstance(cause, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,119}", cause):
