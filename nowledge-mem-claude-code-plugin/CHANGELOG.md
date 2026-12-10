@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.51] - Unreleased
+
+- Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.
+
 ## [0.7.50] - Unreleased
 
 - Grok Build on Windows can now launch the conversation capture hooks through PowerShell.
