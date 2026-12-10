@@ -33,10 +33,20 @@ _GUIDANCE = (
 )
 
 
+_DISABLE_VALUES = {"0", "false", "no", "off"}
+
+
+def bridge_startup_enabled(env=None):
+    if env is None:
+        env = os.environ
+    flag = str(env.get("NMEM_BRIDGE_INBOX_ON_START", "") or "").strip().lower()
+    return flag not in _DISABLE_VALUES and bool(str(env.get("NMEM_AGENT_CONTEXT", "") or "").strip())
+
+
 def bridge_startup_hint(env=None, host=None, session_id=None):
     if env is None:
         env = os.environ
-    if env.get("NMEM_BRIDGE_INBOX_ON_START") == "1" and env.get("NMEM_AGENT_CONTEXT", "").strip():
+    if bridge_startup_enabled(env):
         return "\n".join(part for part in (_GUIDANCE, bridge_session_hint(host, session_id)) if part)
     return ""
 

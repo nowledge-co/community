@@ -209,8 +209,13 @@ var GUIDANCE = [
   "Stop on empty output, missing capability, refusal or unverifiable setup. Keep the original connection and identity. This hint neither prepares a native session nor wakes an idle host.",
   "</nowledge_bridge_startup>"
 ].join("\n");
+var DISABLE_VALUES = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
+function bridgeStartupEnabled(env = process.env) {
+  const flag = String(env.NMEM_BRIDGE_INBOX_ON_START ?? "").trim().toLowerCase();
+  return !DISABLE_VALUES.has(flag) && Boolean(env.NMEM_AGENT_CONTEXT?.trim());
+}
 function bridgeStartupHint(env = process.env) {
-  return env.NMEM_BRIDGE_INBOX_ON_START === "1" && env.NMEM_AGENT_CONTEXT?.trim() ? GUIDANCE : "";
+  return bridgeStartupEnabled(env) ? GUIDANCE : "";
 }
 function createBridgeStartupHint(host, consumeNotices = true) {
   const hintedSessions = /* @__PURE__ */ new Set();

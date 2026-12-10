@@ -14,7 +14,10 @@ const GUIDANCE = [
   '</nowledge_bridge_startup>',
 ].join('\n')
 
+const DISABLE_VALUES = new Set(['0', 'false', 'no', 'off'])
+
 export function bridgeStartupHint(env = process.env, cliPath = env.NMEM_CLI_PATH?.trim() || 'nmem') {
-  if (env.NMEM_BRIDGE_INBOX_ON_START !== '1' || !env.NMEM_AGENT_CONTEXT?.trim()) return ''
+  const flag = String(env.NMEM_BRIDGE_INBOX_ON_START ?? '').trim().toLowerCase()
+  if (DISABLE_VALUES.has(flag) || !env.NMEM_AGENT_CONTEXT?.trim()) return ''
   return `${GUIDANCE}\nUse this configured CLI executable as one literal path: ${JSON.stringify(cliPath)}.`
 }

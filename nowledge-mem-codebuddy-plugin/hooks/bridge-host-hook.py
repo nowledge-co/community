@@ -7,6 +7,14 @@ import sys
 from agent_bridge_notices import bridge_notice_hint, bridge_session_hint, close_bridge_session
 
 
+_DISABLE_VALUES = {"0", "false", "no", "off"}
+
+
+def _bridge_startup_enabled():
+    flag = os.environ.get("NMEM_BRIDGE_INBOX_ON_START", "").strip().lower()
+    return flag not in _DISABLE_VALUES and bool(os.environ.get("NMEM_AGENT_CONTEXT", "").strip())
+
+
 def main():
     if len(sys.argv) != 2 or sys.argv[1] != "codebuddy":
         return
@@ -24,7 +32,7 @@ def main():
         close_bridge_session(host, session)
     elif name == "UserPromptSubmit":
         hint = bridge_notice_hint(host, session)
-    elif name == "SessionStart" and os.environ.get("NMEM_BRIDGE_INBOX_ON_START") == "1" and os.environ.get("NMEM_AGENT_CONTEXT", "").strip():
+    elif name == "SessionStart" and _bridge_startup_enabled():
         hint = bridge_session_hint(host, session)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "additionalContext": hint}} if hint else {}))
 

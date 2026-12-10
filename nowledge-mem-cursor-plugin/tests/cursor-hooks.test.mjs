@@ -46,13 +46,18 @@ test('sessionStart emits only the documented additional_context field', () => {
   assert.match(output.additional_context, /Current context/);
 });
 
-test('sessionStart requests one Bridge inbox check only with explicit opt-in and a Context', () => {
-  assert.deepEqual(buildHookOutput(null, { NMEM_AGENT_CONTEXT: 'reviewer' }), {});
+test('sessionStart enables Bridge inbox check by default with a Context and respects opt-out', () => {
+  assert.deepEqual(buildHookOutput(null, { NMEM_BRIDGE_INBOX_ON_START: '0', NMEM_AGENT_CONTEXT: 'reviewer' }), {});
+  assert.deepEqual(buildHookOutput(null, { NMEM_BRIDGE_INBOX_ON_START: 'false', NMEM_AGENT_CONTEXT: 'reviewer' }), {});
   assert.deepEqual(buildHookOutput(null, { NMEM_BRIDGE_INBOX_ON_START: '1' }), {});
   assert.deepEqual(buildHookOutput(null, {
     NMEM_BRIDGE_INBOX_ON_START: '1',
     NMEM_AGENT_CONTEXT: ' ',
   }), {});
+
+  const defaultOn = buildHookOutput(null, { NMEM_AGENT_CONTEXT: 'reviewer' }, '/usr/local/bin/nmem');
+  assert.match(defaultOn.additional_context, /Nowledge Bridge inbox check requested/);
+  assert.doesNotMatch(defaultOn.additional_context, /reviewer/);
 
   const env = {
     NMEM_BRIDGE_INBOX_ON_START: '1',

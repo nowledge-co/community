@@ -49,7 +49,8 @@ if (mode === 'startup' || mode === 'compact') {
   if (content) process.stdout.write(content + '\n')
   if (mode === 'compact') process.stdout.write('\n---\nContext was compacted. If you discovered important insights, distill them before continuing:\n  nmem --json m add "<insight>" -t "<short title>" -i 0.8 -s droid\n')
 } else if (mode === 'bridge-startup') {
-  if (process.env.NMEM_BRIDGE_INBOX_ON_START === '1' && process.env.NMEM_AGENT_CONTEXT?.trim()) process.stdout.write(readFileSync(fileURLToPath(new URL('./bridge-startup.txt', import.meta.url)), 'utf8'))
+  const flag = String(process.env.NMEM_BRIDGE_INBOX_ON_START ?? '').trim().toLowerCase()
+  if (!['0', 'false', 'no', 'off'].includes(flag) && process.env.NMEM_AGENT_CONTEXT?.trim()) process.stdout.write(readFileSync(fileURLToPath(new URL('./bridge-startup.txt', import.meta.url)), 'utf8'))
 } else if (mode === 'prompt') {
   if (cliExecutable()) {
     process.stdout.write('[Nowledge Mem] Search past knowledge with nmem --json m search "query". Search prior sessions with nmem --json t search "query" -n 5. Save durable insights with nmem --json m add "content" -t "Title" -i 0.8 -s droid. For resumable checkpoints, use nmem --json t create -t "Session Handoff - <topic>" -c "Goal: ... Decisions: ... Files: ... Risks: ... Next: ..." -s droid. Do not claim save-thread unless a real Droid transcript importer exists.')
