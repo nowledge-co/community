@@ -1272,7 +1272,8 @@ def test_windows_grok_handoff_does_not_duplicate_an_unconfirmed_launch(tmp_path,
 def test_windows_grok_native_ack_reports_skills_without_a_second_capture(tmp_path):
     binary = tmp_path / "nmem.exe"
     original = {"sessionId": "test-session", "transcriptPath": "explicit.jsonl"}
-    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok"}, clear=True), \
+    env = {"GROK_SESSION_ID": "grok", "GROK_PLUGIN_DATA": str(tmp_path)}
+    with patch.dict(os.environ, env, clear=True), \
          patch.object(nmem_hook_save.sys, "platform", "win32"), \
          patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=binary), \
          patch.object(nmem_hook_save.subprocess, "Popen") as spawn, \
