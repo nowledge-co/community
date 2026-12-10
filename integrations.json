@@ -207,7 +207,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.54",
+      "version": "0.7.55",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -263,7 +263,7 @@
       "name": "Grok Build",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.54",
+      "version": "0.7.55",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
