@@ -43,8 +43,8 @@ Keep the configured retrieval source. When the CLI is the selected source (inclu
 
 Otherwise:
 
-1. Start with `nmem --json m search "query"` for durable knowledge (decisions, insights, procedures).
-2. Use `nmem --json t search "query" --limit 5` when the user is asking about a prior conversation or exact session history.
+1. Start with a Memory search for durable knowledge (decisions, insights, procedures): the desktop helper below where the host offers it, otherwise `nmem --json m search "query"`.
+2. Add `nmem --json t search "query" --limit 5` only when the Memory results do not settle a question about a prior conversation or exact session history.
 3. If a result includes `source_thread`, inspect it once for the specific messages needed with `nmem --json t show <thread_id> --limit 8 --offset 0 --content-limit 1200`.
 
 Prefer the smallest retrieval that answers the question. Do not over-fetch.

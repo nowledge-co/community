@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.70] - Unreleased
+
+- Show the memory graph when the chat's visualization folder does not exist yet; the helper now creates it.
+- Search memories first on the desktop, so the graph can appear, and add a thread search only when the memories do not answer.
+
 ## [0.1.69] - Unreleased
 
 - Queue a final thread capture at `SessionEnd` and tell Mem the conversation ended, so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn `Stop` capture never reports a boundary.

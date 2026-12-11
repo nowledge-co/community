@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.55] - Unreleased
+
+- Create the output folder for a memory graph file when it does not exist yet.
+
 ## [0.7.54] - Unreleased
 
 - Tell Mem when a conversation reaches a boundary: `PreCompact` and `SessionEnd` captures report `pre_compact` or `session_end`, and the `save-thread` skill and `/save` command report `explicit_save`, so a pending automatic Thread review can run soon instead of after the quiet window. `Stop` runs after every turn and never reports one.

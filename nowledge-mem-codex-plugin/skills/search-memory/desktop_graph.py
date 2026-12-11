@@ -136,6 +136,7 @@ def main():
         if args.output is None:
             print(html)
         else:
+            os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
             with os.fdopen(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),
                            "w", encoding="utf-8") as output:
                 output.write(html)
