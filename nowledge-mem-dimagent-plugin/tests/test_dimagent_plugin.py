@@ -333,7 +333,7 @@ class DimAgentCaptureTests(unittest.TestCase):
         self.assertTrue(integration["capabilities"]["autoCapture"])
         self.assertEqual(integration["autonomy"]["threads"], "automatic-capture")
         self.assertIn("dimagent", registry["connect"]["appliesTo"])
-        self.assertEqual(registry["version"], "1.2.5")
+        self.assertEqual(registry["version"], "1.2.6")
         self.assertEqual(
             integration["install"]["docsUrl"],
             "https://github.com/nowledge-co/community/tree/main/"
@@ -368,6 +368,49 @@ class DimAgentCaptureTests(unittest.TestCase):
             if entry["name"] == "nowledge-mem-dimagent"
         )
         self.assertEqual(package["source"]["path"], "./nowledge-mem-dimagent-plugin")
+
+    def test_dim_only_machine_does_not_detect_dimagent_or_collide_config_path(self):
+        """A Dim-only machine with DIMCODE_HOME set must not match DimAgent."""
+        community_root = PLUGIN_ROOT.parent
+        registry = json.loads(
+            (community_root / "integrations.json").read_text(encoding="utf-8")
+        )
+        by_id = {entry["id"]: entry for entry in registry["integrations"]}
+        dim_install = by_id["dim"]["install"]
+        dimagent_install = by_id["dimagent"]["install"]
+
+        # Simulate a Dim-only machine where DIMCODE_HOME is set and `dima` is present.
+        env = {"DIMCODE_HOME": "/tmp/synthetic-dim-only"}
+        installed_bins = {"dima"}
+
+        def matches_automated_signal(install: dict) -> bool:
+            detect = install.get("detect") or {}
+            if detect.get("manualConfirmationRequired"):
+                return False
+            if any(var in env for var in detect.get("envVars", [])):
+                return True
+            if any(binary in installed_bins for binary in detect.get("binaries", [])):
+                return True
+            return False
+
+        self.assertTrue(matches_automated_signal(dim_install))
+        self.assertFalse(
+            matches_automated_signal(dimagent_install),
+            "Dim-only machine with DIMCODE_HOME set must not auto-detect DimAgent",
+        )
+        self.assertEqual(dimagent_install.get("supportLevel"), "D")
+        self.assertTrue(
+            (dimagent_install.get("detect") or {}).get("manualConfirmationRequired")
+        )
+        self.assertNotIn(
+            "DIMCODE_HOME",
+            (dimagent_install.get("detect") or {}).get("envVars", []),
+        )
+        self.assertNotEqual(
+            dimagent_install.get("configPath"),
+            dim_install.get("configPath"),
+        )
+        self.assertIsNone(dimagent_install.get("configPath"))
 
 
 class DimAgentLauncherTests(unittest.TestCase):
