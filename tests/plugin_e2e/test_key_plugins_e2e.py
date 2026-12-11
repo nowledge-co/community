@@ -570,7 +570,7 @@ def test_key_plugin_static_contracts_are_declared():
         encoding="utf-8"
     )
     copilot_capture = (COPILOT_PLUGIN / "hooks" / "copilot-stop-save.py").read_text(encoding="utf-8")
-    assert copilot_manifest["version"] == "0.1.8"
+    assert copilot_manifest["version"] == "0.1.9"
     assert copilot_marketplace_plugin["version"] == copilot_manifest["version"]
     assert registry_by_id["copilot-cli"]["version"] == copilot_manifest["version"]
     assert '"context", "--source-app", "copilot-cli"' in copilot_hook
@@ -604,7 +604,7 @@ def test_key_plugin_static_contracts_are_declared():
     proma_hook = (PROMA_PLUGIN / "hooks" / "read-working-memory.py").read_text(encoding="utf-8")
     proma_save_hook = (PROMA_PLUGIN / "hooks" / "save-to-nmem.py").read_text(encoding="utf-8")
     proma_hooks = _read_json(PROMA_PLUGIN / "hooks" / "hooks.json")
-    assert proma_manifest["version"] == "0.1.10"
+    assert proma_manifest["version"] == "0.1.11"
     assert proma_hooks["installPath"] == "~/.proma/sdk-config/.claude/settings.json"
     assert proma_hooks["scriptInstallPath"] == "~/.proma/scripts/"
     assert "UserPromptSubmit" in proma_hooks["hooks"]
@@ -709,7 +709,7 @@ def test_key_plugin_static_contracts_are_declared():
         "marketplace remove"
         not in registry_by_id["workbuddy"]["install"]["updateCommand"]
     )
-    assert codebuddy_manifest["version"] == "0.1.4"
+    assert codebuddy_manifest["version"] == "0.1.5"
     assert registry_by_id["codebuddy"]["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["source"] == f"./{CODEBUDDY_PLUGIN.name}"
@@ -867,7 +867,7 @@ def test_key_plugin_static_contracts_are_declared():
         script = "kimi-bridge-startup.py" if hook["event"] == "UserPromptSubmit" else "kimi-sync-hook.py"
         assert f"nowledge-mem-kimi-code-plugin/scripts/{script}" in hook["command"]
     assert kimi_manifest["name"] == "nowledge-mem"
-    assert kimi_manifest["version"] == "0.2.6"
+    assert kimi_manifest["version"] == "0.2.7"
     assert kimi_manifest["skills"] == "./skills/"
     assert kimi_manifest["sessionStart"]["skill"] == "nowledge-mem"
     assert "mcpServers" not in kimi_manifest
@@ -926,7 +926,7 @@ def test_key_plugin_static_contracts_are_declared():
         KIMI_WORK_CONNECTOR / "scripts" / "install_kimi_work_plugin.py"
     ).read_text(encoding="utf-8")
     assert kimi_work_manifest["name"] == "nowledge-mem"
-    assert kimi_work_manifest["version"] == "0.1.2"
+    assert kimi_work_manifest["version"] == "0.1.3"
     assert kimi_work_manifest["skills"] == "./skills/"
     assert kimi_work_manifest["sessionStart"]["skill"] == "nowledge-mem"
     assert (
@@ -1610,7 +1610,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "raft" in integration_ids
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
-    assert by_id["copilot-cli"]["version"] == "0.1.8"
+    assert by_id["copilot-cli"]["version"] == "0.1.9"
     assert by_id["gemini-cli"]["version"] == "0.1.12"
     assert by_id["cursor"]["version"] == "0.2.8"
     assert by_id["cursor"]["transport"] == "mcp+hook"
@@ -1630,7 +1630,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         COMMUNITY_ROOT / "nowledge-mem-droid-plugin/.factory-plugin/plugin.json"
     )["version"]
     assert by_id["openclaw"]["version"] == _read_json(OPENCLAW_PLUGIN / "package.json")["version"]
-    assert by_id["proma"]["version"] == "0.1.10"
+    assert by_id["proma"]["version"] == "0.1.11"
     assert by_id["opencode"]["version"] == "0.4.11"
     assert by_id["opencode"]["install"]["requiresHostVersionSelection"] is True
     assert by_id["pi"]["version"] == "0.8.25"
@@ -1678,7 +1678,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     for plan in ("Free", "Pro", "Max", "Team", "Enterprise"):
         assert plan in claude_requirements
     assert "beta" not in claude_requirements.lower()
-    assert by_id["kimi-code"]["version"] == "0.2.6"
+    assert by_id["kimi-code"]["version"] == "0.2.7"
     assert by_id["kimi-code"]["directory"] == "nowledge-mem-kimi-code-plugin"
     assert by_id["kimi-code"]["transport"] == "skills+hook+mcp-config"
     assert by_id["kimi-code"]["capabilities"]["autoCapture"] is True
@@ -1697,7 +1697,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "nowledge-mem:sync-now",
         "nowledge-mem:import-history",
     ]
-    assert by_id["dim"]["version"] == "0.1.2"
+    assert by_id["dim"]["version"] == "0.1.3"
     assert by_id["dim"]["directory"] == "nowledge-mem-dim-plugin"
     assert by_id["dim"]["transport"] == "mcp+hook+cli"
     assert by_id["dim"]["capabilities"]["autoCapture"] is True
@@ -1716,7 +1716,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "explore-graph",
         "status",
     ]
-    assert by_id["kimi-work"]["version"] == "0.1.2"
+    assert by_id["kimi-work"]["version"] == "0.1.3"
     assert by_id["kimi-work"]["directory"] == "nowledge-mem-kimi-work-connector"
     assert by_id["kimi-work"]["transport"] == "mcp+skills+hook"
     assert by_id["kimi-work"]["capabilities"]["autoCapture"] is False
