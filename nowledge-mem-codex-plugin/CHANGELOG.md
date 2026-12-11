@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.71] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
 ## [0.1.70] - Unreleased
 
 - Show the memory graph when the chat's visualization folder does not exist yet; the helper now creates it.

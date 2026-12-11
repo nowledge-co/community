@@ -1435,7 +1435,7 @@ class LauncherAndDocsTests(unittest.TestCase):
 
     def test_version_lives_in_the_changelog(self):
         changelog = (PACKAGE / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("## 0.1.2", changelog)
+        self.assertIn("## 0.1.3", changelog)
 
 
 if __name__ == "__main__":
