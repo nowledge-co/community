@@ -1,8 +1,12 @@
 # Changelog
 
+## [0.7.56] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
 ## [0.7.55] - Unreleased
 
-- Emit concise guidance only for fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing. Preserve mailbox scope, untrusted-content checks and no-polling behavior.
+- Create the output folder for a memory graph file when it does not exist yet.
 
 ## [0.7.54] - Unreleased
 

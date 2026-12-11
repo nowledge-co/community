@@ -1,8 +1,13 @@
 # Changelog
 
+## [0.1.71] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
 ## [0.1.70] - Unreleased
 
-- Emit concise guidance only for fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing. Preserve mailbox scope, untrusted-content checks and no-polling behavior.
+- Show the memory graph when the chat's visualization folder does not exist yet; the helper now creates it.
+- On Codex Desktop, search memories first so the graph can appear, and add a thread search only when the memories do not answer. Terminal sessions keep their direct thread search.
 
 ## [0.1.69] - Unreleased
 
