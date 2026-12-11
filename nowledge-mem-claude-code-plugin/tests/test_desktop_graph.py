@@ -117,3 +117,29 @@ def test_legacy_neighbor_cannot_supply_an_edge_even_if_it_is_a_ranked_seed():
     data = graph.snapshot([hit("a"), hit("b")], expand)
     assert [node["id"] for node in data["nodes"]] == ["a", "b", "allowed"]
     assert [edge["id"] for edge in data["edges"]] == ["valid-edge"]
+
+
+def test_output_is_written_when_its_directory_does_not_exist_yet(monkeypatch, capsys, tmp_path):
+    from types import SimpleNamespace
+
+    api = "http://127.0.0.1:14242"
+    target = tmp_path / "work" / "graph.html"
+
+    def run(command, **kwargs):
+        if "status" in command:
+            value = dict(api_url=api, status="ok", mode="local", backend="local")
+        elif "search" in command:
+            value = {"memories": [hit("seed")]}
+        else:
+            value = {"center_node": "seed", "neighbors": [], "edges": []}
+        return SimpleNamespace(stdout=json.dumps(value))
+
+    monkeypatch.setattr(graph.subprocess, "run", run)
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.delenv("NMEM_CLI_PATH", raising=False)
+    monkeypatch.setattr(graph.sys, "argv", ["helper", "--output", str(target), "--", "decision", "-n", "1"])
+    graph.main()
+    out = capsys.readouterr()
+    assert out.out.splitlines()[-1] == str(target)
+    assert "nowledge-graph" in target.read_text(encoding="utf-8")
+    assert "Graph unavailable" not in out.err

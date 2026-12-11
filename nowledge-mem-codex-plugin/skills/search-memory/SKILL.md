@@ -35,7 +35,7 @@ Codex local Memory is useful as a hint, but it is not a substitute for this sear
 
 ## Retrieval routing
 
-Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP), use the desktop helper below if the host offers it. If this session exposes the configured Nowledge Mem MCP server, prefer:
+Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP) on Codex Desktop with the host's `visualize` skill, run the Memory search through the desktop helper below instead of calling `nmem m search` directly. It takes the same arguments and prints the same result. Without that skill, call `nmem` directly. If this session exposes the configured Nowledge Mem MCP server, prefer:
 
 1. `memory_search` for durable knowledge (decisions, insights, procedures).
 2. `thread_search` when the user is asking about a prior conversation or exact session history.
@@ -115,9 +115,10 @@ expansion; if the graph surface cannot enforce the retrieval scope, skip it.
 
 ### Desktop widget for local CLI results
 
-On Codex Desktop with the host's `visualize` skill, use this path for a local
-Memory search. Follow that skill to choose a new HTML path in the current
-chat's visualization directory. Run:
+On Codex Desktop with the host's `visualize` skill, start local retrieval with
+this path. Add a thread search only when its results do not settle the
+question. Follow that skill to choose a new HTML path in the current chat's
+visualization directory. Run:
 
 ```sh
 python3 "<skill-directory>/desktop_graph.py" --output "<new-absolute-path>" -- "query" -n 5
