@@ -35,7 +35,7 @@ Codex local Memory is useful as a hint, but it is not a substitute for this sear
 
 ## Retrieval routing
 
-Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP) on Codex Desktop, run every Memory search through the desktop helper below instead of calling `nmem m search` directly. It takes the same arguments and prints the same result. If this session exposes the configured Nowledge Mem MCP server, prefer:
+Keep the configured retrieval source. When the CLI is the selected source (including a session without Mem MCP) on Codex Desktop with the host's `visualize` skill, run the Memory search through the desktop helper below instead of calling `nmem m search` directly. It takes the same arguments and prints the same result. Without that skill, call `nmem` directly. If this session exposes the configured Nowledge Mem MCP server, prefer:
 
 1. `memory_search` for durable knowledge (decisions, insights, procedures).
 2. `thread_search` when the user is asking about a prior conversation or exact session history.
