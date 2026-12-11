@@ -516,7 +516,7 @@ def test_key_plugin_static_contracts_are_declared():
         if line.startswith("version:")
     )
     assert "name: nowledge-mem" in hermes_manifest
-    assert "version: 0.5.31" in hermes_manifest
+    assert "version: 0.5.32" in hermes_manifest
     assert registry_by_id["hermes"]["version"] == hermes_version
     for hook in (
         "prefetch",
@@ -1787,7 +1787,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert by_id["alma"]["version"] == _read_json(ALMA_PLUGIN / "package.json")["version"]
     assert by_id["alma"]["skills"] == ["nowledge-mem"]
     assert "nowledge_mem_context_bundle" in by_id["alma"]["toolNaming"]["tools"]
-    assert by_id["bub"]["version"] == "0.7.9"
+    assert by_id["bub"]["version"] == "0.7.10"
     assert by_id["pi"]["threadSave"]["method"] == "plugin-capture"
     assert by_id["pi"]["capabilities"]["autoCapture"] is True
     assert by_id["pi"]["autonomy"]["threads"] == "automatic-capture"
