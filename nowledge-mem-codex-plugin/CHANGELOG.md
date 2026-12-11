@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.70] - Unreleased
+
+- Ask agents to inspect fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing. Preserve mailbox scope, untrusted-content checks and no-polling behavior.
+
 ## [0.1.69] - Unreleased
 
 - Queue a final thread capture at `SessionEnd` and tell Mem the conversation ended, so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn `Stop` capture never reports a boundary.
