@@ -1,7 +1,7 @@
 {
   "id": "nowledge-mem",
   "name": "Nowledge Mem",
-  "version": "0.7.17",
+  "version": "0.7.18",
   "description": "Local-first personal memory for Alma, powered by Nowledge Mem",
   "author": {
     "name": "Nowledge Labs",
@@ -102,6 +102,12 @@
           "type": "boolean",
           "default": true,
           "description": "Sync conversations to Nowledge Mem live (idle timer, thread switch, quit)."
+        },
+        "nowledgeMem.autoCaptureExcludedThreadIds": {
+          "type": "string",
+          "title": "Skip automatic capture for these threads",
+          "description": "Enter Alma thread IDs separated by commas. Run alma threads --all --json to find the IDs.",
+          "default": ""
         },
         "nowledgeMem.maxRecallResults": {
           "type": "number",

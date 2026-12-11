@@ -1802,7 +1802,7 @@
       "name": "Alma",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.17",
+      "version": "0.7.18",
       "directory": "nowledge-mem-alma-plugin",
       "transport": "http",
       "capabilities": {

@@ -162,6 +162,96 @@ async function captureUserAndAssistant(events, threadId = "thread-1") {
 	});
 }
 
+test("exact Alma thread exclusions skip capture without suppressing neighboring threads", { timeout: 5_000 }, async (t) => {
+	const state = await fixture(t);
+	const reads = [];
+	const host = await state.start({
+		settings: { "nowledgeMem.autoCaptureExcludedThreadIds": " heartbeat-1,\ncron-1 " },
+		context: {
+			chat: {
+				async getMessages(threadId) {
+					reads.push(threadId);
+					return structuredClone(state.histories.get(threadId) ?? []);
+				},
+			},
+		},
+	});
+	await host.turn("heartbeat-1", "excluded heartbeat");
+	await host.turn("cron-1", "excluded cron");
+	await host.turn("cron-12", "ordinary neighboring Thread");
+	await host.quit();
+	assert.ok(reads.length > 0);
+	assert.deepEqual([...new Set(reads)], ["cron-12"]);
+	assert.deepEqual(state.records(), [], "no excluded outbox records, and the ordinary Thread was acknowledged");
+	const messages = [...state.remote.values()].flat();
+	assert.equal(messages.length, 2);
+	assert.ok(messages.every((message) => message.content.startsWith("ordinary neighboring Thread")));
+});
+
+test("a capture exclusion added during title lookup retains the unsent turn for a later opt-in", { timeout: 5_000 }, async (t) => {
+	const state = await fixture(t);
+	let beginTitle;
+	const titleStarted = new Promise((resolve) => { beginTitle = resolve; });
+	let releaseTitle;
+	const title = new Promise((resolve) => { releaseTitle = resolve; });
+	const host = await state.start({
+		context: {
+			chat: {
+				async getThread(id) {
+					if (id === "heartbeat-1") {
+						beginTitle();
+						return title;
+					}
+					return { id, title: id };
+				},
+			},
+		},
+	});
+	await host.turn("heartbeat-1", "retained turn");
+	const flush = host.flush();
+	await titleStarted;
+	host.change({ "nowledgeMem.autoCaptureExcludedThreadIds": "heartbeat-1" });
+	releaseTitle({ id: "heartbeat-1", title: "Heartbeat" });
+	await flush;
+	await host.quit();
+	assert.equal(state.calls.length, 0);
+	assert.equal(state.records()[0].threadId, "heartbeat-1");
+	assert.equal(state.records()[0].messages.length, 2);
+	const restarted = await state.start({ settings: { "nowledgeMem.autoCaptureExcludedThreadIds": "heartbeat-1" } });
+	await restarted.events.get("thread.activated")({ threadId: "heartbeat-1" });
+	await restarted.quit();
+	assert.equal(state.calls.length, 0);
+	assert.equal(state.records()[0].messages.length, 2);
+	restarted.change({ "nowledgeMem.autoCaptureExcludedThreadIds": "" });
+	await restarted.events.get("thread.activated")({ threadId: "heartbeat-1" });
+	await restarted.flush();
+	await restarted.quit();
+	const messages = [...state.remote.values()].flat();
+	assert.deepEqual(messages.map((message) => message.content), ["retained turn user", "retained turn assistant"]);
+});
+
+test("an exclusion during append prevents fallback create and preserves the next ordinary capture", { timeout: 5_000 }, async (t) => {
+	const state = await fixture(t);
+	const host = await state.start();
+	await host.turn("heartbeat-1", "excluded in flight");
+	const release = state.holdNextResponse();
+	const flush = host.flush();
+	await state.waitForRequest((call) => call.path.endsWith("/append"));
+	host.change({ "nowledgeMem.autoCaptureExcludedThreadIds": "heartbeat-1" });
+	release();
+	await flush;
+	assert.equal(state.calls.length, 1);
+	assert.equal(state.remote.size, 0);
+	assert.equal(state.records()[0].threadId, "heartbeat-1");
+	assert.equal(state.records()[0].messages.length, 2);
+	await host.turn("ordinary-1", "still included");
+	await host.quit();
+	assert.deepEqual([...state.remote.values()].flat().map((message) => message.content), [
+		"still included user",
+		"still included assistant",
+	]);
+});
+
 test("user Given an old destination has an unacknowledged turn When the destination changes before ACK Then the new destination receives the complete retained turn", { timeout: 5_000 }, async (t) => {
 	const oldDestination = await fixture(t);
 	const newDestination = await fixture(t);
