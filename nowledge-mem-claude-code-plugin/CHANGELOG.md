@@ -2,7 +2,7 @@
 
 ## [0.7.55] - Unreleased
 
-- Ask agents to inspect fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing. Preserve mailbox scope, untrusted-content checks and no-polling behavior.
+- Emit concise guidance only for fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing. Preserve mailbox scope, untrusted-content checks and no-polling behavior.
 
 ## [0.7.54] - Unreleased
 
