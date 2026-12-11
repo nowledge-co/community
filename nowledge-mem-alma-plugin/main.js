@@ -744,6 +744,11 @@ export function buildMemoryContextBlock(workingMemory, results, options = {}) {
 	return lines.join("\n");
 }
 
+function resolveExcludedCaptureThreads(settings) {
+	const value = getSetting(settings, "nowledgeMem.autoCaptureExcludedThreadIds", "");
+	return new Set(typeof value === "string" ? value.split(/[\s,]+/).filter(Boolean) : []);
+}
+
 export async function activate(context) {
 	const logger = context.logger ?? console;
 	const outbox = openSyncOutbox(context.storagePath, logger);
@@ -777,6 +782,9 @@ export async function activate(context) {
 
 	const disposables = [];
 	let disposed = false;
+	let excludedCaptureThreads = resolveExcludedCaptureThreads(context.settings);
+	const captureFlushes = new Map();
+	const captureExcluded = (threadId) => excludedCaptureThreads.has(threadId);
 
 	// React to settings changes — recreate client with fresh credentials
 	if (context.settings?.onDidChange) {
@@ -810,6 +818,10 @@ export async function activate(context) {
 					);
 				}
 				recallPolicy = resolveRecallPolicy(context.settings, logger);
+				excludedCaptureThreads = resolveExcludedCaptureThreads(context.settings);
+				for (const [threadId, controller] of captureFlushes) {
+					if (captureExcluded(threadId)) controller.abort(new Error("Automatic capture excluded for this thread"));
+				}
 				const nextAutoCapture = Boolean(getSetting(context.settings, "nowledgeMem.autoCapture", true));
 				if (nextAutoCapture !== autoCapture) {
 					captureEpoch += 1;
@@ -1636,8 +1648,7 @@ export async function activate(context) {
 	};
 
 	/** Resolve the best possible thread title via Alma APIs, falling back to first user message. */
-	const resolveTitle = async (threadId, buf, scope) => {
-		const signal = AbortSignal.any([scope.controller.signal, scope.titleController.signal]);
+	const resolveTitle = async (threadId, buf, signal) => {
 		try {
 			signal.throwIfAborted();
 			const chat = context.chat;
@@ -1683,9 +1694,8 @@ export async function activate(context) {
 	/** Flush a thread buffer to Nowledge Mem if it has new messages. */
 	const flushThread = async (threadId) => {
 		const scope = syncScope;
-		const signal = scope.controller.signal;
 		const buf = threadBuffers.get(threadId) ?? drainingBuffers.get(threadId);
-		if (!buf || signal.aborted) return;
+		if (captureExcluded(threadId) || !buf || scope.controller.signal.aborted) return;
 		if (buf.recovered && buf.destinationKey !== destinationLane()) return;
 		attachDestination(buf);
 		if (!hasUserAndAssistant(buf.messages)) return;
@@ -1695,6 +1705,9 @@ export async function activate(context) {
 
 		const flushDestinationKey = buf.destinationKey;
 		const flushClient = client;
+		const capture = new AbortController();
+		captureFlushes.set(threadId, capture);
+		const signal = AbortSignal.any([scope.controller.signal, capture.signal]);
 
 		const run = (async () => {
 		// Cancel this buffer's idle timer
@@ -1718,8 +1731,9 @@ export async function activate(context) {
 			buf.attempt = { snapshot, plan };
 			outbox.save(threadId, buf);
 			scope.check();
-			const resolved = await resolveTitle(threadId, { messages: snapshot }, scope);
-			scope.check();
+			const titleSignal = AbortSignal.any([signal, scope.titleController.signal]);
+			const resolved = await resolveTitle(threadId, { messages: snapshot }, titleSignal);
+			signal.throwIfAborted();
 			if (resolved) buf.title = escapeForInline(resolved, 120);
 
 			const persistCreate = async () => {
@@ -1752,7 +1766,7 @@ export async function activate(context) {
 					signal,
 				});
 			} catch (appendErr) {
-				scope.check();
+				signal.throwIfAborted();
 				if (flushClient.isCheckpointConflictError(appendErr)) {
 					logger.info?.(`nowledge-mem: reconciling checkpoint conflict for ${flushThreadId}`);
 					result = await flushClient.appendThread(flushThreadId, snapshot.slice(0, delta.end), {
@@ -1783,11 +1797,12 @@ export async function activate(context) {
 			if (planAutomaticFlush({ messages: buf.messages, cursor: buf.acknowledged, threadId: flushThreadId }).delta.messages.length) buf.pending = true;
 			logger.info?.(`nowledge-mem: thread synced (${threadId}, ${buf.messages.length} msgs)`);
 		} catch (err) {
-			logger.error?.(`nowledge-mem: thread sync failed: ${err instanceof Error ? err.message : String(err)}`);
+			if (!capture.signal.aborted) logger.error?.(`nowledge-mem: thread sync failed: ${err instanceof Error ? err.message : String(err)}`);
 			if (buf.destinationKey !== flushDestinationKey || client !== flushClient) {
 				buf.pending = true;
 			}
 		} finally {
+			captureFlushes.delete(threadId);
 			if (finishInFlightFlush(buf) === "rerun" && !signal.aborted) {
 				buf.inFlight = flushThread(threadId);
 				await buf.inFlight;
@@ -1803,6 +1818,7 @@ export async function activate(context) {
 	};
 
 	const resetIdleTimer = (threadId, delayMs, retryUntil) => {
+		if (captureExcluded(threadId)) return;
 		const buf = threadBuffers.get(threadId) ?? drainingBuffers.get(threadId);
 		if (!buf) return;
 		if (buf.timer) clearTimeout(buf.timer);
@@ -1815,7 +1831,7 @@ export async function activate(context) {
 			const scope = syncScope;
 			const captureClient = client;
 			const isCurrent = () =>
-				epoch === captureEpoch && autoCapture && !disposed &&
+				epoch === captureEpoch && autoCapture && !disposed && !captureExcluded(threadId) &&
 				scope === syncScope && !scope.controller.signal.aborted &&
 				captureClient === client &&
 				(threadBuffers.get(threadId) ?? drainingBuffers.get(threadId)) === buf;
@@ -1889,7 +1905,7 @@ export async function activate(context) {
 	};
 
 	const captureRecords = async (threadId, schedule = true) => {
-		if (!autoCapture || disposed || !threadId || syncScope.controller.signal.aborted) return;
+		if (!autoCapture || disposed || !threadId || captureExcluded(threadId) || syncScope.controller.signal.aborted) return;
 		const buf = schedule ? ensureBuffer(threadId) : (threadBuffers.get(threadId) ?? drainingBuffers.get(threadId) ?? ensureBuffer(threadId));
 		const scope = syncScope;
 		const captureClient = client;
@@ -1908,7 +1924,7 @@ export async function activate(context) {
 			if (!context.chat?.getMessages) throw new Error("chat.getMessages unavailable");
 			const records = await withAbort(context.chat.getMessages(threadId), signal);
 			signal.throwIfAborted();
-			if (!autoCapture || disposed || scope !== syncScope || captureClient !== client || lane !== destinationLane() || (threadBuffers.get(threadId) ?? drainingBuffers.get(threadId)) !== buf) return;
+			if (!autoCapture || disposed || captureExcluded(threadId) || scope !== syncScope || captureClient !== client || lane !== destinationLane() || (threadBuffers.get(threadId) ?? drainingBuffers.get(threadId)) !== buf) return;
 			if (!Array.isArray(records)) throw new Error("chat.getMessages did not return records");
 			const seen = new Set(buf.messages.map((message) => message.external_id));
 			const messages = buf.messages.slice();
@@ -1943,7 +1959,7 @@ export async function activate(context) {
 		const payload = normalizeWillSendPayload(first, second);
 		const { threadId, currentContent } = payload;
 
-		if (autoCapture && !disposed && threadId) {
+		if (autoCapture && !disposed && threadId && !captureExcluded(threadId)) {
 			selectionEpoch += 1;
 			activeThreadId = threadId;
 			const buf = ensureBuffer(threadId);
