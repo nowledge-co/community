@@ -535,7 +535,9 @@ case "$method $path" in
         docker start "$stop_target" >/dev/null 2>&1 || true
         exit 2
       fi
-      if ! mv "$snapshot_tmp" "$snapshot_abs"; then
+      # A later mktemp can reuse a suffix once its earlier temporary file
+      # has been renamed. Never overwrite an already-published snapshot.
+      if [ -d "$snapshot_abs" ] || ! mv -n "$snapshot_tmp" "$snapshot_abs" || [ -e "$snapshot_tmp" ]; then
         audit "APPLY could not finalize snapshot — restarting mem on old image"
         docker start "$stop_target" >/dev/null 2>&1 || true
         exit 2
