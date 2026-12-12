@@ -13,9 +13,9 @@ set -u
 last_status_path=/opt/updater/cache/.last-scheduled-pull
 mkdir -p /opt/updater/cache
 
-# Pull `:latest` AND the literal tag the operator's stack is pinned to.
-# `:latest` is what surfaces "X.Y.Z available" to the UI by widening the
-# local image cache to the newest published version. The pinned tag is
+# On CPU, prefetch `:latest` as well as the literal tag used by the stack.
+# GPU releases have version-specific tags. Warm only the pinned variant
+# and let explicit pulls fetch the next release. The pinned tag is
 # pulled to absorb potential tag-moves (a published `:X.Y.Z` that was
 # repushed after an emergency fix). We discover the pinned tag from the
 # running mem container's image config rather than baking it in — that
@@ -26,9 +26,15 @@ mkdir -p /opt/updater/cache
 pull_once() {
   ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   refs="${NOWLEDGE_MEM_IMAGE}:latest"
-  pinned_tag=$(docker inspect --format '{{.Config.Image}}' \
-                  "$NOWLEDGE_MEM_CONTAINER" 2>/dev/null \
-                | awk -F: '{print $NF}')
+  # Compose can briefly remove the old container before recreating it.
+  # Wait for the next tick if there is no running image to classify.
+  pinned_image=$(docker inspect --format '{{.Config.Image}}' \
+                   "$NOWLEDGE_MEM_CONTAINER" 2>/dev/null) || return
+  [ -n "$pinned_image" ] || return
+  pinned_tag=${pinned_image##*:}
+  case "$pinned_tag" in
+    *-cuda|*-vulkan) refs="";;
+  esac
   if [ -n "$pinned_tag" ] && [ "$pinned_tag" != "latest" ]; then
     refs="$refs ${NOWLEDGE_MEM_IMAGE}:${pinned_tag}"
   fi
