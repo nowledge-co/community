@@ -10,7 +10,8 @@ mkdir -p "$fixture"/{bin,compose,snapshot/{cache,data,config},updater/cache}
 sed "s|/opt/|$fixture/|g" "$server" > "$fixture/server.sh"
 sed "s|/opt/|$fixture/|g" "$scheduler" > "$fixture/scheduler.sh"
 
-export REAL_DATE="$(command -v date)"
+REAL_DATE="$(command -v date)"
+export REAL_DATE
 export PATH="$fixture/bin:$PATH"
 export NOWLEDGE_MEM_IMAGE=docker.io/nowledgelabs/mem
 export NOWLEDGE_UPDATER_TOKEN=test-token

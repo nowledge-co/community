@@ -535,7 +535,11 @@ case "$method $path" in
         docker start "$stop_target" >/dev/null 2>&1 || true
         exit 2
       fi
-      mv "$snapshot_tmp" "${snapshot_abs}"
+      if ! mv "$snapshot_tmp" "$snapshot_abs"; then
+        audit "APPLY could not finalize snapshot — restarting mem on old image"
+        docker start "$stop_target" >/dev/null 2>&1 || true
+        exit 2
+      fi
       audit "APPLY snapshot ok $(du -h "$snapshot_abs" | awk '{print $1}')"
 
       # Step 3: rotate snapshots. Keep newest N. Clamp retain to at least
