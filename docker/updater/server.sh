@@ -257,6 +257,76 @@ read_compose_overlays() {
   printf '%s\n' "$overlays"
 }
 
+# The requested release version and the Compose interpolation value can differ
+# when an overlay appends the GPU suffix itself.
+resolve_update_image() {
+  running_image=$(docker inspect --format '{{.Config.Image}}' "$NOWLEDGE_MEM_CONTAINER" 2>/dev/null) || return 1
+  [ -n "$running_image" ] || return 1
+  tag=$1
+  ref="${NOWLEDGE_MEM_IMAGE}:$tag"
+  gpu_suffix=""
+  case "$running_image" in
+    *-cuda) gpu_suffix=-cuda ;;
+    *-vulkan) gpu_suffix=-vulkan ;;
+    *) return 0 ;;
+  esac
+  case "${running_image#docker.io/}" in
+    "${NOWLEDGE_MEM_IMAGE#docker.io/}:"*) ;;
+    *) return 1 ;;
+  esac
+  version=${tag%"$gpu_suffix"}
+  printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || return 1
+  ref="${NOWLEDGE_MEM_IMAGE}:${version}${gpu_suffix}"
+
+  project=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
+    --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null) || return 1
+  [ -n "$project" ] || return 1
+  case "$project" in ''|*[!a-z0-9_-]*) return 1 ;; esac
+  active_files=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
+    --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' 2>/dev/null) || return 1
+  # The running project's label is the overlay order, including manually
+  # installed stacks. Compose can use the mounted path on later upgrades.
+  project_dir=${NOWLEDGE_COMPOSE_PROJECT_DIR%/}
+  case "${active_files%%,*}" in
+    "$project_dir/compose.yaml") label_dir=$project_dir ;;
+    /opt/compose/compose.yaml) label_dir=/opt/compose ;;
+    *) return 1 ;;
+  esac
+  compose_overlays=""
+  while [ "${active_files#*,}" != "$active_files" ]; do
+    active_files=${active_files#*,}
+    overlay=${active_files%%,*}
+    case "$overlay" in "$label_dir/"*) ;; *) return 1 ;; esac
+    overlay=${overlay#"$label_dir/"}
+    # Match the relative, whitespace-free filenames accepted by nmemctl.
+    # Do not resolve files outside the mounted Compose directory.
+    case "$overlay" in
+      ''|/*|*..*|*[!a-zA-Z0-9_.\/-]*) return 1 ;;
+      *.yaml|*.yml) ;;
+      *) return 1 ;;
+    esac
+    [ -f "/opt/compose/$overlay" ] || return 1
+    compose_overlays="$compose_overlays -f $overlay"
+  done
+  for tag in "$version" "${version}${gpu_suffix}"; do
+    if planned_image_matches; then return 0; fi
+  done
+  return 1
+}
+
+planned_image_matches() {
+  set --
+  if [ -f /opt/compose/.env ]; then
+    set -- --env-file /opt/compose/.env
+  fi
+  # shellcheck disable=SC2086
+  rendered=$(cd /opt/compose && NMEM_IMAGE_TAG="$tag" docker compose \
+    --project-directory "$NOWLEDGE_COMPOSE_PROJECT_DIR" "$@" \
+    -p "$project" -f compose.yaml $compose_overlays config --format json 2>/dev/null) || return 1
+  rendered=$(printf '%s' "$rendered" | jq -er --arg service "$NOWLEDGE_MEM_SERVICE" '.services[$service].image') || return 1
+  [ "${rendered#docker.io/}" = "${ref#docker.io/}" ]
+}
+
 # ---- Route: GET /healthz -------------------------------------------------
 case "$method $path" in
   "GET /healthz")
@@ -283,6 +353,15 @@ case "$method $path" in
     cached_tags=$(docker images --format '{{.Repository}}:{{.Tag}}' "$short_image" 2>/dev/null \
       | awk -F: '{print $NF}' | sort -u | jq -Rsc 'split("\n") | map(select(length>0))')
     cached_tags=${cached_tags:-"[]"}
+    # The client compares bare release versions. Only the running GPU
+    # variant can satisfy readiness for that release.
+    case "$running_image" in
+      *-cuda|*-vulkan)
+        suffix="-${running_image##*-}"
+        cached_tags=$(printf '%s' "$cached_tags" | jq -c --arg suffix "$suffix" \
+          'map(select(endswith($suffix)) | rtrimstr($suffix))')
+        ;;
+    esac
 
     # Last scheduled-pull status, if any.
     last_pull="null"
@@ -334,7 +413,10 @@ case "$method $path" in
       respond_json 400 '{"error":"invalid tag"}'
       exit 0
     fi
-    ref="${NOWLEDGE_MEM_IMAGE}:${tag}"
+    if ! resolve_update_image "$tag"; then
+      respond_json 412 '{"error":"cannot verify update image for the active Compose stack"}'
+      exit 0
+    fi
     audit "PULL $ref"
     if docker pull "$ref" >/tmp/pull-$$.log 2>&1; then
       audit "PULL ok $ref"
@@ -358,12 +440,19 @@ case "$method $path" in
       respond_json 400 '{"error":"invalid or missing tag"}'
       exit 0
     fi
-    ref="${NOWLEDGE_MEM_IMAGE}:${tag}"
+    # Select and check a single image while holding the existing apply lock.
+    acquire_lock
+    if ! resolve_update_image "$tag"; then
+      release_lock
+      respond_json 412 '{"error":"cannot verify update image for the active Compose stack"}'
+      exit 0
+    fi
 
     # Image must already be cached locally — Apply does NOT pull. If
     # the caller wants to skip the pull-first contract, they POST /pull
     # explicitly first. This keeps Apply's failure modes narrow.
     if ! docker image inspect "$ref" >/dev/null 2>&1; then
+      release_lock
       audit "APPLY $ref — not cached, refusing"
       respond_json 412 "$(jq -nc --arg ref "$ref" \
         '{error:"image not cached — call POST /pull first", ref:$ref}')"
@@ -376,6 +465,7 @@ case "$method $path" in
     needed_kb=$(( (data_kb + config_kb) * 3 / 2 ))
     avail_kb=$(df --output=avail "$SNAPSHOT_DIR" 2>/dev/null | awk 'NR==2 {print $1}')
     if [ -z "${avail_kb:-}" ] || [ "$avail_kb" -lt "$needed_kb" ]; then
+      release_lock
       audit "APPLY $ref — insufficient space (need ${needed_kb}kB, have ${avail_kb:-0}kB)"
       respond_json 412 "$(jq -nc \
         --arg needed "$needed_kb" --arg avail "${avail_kb:-0}" \
@@ -383,9 +473,6 @@ case "$method $path" in
           needed_kb:($needed|tonumber), available_kb:($avail|tonumber)}')"
       exit 0
     fi
-
-    # Single-flight lock. Emits its own 409 response on conflict.
-    acquire_lock
 
     # Detach the long-running work. Apply takes 30-60s and we want the
     # caller to get a fast 202 with the snapshot path. The detached
@@ -497,36 +584,40 @@ case "$method $path" in
       # overlays in .nmemctl-state (managed by `auto-update enable`,
       # `auto-update disable`, future TLS-toggle verbs, etc.) so the
       # sidecar can replay the same compose stack on recreate.
-      compose_overlays=$(read_compose_overlays) || {
-        audit "APPLY invalid .nmemctl-state overlay list — restarting mem on old image"
-        cp "$env_backup" "$env_file" 2>/dev/null || true
-        chmod 0600 "$env_file" 2>/dev/null || true
-        docker start "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1 || true
-        rm -f "$env_backup"
-        exit 3
-      }
-      export NMEM_IMAGE_TAG="$tag"
+      if [ -z "$gpu_suffix" ]; then
+        compose_overlays=$(read_compose_overlays) || {
+          audit "APPLY invalid .nmemctl-state overlay list — restarting mem on old image"
+          cp "$env_backup" "$env_file" 2>/dev/null || true
+          chmod 0600 "$env_file" 2>/dev/null || true
+          docker start "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1 || true
+          rm -f "$env_backup"
+          exit 3
+        }
 
-      # Recover the operator's compose project name from the existing
-      # container's docker-compose label. The default-derived name (from
-      # the sidecar's cwd basename) would be "compose" — which doesn't
-      # match the operator's project (whatever they `docker compose`-ed
-      # from). Without this, --force-recreate would try to create a
-      # NEW container with the operator's container_name (e.g.
-      # "nowledge-mem"), which is already in use by THEIR project, and
-      # the daemon rejects it with "container name already in use".
-      project=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
-                  --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null)
-      # Fallback when the container existed before compose v2's project
-      # labels (very old deploys) or was created by hand outside compose.
+        # Recover the operator's compose project name from the existing
+        # container's docker-compose label. The default-derived name (from
+        # the sidecar's cwd basename) would be "compose" — which doesn't
+        # match the operator's project (whatever they `docker compose`-ed
+        # from). Without this, --force-recreate would try to create a
+        # NEW container with the operator's container_name (e.g.
+        # "nowledge-mem"), which is already in use by THEIR project, and
+        # the daemon rejects it with "container name already in use".
+        project=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
+                    --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null)
+        # Fallback when the container existed before compose v2's project
+        # labels (very old deploys) or was created by hand outside compose.
+      fi
       project_arg=""
       [ -n "$project" ] && project_arg="-p $project"
+      export NMEM_IMAGE_TAG="$tag"
+      image_args=""
+      [ -n "$gpu_suffix" ] && image_args="--pull never --no-build"
 
       # cd into the compose project dir so relative overlay paths
       # ("-f compose.updater.yaml") resolve here, not against the
       # sidecar's /opt/updater workdir. Pass --env-file explicitly because
       # --project-directory changes compose's default .env lookup base.
-      # shellcheck disable=SC2086 — word-split $compose_overlays so
+      # Word-split $compose_overlays so
       # "-f a.yaml -f b.yaml" expands to multiple args.
       # --force-recreate stops + removes + creates fresh in one step.
       # We already explicitly `docker stop`-ed above to flush the DB; the
@@ -541,11 +632,12 @@ case "$method $path" in
       # HOST path or it'll auto-create empty root-owned dirs at
       # /opt/compose/data on the host. NOWLEDGE_COMPOSE_PROJECT_DIR is
       # seeded by compose.updater.yaml from ${PWD} on the operator's shell.
-      if ! ( cd /opt/compose && docker compose \
+      # shellcheck disable=SC2086
+      if ! ( { [ -z "$gpu_suffix" ] || planned_image_matches; } && cd /opt/compose && docker compose \
               --project-directory "$NOWLEDGE_COMPOSE_PROJECT_DIR" \
               --env-file /opt/compose/.env \
               $project_arg -f compose.yaml $compose_overlays \
-              up -d --no-deps --force-recreate "$NOWLEDGE_MEM_SERVICE" \
+              up -d --no-deps $image_args --force-recreate "$NOWLEDGE_MEM_SERVICE" \
             ) 2>/tmp/compose-err-$$; then
         err=$(tr '\n' ' ' < /tmp/compose-err-$$ | head -c 400)
         rm -f /tmp/compose-err-$$
