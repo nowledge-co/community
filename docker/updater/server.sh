@@ -260,7 +260,10 @@ read_compose_overlays() {
 # The requested release version and the Compose interpolation value can differ
 # when an overlay appends the GPU suffix itself.
 resolve_update_image() {
-  running_image=$(docker inspect --format '{{.Config.Image}}' "$NOWLEDGE_MEM_CONTAINER" 2>/dev/null) || return 1
+  # Fetch the image and Compose identity from the same container revision.
+  identity=$(docker inspect --format '[{{json .Id}},{{json .Config.Image}},{{json (index .Config.Labels "com.docker.compose.project")}},{{json (index .Config.Labels "com.docker.compose.project.config_files")}},{{json (index .Config.Labels "com.docker.compose.service")}}]' \
+    "$NOWLEDGE_MEM_CONTAINER" 2>/dev/null) || return 1
+  running_image=$(printf '%s' "$identity" | jq -er '.[1]') || return 1
   [ -n "$running_image" ] || return 1
   tag=$1
   ref="${NOWLEDGE_MEM_IMAGE}:$tag"
@@ -278,12 +281,13 @@ resolve_update_image() {
   printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || return 1
   ref="${NOWLEDGE_MEM_IMAGE}:${version}${gpu_suffix}"
 
-  project=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
-    --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null) || return 1
-  [ -n "$project" ] || return 1
+  project=$(printf '%s' "$identity" | jq -er '.[2]') || return 1
   case "$project" in ''|*[!a-z0-9_-]*) return 1 ;; esac
-  active_files=$(docker inspect "$NOWLEDGE_MEM_CONTAINER" \
-    --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' 2>/dev/null) || return 1
+  active_files=$(printf '%s' "$identity" | jq -er '.[3]') || return 1
+  service=$(printf '%s' "$identity" | jq -er '.[4]') || return 1
+  [ "$service" = "$NOWLEDGE_MEM_SERVICE" ] || return 1
+  active_container_id=$(printf '%s' "$identity" | jq -er '.[0]') || return 1
+  [ -n "$active_container_id" ] || return 1
   # The running project's label is the overlay order, including manually
   # installed stacks. Compose can use the mounted path on later upgrades.
   project_dir=${NOWLEDGE_COMPOSE_PROJECT_DIR%/}
@@ -308,7 +312,11 @@ resolve_update_image() {
     [ -f "/opt/compose/$overlay" ] || return 1
     compose_overlays="$compose_overlays -f $overlay"
   done
-  for tag in "$version" "${version}${gpu_suffix}"; do
+  find_compose_tag "$version"
+}
+
+find_compose_tag() {
+  for tag in "$1" "$1$gpu_suffix"; do
     if planned_image_matches; then return 0; fi
   done
   return 1
@@ -448,6 +456,8 @@ case "$method $path" in
       exit 0
     fi
 
+    stop_target=${active_container_id:-$NOWLEDGE_MEM_CONTAINER}
+
     # Image must already be cached locally — Apply does NOT pull. If
     # the caller wants to skip the pull-first contract, they POST /pull
     # explicitly first. This keeps Apply's failure modes narrow.
@@ -491,7 +501,7 @@ case "$method $path" in
       audit "APPLY start ref=$ref snapshot=$snapshot"
 
       # Step 1: stop the mem container.
-      if ! docker stop -t 60 "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1; then
+      if ! docker stop -t 60 "$stop_target" >/dev/null 2>&1; then
         audit "APPLY stop failed"
         exit 1
       fi
@@ -516,7 +526,7 @@ case "$method $path" in
       if [ "$tar_rc" -ne 0 ] || [ ! -s "${snapshot_abs}.tmp" ]; then
         audit "APPLY snapshot failed (tar rc=$tar_rc) — restarting mem on old image"
         rm -f "${snapshot_abs}.tmp"
-        docker start "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1 || true
+        docker start "$stop_target" >/dev/null 2>&1 || true
         exit 2
       fi
       mv "${snapshot_abs}.tmp" "${snapshot_abs}"
@@ -589,7 +599,7 @@ case "$method $path" in
           audit "APPLY invalid .nmemctl-state overlay list — restarting mem on old image"
           cp "$env_backup" "$env_file" 2>/dev/null || true
           chmod 0600 "$env_file" 2>/dev/null || true
-          docker start "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1 || true
+          docker start "$stop_target" >/dev/null 2>&1 || true
           rm -f "$env_backup"
           exit 3
         }
@@ -648,14 +658,24 @@ case "$method $path" in
         else
           unset NMEM_IMAGE_TAG
         fi
-        if docker start "$NOWLEDGE_MEM_CONTAINER" >/dev/null 2>&1; then
+        # shellcheck disable=SC2086
+        if docker start "$stop_target" >/dev/null 2>&1; then
           audit "APPLY compose up failed — restored .env and restarted old container: $err"
-        elif ( cd /opt/compose && docker compose \
-                --project-directory "$NOWLEDGE_COMPOSE_PROJECT_DIR" \
-                --env-file /opt/compose/.env \
-                $project_arg -f compose.yaml $compose_overlays \
-                up -d --no-deps "$NOWLEDGE_MEM_SERVICE" \
-              ) >/tmp/compose-rollback-$$ 2>&1; then
+        # If the original container was removed, render its exact image
+        # using the restored stack. A manual launch may have overridden .env.
+        elif (
+          if [ -n "$gpu_suffix" ]; then
+            ref=$running_image
+            prior_tag=${running_image##*:}
+            find_compose_tag "${prior_tag%"$gpu_suffix"}" || exit 1
+            export NMEM_IMAGE_TAG="$tag"
+          fi
+          cd /opt/compose && docker compose \
+            --project-directory "$NOWLEDGE_COMPOSE_PROJECT_DIR" \
+            --env-file /opt/compose/.env \
+            $project_arg -f compose.yaml $compose_overlays \
+            up -d --no-deps $image_args "$NOWLEDGE_MEM_SERVICE"
+        ) >/tmp/compose-rollback-$$ 2>&1; then
           rm -f /tmp/compose-rollback-$$
           audit "APPLY compose up failed — restored .env and recreated old service: $err"
         else

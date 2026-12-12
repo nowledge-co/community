@@ -32,6 +32,10 @@ printf '%s\n' "$*" >> "$DOCKER_LOG"
 case "$1" in
   inspect)
     case "$*" in
+      *"json .Id"*)
+        jq -nc --arg image "$RUNNING_IMAGE" --arg files "$CONFIG_FILES" \
+          '["fixture-container-id",$image,"gpu-fixture",$files,"mem"]'
+        ;;
       *Config.Image*) printf '%s\n' "$RUNNING_IMAGE" ;;
       *project.config_files*) printf '%s\n' "$CONFIG_FILES" ;;
       *compose.project*) printf 'gpu-fixture\n' ;;
@@ -52,11 +56,15 @@ case "$1" in
         printf '{"services":{"mem":{"image":"%s:%s%s"}}}\n' \
           "$NOWLEDGE_MEM_IMAGE" "$NMEM_IMAGE_TAG" "$OVERLAY_SUFFIX"
         ;;
-      *" up "*) printf 'recreated %s%s\n' "$NMEM_IMAGE_TAG" "$OVERLAY_SUFFIX" >> "$DOCKER_LOG" ;;
+      *" up "*)
+        if [[ "$NMEM_IMAGE_TAG" == "${FAIL_RECREATE_TAG:-}" ]]; then exit 1; fi
+        printf 'recreated %s%s\n' "$NMEM_IMAGE_TAG" "$OVERLAY_SUFFIX" >> "$DOCKER_LOG"
+        ;;
       *) exit 1 ;;
     esac
     ;;
-  pull|stop|start) ;;
+  pull|stop) ;;
+  start) [[ "${FAIL_START:-0}" == 0 ]] ;;
   exec) printf '{"status":"healthy"}\n' ;;
   *) exit 1 ;;
 esac
@@ -92,10 +100,14 @@ request 'POST /apply?tag=0.10.131' 412
 ! grep -q '^stop ' "$DOCKER_LOG" || fail 'applied CPU-only cache to Vulkan'
 
 request 'POST /apply?tag=0.10.132' 202
-for _ in {1..100}; do
-  if grep -q 'APPLY done' "$fixture/audit" && [[ ! -d "$fixture/snapshot/cache/_upgrade.lock.d" ]]; then break; fi
-  /bin/sleep .02
-done
+wait_for_apply() {
+  for _ in {1..100}; do
+    if [[ ! -d "$fixture/snapshot/cache/_upgrade.lock.d" ]]; then return; fi
+    /bin/sleep .02
+  done
+  fail 'apply kept its lock'
+}
+wait_for_apply
 grep -q ' up .*--pull never ' "$DOCKER_LOG" || fail 'apply can pull during recreation'
 grep -Fxq 'recreated 0.10.132-vulkan' "$DOCKER_LOG" || fail 'did not recreate Vulkan'
 grep -Fxq 'NMEM_IMAGE_TAG=0.10.132-vulkan' "$fixture/compose/.env" || fail 'GPU pin was not persisted'
@@ -106,6 +118,16 @@ rm "$fixture/compose/.env"
 export CONFIG_FILES="$fixture/compose/compose.yaml,$fixture/compose/compose.updater.yaml"
 request 'POST /pull?tag=0.10.132' 200
 grep -Fxq "pull $NOWLEDGE_MEM_IMAGE:0.10.132-vulkan" "$DOCKER_LOG" || fail 'did not respect mounted overlay'
+
+# Force Compose to remove the old container and fail recreation. The
+# original was launched with a shell override, so its .env points at CPU.
+export OVERLAY_SUFFIX="" FAIL_RECREATE_TAG=0.10.132-vulkan FAIL_START=1
+printf 'NMEM_IMAGE_TAG=0.10.130\n' > "$fixture/compose/.env"
+request 'POST /apply?tag=0.10.132' 202
+wait_for_apply
+grep -Fxq 'recreated 0.10.130-vulkan' "$DOCKER_LOG" || fail 'rollback changed the GPU variant'
+grep -Fxq 'NMEM_IMAGE_TAG=0.10.130' "$fixture/compose/.env" || fail 'rollback did not restore the old .env'
+unset FAIL_RECREATE_TAG FAIL_START
 
 export CONFIG_FILES="$CONFIG_FILES,$fixture/compose/unregistered.yaml"
 request 'POST /apply?tag=0.10.132' 412
