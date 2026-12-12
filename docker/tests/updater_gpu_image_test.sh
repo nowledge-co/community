@@ -10,6 +10,7 @@ mkdir -p "$fixture"/{bin,compose,snapshot/{cache,data,config},updater/cache}
 sed "s|/opt/|$fixture/|g" "$server" > "$fixture/server.sh"
 sed "s|/opt/|$fixture/|g" "$scheduler" > "$fixture/scheduler.sh"
 
+export REAL_DATE="$(command -v date)"
 export PATH="$fixture/bin:$PATH"
 export NOWLEDGE_MEM_IMAGE=docker.io/nowledgelabs/mem
 export NOWLEDGE_UPDATER_TOKEN=test-token
@@ -70,6 +71,14 @@ case "$1" in
 esac
 FAKE
 printf '#!/bin/sh\nprintf "Avail\\n100000\\n"\n' > "$fixture/bin/df"
+cat > "$fixture/bin/date" <<'FAKE'
+#!/bin/sh
+if [ "$*" = "-u +%Y%m%dT%H%M%SZ" ]; then
+  printf '20261212T010000Z\n'
+else
+  exec "$REAL_DATE" "$@"
+fi
+FAKE
 cat > "$fixture/bin/sleep" <<'FAKE'
 #!/bin/sh
 [ "$1" != 3600 ] || kill "$PPID"
@@ -127,6 +136,8 @@ request 'POST /apply?tag=0.10.132' 202
 wait_for_apply
 grep -Fxq 'recreated 0.10.130-vulkan' "$DOCKER_LOG" || fail 'rollback changed the GPU variant'
 grep -Fxq 'NMEM_IMAGE_TAG=0.10.130' "$fixture/compose/.env" || fail 'rollback did not restore the old .env'
+snapshot_count=$(find "$fixture/snapshot/cache" -name '_pre-upgrade-*.tar.gz' | wc -l)
+[[ "$snapshot_count" -eq 2 ]] || fail 'two applies in one second overwrote a snapshot'
 unset FAIL_RECREATE_TAG FAIL_START
 
 export CONFIG_FILES="$CONFIG_FILES,$fixture/compose/unregistered.yaml"

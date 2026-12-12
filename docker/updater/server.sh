@@ -490,14 +490,20 @@ case "$method $path" in
     ts=$(date -u +%Y%m%dT%H%M%SZ)
     # ./cache/ (visible) — the operator can ls this from the host.
     # The earlier .cache/ (hidden dotted dir) was a bug.
-    snapshot="./cache/_pre-upgrade-${ts}.tar.gz"
-    snapshot_abs="$SNAPSHOT_DIR/_pre-upgrade-${ts}.tar.gz"
+    snapshot_tmp=$(mktemp "$SNAPSHOT_DIR/.pre-upgrade-${ts}.XXXXXXXX") || {
+      release_lock
+      respond_json 412 '{"error":"cannot reserve a pre-upgrade snapshot"}'
+      exit 0
+    }
+    snapshot_name="_${snapshot_tmp##*/.}.tar.gz"
+    snapshot="./cache/$snapshot_name"
+    snapshot_abs="$SNAPSHOT_DIR/$snapshot_name"
 
     (
       # Recreate the failure semantics inside the subshell: any error
       # releases the lock and logs.
       start_lock_heartbeat
-      trap 'stop_lock_heartbeat; release_lock' EXIT
+      trap 'rm -f "$snapshot_tmp"; stop_lock_heartbeat; release_lock' EXIT
       audit "APPLY start ref=$ref snapshot=$snapshot"
 
       # Step 1: stop the mem container.
@@ -517,19 +523,19 @@ case "$method $path" in
       # below would happily accept. We tee tar's stderr to a temp log
       # for the audit trail and check tar's exit code explicitly.
       tar_log=$(mktemp)
-      tar -czf "${snapshot_abs}.tmp" -C /opt/snapshot data config 2>"$tar_log"
+      tar -czf "$snapshot_tmp" -C /opt/snapshot data config 2>"$tar_log"
       tar_rc=$?
       if [ -s "$tar_log" ]; then
         sed 's/^/tar: /' < "$tar_log" >&2
       fi
       rm -f "$tar_log"
-      if [ "$tar_rc" -ne 0 ] || [ ! -s "${snapshot_abs}.tmp" ]; then
+      if [ "$tar_rc" -ne 0 ] || [ ! -s "$snapshot_tmp" ]; then
         audit "APPLY snapshot failed (tar rc=$tar_rc) — restarting mem on old image"
-        rm -f "${snapshot_abs}.tmp"
+        rm -f "$snapshot_tmp"
         docker start "$stop_target" >/dev/null 2>&1 || true
         exit 2
       fi
-      mv "${snapshot_abs}.tmp" "${snapshot_abs}"
+      mv "$snapshot_tmp" "${snapshot_abs}"
       audit "APPLY snapshot ok $(du -h "$snapshot_abs" | awk '{print $1}')"
 
       # Step 3: rotate snapshots. Keep newest N. Clamp retain to at least
