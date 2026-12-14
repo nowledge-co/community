@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.57] - Unreleased
+
+- On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.
+
 ## [0.7.56] - Unreleased
 
 - Update the shared graph helper for Codex. Claude and Grok still use the same output as before.
