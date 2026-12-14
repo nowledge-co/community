@@ -426,7 +426,8 @@
       },
       "graphDisplay": {
         "mode": "none",
-        "evidence": "host-verified"
+        "evidence": "host-verified",
+        "note": "The desktop app 3.34.14 can call explore_graph through a Mem MCP connection, but shows the result as text."
       },
       "threadSave": {
         "method": "cli-native",
@@ -1561,7 +1562,7 @@
       "graphDisplay": {
         "mode": "connector-inline",
         "evidence": "static",
-        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. The current client (2.0.15) declares that support when it connects, in the terminal too. No person has yet seen the card in the app."
+        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. The current client (2.0.15) declares that support when it connects, in the terminal too. The Grok Build desktop app 3.34.14, which reads the same ~/.cursor/mcp.json, also declares it but shows explore_graph results as text: its interface has no MCP Apps view. No person has yet seen the card in the app."
       },
       "threadSave": {
         "method": "hook+cli-native",
