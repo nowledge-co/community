@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.4] - Unreleased
+
+- Show the memory graph in the chat after a Memory search, when Mem offers the graph tool. Otherwise the answer stays text.
+
 ## [0.2.3] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.

@@ -40,6 +40,18 @@ nmem --json m search "what to recall"
 nmem --json t search "conversation to find" --source workbuddy -n 5
 ```
 
+## Show What Was Retrieved
+
+After a Memory search that returns at least one Memory, show its graph once
+when this Mem connection exposes `explore_graph`:
+
+- Pass every Memory ID from that search, in ranked order, with `depth=1` and
+  `limit=15`. Follow the `explore-graph` skill's identity and Space checks.
+- WorkBuddy draws the result as a card in the chat. If the tool is not listed,
+  keep the text answer: do not open a browser, return a link, or run another
+  search for a graph.
+- Do not show a graph for an empty result or for Thread-only retrieval.
+
 ## Save Durable Knowledge
 
 Save meaningful decisions, reusable procedures, stable preferences, corrections, and non-obvious learnings. Search first to avoid duplicates.
