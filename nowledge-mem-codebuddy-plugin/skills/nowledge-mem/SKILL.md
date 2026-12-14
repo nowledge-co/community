@@ -34,14 +34,14 @@ nmem --json t search "conversation to find" --source codebuddy -n 5
 
 ## Show What Was Retrieved
 
-After a Memory search that returns at least one Memory, show its graph once
-when this Mem connection exposes `explore_graph`:
+In the CodeBuddy app, after a Memory search that returns at least one Memory, show
+its graph once when this Mem connection exposes `explore_graph`:
 
 - Pass every Memory ID from that search, in ranked order, with `depth=1` and
   `limit=15`. Follow the `explore-graph` skill's identity and Space checks.
-- Mem offers the tool only when CodeBuddy can render the card. If the tool is not
-  listed, keep the text answer: do not open a browser, return a link, or run
-  another search for a graph.
+- In a terminal session, or when the tool is not listed, keep the text answer:
+  do not open a browser, return a link, or run another search for a graph. A
+  terminal client can list the tool without being able to draw the card.
 - Do not show a graph for an empty result or for Thread-only retrieval.
 
 ## Save Durable Knowledge
