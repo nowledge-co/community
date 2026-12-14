@@ -422,6 +422,7 @@ ${part.text}
 function toThreadMessages(sdkMessages, includeToolDetails = false) {
   if (!Array.isArray(sdkMessages)) return [];
   const threadMessages = [];
+  const positions = /* @__PURE__ */ new Map();
   for (const raw of sdkMessages) {
     const message = raw;
     if (message?.type !== "user" && message?.type !== "assistant") continue;
@@ -437,12 +438,14 @@ function toThreadMessages(sdkMessages, includeToolDetails = false) {
       const tools = (message.content ?? []).filter((part) => part.type === "tool");
       if (tools.length) metadata.tool_activities = tools.map((part) => toolActivity(part, includeToolDetails));
     }
-    threadMessages.push({
+    const position = id ? positions.get(id) ?? threadMessages.length : threadMessages.length;
+    if (id) positions.set(id, position);
+    threadMessages[position] = {
       content: extractMessageContent(message),
       role: message.type,
       ...timestamp ? { timestamp } : {},
       metadata
-    });
+    };
   }
   return threadMessages;
 }
@@ -745,9 +748,10 @@ var index_default = Plugin.define({
         return { skipped: true, reason: "incomplete_turn", session_id: session.sessionID };
       }
       const state = syncStateFor(session.sessionID, options.spaceId ?? ambientSpaceId);
+      const cursor = options.force ? void 0 : state.acknowledged;
       const delta = selectAcknowledgedDelta(
         threadMessages,
-        options.force ? void 0 : state.acknowledged,
+        cursor,
         (message) => String(message?.metadata?.external_id ?? ""),
         threadMessageFingerprint
       );
@@ -771,22 +775,22 @@ var index_default = Plugin.define({
       let res = state.created ? { ok: false, status: 409, data: null } : await nmemApi("/threads", createBody, timeoutMs);
       let action = state.created ? "appended" : "created";
       let checkpointed = false;
-      let persistedMessages = delta.messages.length;
       if (!res.ok && isThreadAlreadyExistsResponse(res.status, res.data)) {
         state.created = true;
         await mergeThreadMetadata(threadId, metadata, timeoutMs).catch(() => void 0);
+        const expected = cursor?.canCheckpoint && !delta.reset ? cursor.remoteCount : void 0;
         res = await nmemApi(
           `/threads/${encodeURIComponent(threadId)}/append`,
           {
             messages: delta.messages,
             deduplicate: true,
             idempotency_key: `opencode:live:${session.sessionID}:${delta.start}-${delta.end}:${delta.next.prefixFingerprint}`,
-            ...state.acknowledged && !delta.reset ? { expected_message_count: state.acknowledged.remoteCount } : {},
+            ...expected !== void 0 ? { expected_message_count: expected } : {},
             ...options.spaceId !== void 0 ? { space_id: options.spaceId } : {}
           },
           timeoutMs
         );
-        checkpointed = Boolean(state.acknowledged && !delta.reset);
+        checkpointed = expected !== void 0;
         action = "appended";
       }
       if (!res.ok && checkpointed && isCheckpointConflictResponse(res.data)) {
@@ -801,7 +805,6 @@ var index_default = Plugin.define({
           timeoutMs
         );
         checkpointed = false;
-        persistedMessages = threadMessages.length;
         action = "reconciled";
       }
       const recovered = await recreateMissingThread(res, async () => {
@@ -812,7 +815,6 @@ var index_default = Plugin.define({
         res = recovered.response;
         action = "created";
         checkpointed = false;
-        persistedMessages = threadMessages.length;
       }
       if (!res.ok) {
         return {
@@ -837,12 +839,16 @@ var index_default = Plugin.define({
         };
       }
       state.created = true;
-      state.acknowledged = { ...delta.next, remoteCount };
+      state.acknowledged = {
+        ...delta.next,
+        remoteCount,
+        canCheckpoint: (action === "created" || checkpointed) && remoteCount === delta.next.count
+      };
       return {
         success: true,
         action,
         thread_id: threadId,
-        messages_saved: persistedMessages,
+        messages_saved: action === "created" ? remoteCount : res.data.messages_added,
         checkpoint_reset: delta.reset,
         title,
         sync_reason: options.reason

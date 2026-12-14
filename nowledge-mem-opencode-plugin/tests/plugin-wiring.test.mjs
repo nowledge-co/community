@@ -534,3 +534,85 @@ test("manual capture keeps an exact empty-ID Space separate from the configured 
     } finally { await cleanup() }
   })
 })
+
+test("capture uses a count checkpoint only for a proven extension of the created thread", async (t) => {
+  const threads = new Map()
+  const appends = []
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body)
+    const path = new URL(url).pathname
+    const ids = body.messages?.map(m => m.metadata.external_id)
+    if (path === "/threads") {
+      if (threads.has(body.thread_id)) return Response.json({}, { status: 409 })
+      threads.set(body.thread_id, ids)
+      return Response.json({ thread: { thread_id: body.thread_id, message_count: ids.length } })
+    }
+    if (path.endsWith("/metadata/merge")) return Response.json({})
+    const stored = threads.get(path.split("/")[2])
+    const expected = body.expected_message_count
+    appends.push({ ids, expected })
+    if (expected !== undefined && expected !== stored.length) {
+      return Response.json({ error_code: "checkpoint_conflict" }, { status: 409 })
+    }
+    // Only an ordinary append checks the full thread for existing external IDs.
+    const added = expected === undefined ? ids.filter(id => !stored.includes(id)) : ids
+    stored.push(...added)
+    return Response.json({
+      success: true, messages_added: added.length, total_messages: stored.length,
+      append_mode: expected === undefined ? "deduplicated" : "checkpointed",
+    })
+  })
+
+  await withContextChoiceProfile(async () => {
+    let snapshot
+    const { ctx, hooks, tools } = createFakeContext({ sessionContext: async () => snapshot })
+    const cleanup = await plugin.setup(ctx)
+    const sync = async (sessionID, ids) => {
+      snapshot = ids.map(id => id % 2
+        ? { id: String(id), type: "assistant", content: [{ type: "text", text: String(id) }] }
+        : { id: String(id), type: "user", text: String(id) })
+      await hooks.get("compaction")({ sessionID })
+    }
+    try {
+      for (const [session, middle, restored] of [
+        ["short", [0, 1], [0, 1, 2, 3, 4, 5]],
+        ["equal", [0, 1, 4, 5], [0, 1, 4, 5, 2, 3]],
+      ]) {
+        await sync(session, [0, 1, 2, 3])
+        await sync(session, middle)
+        await sync(session, restored)
+        assert.deepEqual(threads.get("opencode-" + session), [0, 1, 2, 3, 4, 5].map(i => "opencode-msg-" + i))
+        assert.equal(appends.at(-1).expected, undefined)
+      }
+
+      await sync("reordered", [0, 1, 2, 3])
+      await sync("reordered", [2, 3, 0, 1])
+      await sync("reordered", [2, 3, 0, 1, 4, 5])
+      assert.deepEqual(appends.at(-1), { ids: ["opencode-msg-4", "opencode-msg-5"], expected: undefined })
+
+      await sync("normal", [0, 1])
+      await sync("normal", [0, 1, 0, 1])
+      assert.equal(threads.get("opencode-normal").length, 2)
+      await sync("normal", [0, 1, 2, 3])
+      assert.deepEqual(appends.at(-1), { ids: ["opencode-msg-2", "opencode-msg-3"], expected: 2 })
+      const manual = tools.find(tool => tool.name === "nowledge_mem_save_thread")
+      const receipt = await manual.execute({}, { sessionID: "normal" })
+      assert.equal(JSON.parse(receipt.content).messages_saved, 0)
+      assert.equal(appends.at(-1).expected, undefined)
+      assert.equal(threads.get("opencode-normal").length, 4)
+
+      // An intervening writer wins. Even an equal-length reconciliation receipt
+      // cannot certify the identities behind the next checkpoint.
+      await sync("conflict", [0, 1])
+      threads.get("opencode-conflict").push("opencode-msg-2")
+      await sync("conflict", [0, 1, 2, 3])
+      assert.equal(appends.at(-2).expected, 2)
+      assert.equal(appends.at(-1).expected, undefined)
+      await sync("conflict", [0, 1, 2, 3, 4, 5])
+      assert.equal(appends.at(-1).expected, undefined)
+      assert.equal(threads.get("opencode-conflict").length, 6)
+    } finally {
+      await cleanup()
+    }
+  })
+})
