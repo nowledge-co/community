@@ -961,7 +961,10 @@ class PackagedStopCommandTests(unittest.TestCase):
             text=True,
             env=self.env,
             cwd=self.temp_path,
-            timeout=10,
+            # Only stops a hang: a cold Windows runner can need over 10s to start
+            # Python. The hook's own 15s limit is pinned by
+            # test_stop_capture_budget_matches_packaged_hook_timeout.
+            timeout=60,
             check=False,
         )
 
