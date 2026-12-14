@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.72] - Unreleased
+
+- Test-only: give the Stop command test more time to start Python on slow Windows machines. Nothing changes for users.
+
 ## [0.1.71] - Unreleased
 
 - Show the local memory graph in Codex Desktop without a separate visualization skill or plugin.
