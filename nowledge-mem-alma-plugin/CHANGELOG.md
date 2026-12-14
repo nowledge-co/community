@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.18] - 2026-12-12
+
+- Exclude individual Alma conversations from automatic capture, including Heartbeat or cron threads.
+
 ## [0.7.17] - 2026-11-29
 
 - Limit automatic recall queries to the first 256 Unicode code points. The message sent to the model and captured to the thread remains intact.

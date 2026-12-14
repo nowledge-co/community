@@ -35,6 +35,18 @@ Avoid over-reading long conversations when one page of messages is enough.
 
 For continuation-heavy engineering work, search near the start of the task rather than waiting for an explicit recall request.
 
+## Show What Was Retrieved
+
+In the Cursor app, after a Memory search that returns at least one Memory, show
+its graph once when this Mem connection exposes `explore_graph`:
+
+- Pass every Memory ID from that search, in ranked order, with `depth=1` and
+  `limit=15`. Follow the `explore-graph` skill's identity and Space checks.
+- In a terminal session, or when the tool is not listed, keep the text answer:
+  do not open a browser, return a link, or run another search for a graph. A
+  terminal client can list the tool without being able to draw the card.
+- Do not show a graph for an empty result or for Thread-only retrieval.
+
 ### Bounded thread reads
 
 Search memories or threads first, then choose the specific conversation and message range needed. Call `thread_fetch_messages`, a host thread-fetch tool, or `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.

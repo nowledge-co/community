@@ -10,7 +10,7 @@ This file is a practical continuation guide for future agent sessions working on
 - Shared sync logic: checked-in ESM at `generated/plugin-core`; regenerate from the Community root rather than editing it.
 - Memory backend: direct HTTP to Nowledge Mem API (default `http://127.0.0.1:14242`). CLI (`nmem`) is only used for diagnostic in the status tool.
 
-## Current Implementation (v0.7.17)
+## Current Implementation (v0.7.18)
 
 - Registers 13 tools. Prior releases were observed installed and activated in Alma; that evidence does not qualify this candidate's live host acceptance.
 - Thread sync uses three hooks: `willSend` (user msg + recall), `didReceive` (AI response + idle timer), `thread.activated` (flush on switch).
@@ -69,6 +69,7 @@ Registered IDs (plugin-qualified at runtime as `nowledge-mem.<id>`):
 
 - `nowledgeMem.recallPolicy` (default `balanced_thread_once`)
 - `nowledgeMem.autoCapture` (default `true`) — enables live thread sync via willSend/didReceive/thread.activated hooks
+- `nowledgeMem.autoCaptureExcludedThreadIds` (default `""`) excludes exact Alma Thread IDs from automatic capture and retains queued data for future opt-in.
 - `nowledgeMem.maxRecallResults` (default `5`, clamp 1-20)
 - `nowledgeMem.apiUrl` (default `""`, empty = local `http://127.0.0.1:14242`)
 - `nowledgeMem.apiKey` (default `""`, sent via `Authorization: Bearer` header, never logged)

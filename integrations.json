@@ -320,7 +320,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.56",
+      "version": "0.7.57",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -334,8 +334,8 @@
       },
       "graphDisplay": {
         "mode": "local-inline",
-        "evidence": "static",
-        "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. In a Claude Desktop Code session the helper read a local Mem backend and the host accepted the widget; the same fragment rendered under the widget CSP in headless Chromium. No person has yet confirmed the card in the host."
+        "evidence": "host-verified",
+        "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. In a Claude Desktop Code session the helper read a local Mem backend, and the user confirmed the inline card showed its nodes and relationships."
       },
       "threadSave": {
         "method": "cli-native",
@@ -412,7 +412,7 @@
       "name": "Grok Build",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.56",
+      "version": "0.7.57",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
@@ -426,7 +426,8 @@
       },
       "graphDisplay": {
         "mode": "none",
-        "evidence": "host-verified"
+        "evidence": "host-verified",
+        "note": "The desktop app 3.34.14 can call explore_graph through a Mem MCP connection, but shows the result as text."
       },
       "threadSave": {
         "method": "cli-native",
@@ -955,7 +956,7 @@
       "name": "Codex",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.71",
+      "version": "0.1.73",
       "directory": "nowledge-mem-codex-plugin",
       "legacyDirectory": "nowledge-mem-codex-prompts",
       "transport": "cli+mcp",
@@ -1546,7 +1547,7 @@
       "name": "Cursor",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "directory": "nowledge-mem-cursor-plugin",
       "transport": "mcp+hook",
       "capabilities": {
@@ -1555,12 +1556,13 @@
         "distill": true,
         "autoRecall": false,
         "autoCapture": true,
-        "graphExploration": false,
+        "graphExploration": true,
         "status": false
       },
       "graphDisplay": {
-        "mode": "none",
-        "evidence": "static"
+        "mode": "connector-inline",
+        "evidence": "static",
+        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. The current client (2.0.15) declares that support when it connects, in the terminal too. The Grok Build desktop app 3.34.14, which reads the same ~/.cursor/mcp.json, also declares it but shows explore_graph results as text: its interface has no MCP Apps view. No person has yet seen the card in the app."
       },
       "threadSave": {
         "method": "hook+cli-native",
@@ -1616,6 +1618,7 @@
       "skills": [
         "read-working-memory",
         "search-memory",
+        "explore-graph",
         "distill-memory",
         "save-thread",
         "save-handoff",
@@ -1802,7 +1805,7 @@
       "name": "Alma",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.17",
+      "version": "0.7.18",
       "directory": "nowledge-mem-alma-plugin",
       "transport": "http",
       "capabilities": {
@@ -3003,7 +3006,8 @@
       },
       "graphDisplay": {
         "mode": "none",
-        "evidence": "static"
+        "evidence": "static",
+        "note": "CodeBuddy Code 2.191.1 renders MCP App cards in its Web UI but does not declare that support when it connects, so local Mem keeps the bounded tool list without explore_graph."
       },
       "threadSave": {
         "method": "cli-native",
@@ -3068,7 +3072,7 @@
       "name": "WorkBuddy",
       "category": "office",
       "type": "plugin",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "directory": "nowledge-mem-workbuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -3077,12 +3081,13 @@
         "distill": true,
         "autoRecall": true,
         "autoCapture": true,
-        "graphExploration": false,
+        "graphExploration": true,
         "status": true
       },
       "graphDisplay": {
-        "mode": "none",
-        "evidence": "static"
+        "mode": "connector-inline",
+        "evidence": "host-verified",
+        "note": "Local Mem already offers explore_graph to WorkBuddy. WorkBuddy AI 5.12.4 (the international app, plain MCP connection without this plugin) drew the card in the chat and opened a node's details; an agent drove the run and the user confirmed the result. The plugin's automatic graph after a search has no host run recorded."
       },
       "threadSave": {
         "method": "cli-native",
@@ -3134,7 +3139,8 @@
         "note": "WorkBuddy loads the dedicated package from .workbuddy-plugin. SessionStart injects current context, UserPromptSubmit routes prior-work questions, and lifecycle hooks sync local transcripts through nmem. MCP remains the structured retrieval and save surface."
       },
       "skills": [
-        "nowledge-mem"
+        "nowledge-mem",
+        "explore-graph"
       ],
       "slashCommands": [
         "/nowledge-mem:status",
