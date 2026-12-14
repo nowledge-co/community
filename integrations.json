@@ -3086,8 +3086,8 @@
       },
       "graphDisplay": {
         "mode": "connector-inline",
-        "evidence": "static",
-        "note": "Local Mem already offers explore_graph to WorkBuddy. In an agent-driven run, WorkBuddy AI 5.12.4 (the international app, plain MCP connection without this plugin) drew the card in the chat and opened a node's details. No person has confirmed it, and the plugin's automatic graph after a search has no host run recorded."
+        "evidence": "host-verified",
+        "note": "Local Mem already offers explore_graph to WorkBuddy. WorkBuddy AI 5.12.4 (the international app, plain MCP connection without this plugin) drew the card in the chat and opened a node's details; an agent drove the run and the user confirmed the result. The plugin's automatic graph after a search has no host run recorded."
       },
       "threadSave": {
         "method": "cli-native",
