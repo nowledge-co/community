@@ -1546,7 +1546,7 @@
       "name": "Cursor",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "directory": "nowledge-mem-cursor-plugin",
       "transport": "mcp+hook",
       "capabilities": {
@@ -1555,12 +1555,13 @@
         "distill": true,
         "autoRecall": false,
         "autoCapture": true,
-        "graphExploration": false,
+        "graphExploration": true,
         "status": false
       },
       "graphDisplay": {
-        "mode": "none",
-        "evidence": "static"
+        "mode": "connector-inline",
+        "evidence": "static",
+        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. No host run is recorded."
       },
       "threadSave": {
         "method": "hook+cli-native",
@@ -1616,6 +1617,7 @@
       "skills": [
         "read-working-memory",
         "search-memory",
+        "explore-graph",
         "distill-memory",
         "save-thread",
         "save-handoff",
@@ -2989,7 +2991,7 @@
       "name": "CodeBuddy",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "directory": "nowledge-mem-codebuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -2998,12 +3000,13 @@
         "distill": true,
         "autoRecall": true,
         "autoCapture": true,
-        "graphExploration": false,
+        "graphExploration": true,
         "status": true
       },
       "graphDisplay": {
-        "mode": "none",
-        "evidence": "static"
+        "mode": "connector-inline",
+        "evidence": "static",
+        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise CodeBuddy keeps the text answer. No host run is recorded."
       },
       "threadSave": {
         "method": "cli-native",
@@ -3055,7 +3058,8 @@
         "note": "CodeBuddy loads skills, commands, hooks, and MCP from the plugin package. MCP is for retrieval and structured saves; thread sync stays in nmem using CodeBuddy's transcript_path."
       },
       "skills": [
-        "nowledge-mem"
+        "nowledge-mem",
+        "explore-graph"
       ],
       "slashCommands": [
         "/nowledge-mem:status",

@@ -31,6 +31,7 @@ Search proactively when past knowledge would improve the response. Do not wait f
 - Use `thread_search` when the user is asking about a prior discussion, previous session, or exact conversation history.
 - If memory search returns a likely result with `source_thread_id`, or thread search identifies the right discussion, use `thread_fetch_messages` once for the specific messages needed.
 - Prefer the smallest retrieval surface that answers the question.
+- After a non-empty `memory_search`, call `explore_graph` once with the returned Memory IDs when that tool is listed. Cursor shows the graph in the chat. If the tool is not listed, keep the text answer.
 
 ## Autonomous Save
 

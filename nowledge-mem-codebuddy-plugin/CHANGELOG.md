@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.5] - Unreleased
+
+- Show the memory graph in the chat after a Memory search, when CodeBuddy can render it and Mem offers the graph tool. Otherwise the answer stays text.
+
 ## [0.1.4] - Unreleased
 
 - Allow extra time for local Bridge arrival hooks under host load.
