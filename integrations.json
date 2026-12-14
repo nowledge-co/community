@@ -3072,7 +3072,7 @@
       "name": "WorkBuddy",
       "category": "office",
       "type": "plugin",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "directory": "nowledge-mem-workbuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -3081,12 +3081,13 @@
         "distill": true,
         "autoRecall": true,
         "autoCapture": true,
-        "graphExploration": false,
+        "graphExploration": true,
         "status": true
       },
       "graphDisplay": {
-        "mode": "none",
-        "evidence": "static"
+        "mode": "connector-inline",
+        "evidence": "static",
+        "note": "Local Mem already offers explore_graph to WorkBuddy. In an agent-driven run, WorkBuddy AI 5.12.4 (the international app, plain MCP connection without this plugin) drew the card in the chat and opened a node's details. No person has confirmed it, and the plugin's automatic graph after a search has no host run recorded."
       },
       "threadSave": {
         "method": "cli-native",
@@ -3138,7 +3139,8 @@
         "note": "WorkBuddy loads the dedicated package from .workbuddy-plugin. SessionStart injects current context, UserPromptSubmit routes prior-work questions, and lifecycle hooks sync local transcripts through nmem. MCP remains the structured retrieval and save surface."
       },
       "skills": [
-        "nowledge-mem"
+        "nowledge-mem",
+        "explore-graph"
       ],
       "slashCommands": [
         "/nowledge-mem:status",

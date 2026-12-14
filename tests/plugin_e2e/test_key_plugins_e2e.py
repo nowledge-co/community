@@ -692,7 +692,7 @@ def test_key_plugin_static_contracts_are_declared():
     workbuddy_hook_source = (
         WORKBUDDY_PLUGIN / "scripts" / "nowledge-mem-hook.mjs"
     ).read_text(encoding="utf-8")
-    assert workbuddy_manifest["version"] == "0.2.3"
+    assert workbuddy_manifest["version"] == "0.2.4"
     assert registry_by_id["workbuddy"]["version"] == workbuddy_manifest["version"]
     assert registry_by_id["workbuddy"]["directory"] == WORKBUDDY_PLUGIN.name
     assert workbuddy_marketplace_plugin["version"] == workbuddy_manifest["version"]
