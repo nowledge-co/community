@@ -32,18 +32,6 @@ nmem --json m search "what to recall"
 nmem --json t search "conversation to find" --source codebuddy -n 5
 ```
 
-## Show What Was Retrieved
-
-In the CodeBuddy app, after a Memory search that returns at least one Memory, show
-its graph once when this Mem connection exposes `explore_graph`:
-
-- Pass every Memory ID from that search, in ranked order, with `depth=1` and
-  `limit=15`. Follow the `explore-graph` skill's identity and Space checks.
-- In a terminal session, or when the tool is not listed, keep the text answer:
-  do not open a browser, return a link, or run another search for a graph. A
-  terminal client can list the tool without being able to draw the card.
-- Do not show a graph for an empty result or for Thread-only retrieval.
-
 ## Save Durable Knowledge
 
 Search before saving. Update an existing memory when the new information evolves it; add a new memory only for a durable decision, reusable procedure, stable preference, correction, or non-obvious learning.

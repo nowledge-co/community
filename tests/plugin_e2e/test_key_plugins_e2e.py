@@ -709,7 +709,7 @@ def test_key_plugin_static_contracts_are_declared():
         "marketplace remove"
         not in registry_by_id["workbuddy"]["install"]["updateCommand"]
     )
-    assert codebuddy_manifest["version"] == "0.1.5"
+    assert codebuddy_manifest["version"] == "0.1.4"
     assert registry_by_id["codebuddy"]["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["source"] == f"./{CODEBUDDY_PLUGIN.name}"

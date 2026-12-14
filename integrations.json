@@ -1561,7 +1561,7 @@
       "graphDisplay": {
         "mode": "connector-inline",
         "evidence": "static",
-        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. No host run is recorded."
+        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. The current client (2.0.15) declares that support when it connects, in the terminal too. No person has yet seen the card in the app."
       },
       "threadSave": {
         "method": "hook+cli-native",
@@ -2991,7 +2991,7 @@
       "name": "CodeBuddy",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.5",
+      "version": "0.1.4",
       "directory": "nowledge-mem-codebuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -3000,13 +3000,13 @@
         "distill": true,
         "autoRecall": true,
         "autoCapture": true,
-        "graphExploration": true,
+        "graphExploration": false,
         "status": true
       },
       "graphDisplay": {
-        "mode": "connector-inline",
+        "mode": "none",
         "evidence": "static",
-        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise CodeBuddy keeps the text answer. No host run is recorded."
+        "note": "CodeBuddy Code 2.191.1 renders MCP App cards in its Web UI but does not declare that support when it connects, so local Mem keeps the bounded tool list without explore_graph."
       },
       "threadSave": {
         "method": "cli-native",
@@ -3058,8 +3058,7 @@
         "note": "CodeBuddy loads skills, commands, hooks, and MCP from the plugin package. MCP is for retrieval and structured saves; thread sync stays in nmem using CodeBuddy's transcript_path."
       },
       "skills": [
-        "nowledge-mem",
-        "explore-graph"
+        "nowledge-mem"
       ],
       "slashCommands": [
         "/nowledge-mem:status",
