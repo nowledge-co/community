@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 ASSET = "https://cdn.jsdelivr.net/gh/nowledge-co/community@35fcaf324f99efd03ec053bf0121d9ec642192df/static/desktop-graph/minigraph.js"
 INTEGRITY = "sha384-y5qTuJvlFApJAITrMYGdFhxm5p3UUTIJKCfswL37Kbc3E5dlkf0ipWeVAmD6I17h"
@@ -91,7 +92,9 @@ def local_api(status):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, help="new Codex visualization file (default: stdout)")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--output", type=Path, help="write a new file and print its path")
+    output.add_argument("--codex-dir", type=Path, help="write a new graph and print its Codex reference")
     parser.add_argument("search", nargs=argparse.REMAINDER, help="-- followed by nmem m search arguments")
     args = parser.parse_args()
     if args.search[:1] != ["--"] or not args.search[1:]:
@@ -133,14 +136,25 @@ def main():
 
     try:
         html = fragment(snapshot(hits, expand))
-        if args.output is None:
+        path = args.output
+        if args.codex_dir is not None:
+            if not args.codex_dir.is_absolute():
+                raise ValueError("Codex requires an absolute chat directory")
+            path = args.codex_dir / f"mem-{uuid4().hex}.html"
+        if path is None:
             print(html)
+            return
+
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),
+                       "w", encoding="utf-8") as stream:
+            stream.write(html)
+        if args.codex_dir is not None:
+            # Codex reads this line from the final reply. Only the file path goes here.
+            reference = json.dumps({"path": str(path)}, separators=(",", ":"))
+            print("\ue200visualize\ue202" + reference + "\ue201")
         else:
-            os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
-            with os.fdopen(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),
-                           "w", encoding="utf-8") as output:
-                output.write(html)
-            print(args.output)
+            print(path)
     except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError):
         print("Graph unavailable. Use the search results above.", file=sys.stderr)
 

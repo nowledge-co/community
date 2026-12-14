@@ -143,3 +143,56 @@ def test_output_is_written_when_its_directory_does_not_exist_yet(monkeypatch, ca
     assert out.out.splitlines()[-1] == str(target)
     assert "nowledge-graph" in target.read_text(encoding="utf-8")
     assert "Graph unavailable" not in out.err
+
+
+@pytest.mark.parametrize("case", ["match", "empty", "foreign", "remote", "blocked"])
+def test_codex_reference_requires_a_complete_local_graph(case, monkeypatch, capsys, tmp_path):
+    from types import SimpleNamespace
+
+    directory = tmp_path / "chat with spaces"
+    if case == "blocked":
+        directory.touch()
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if "status" in command:
+            value = dict(api_url="http://127.0.0.1:14242", status="ok", mode="local",
+                         backend="remote" if case == "remote" else "local")
+        elif "search" in command:
+            value = {"memories": [] if case == "empty" else [hit("seed")]}
+        else:
+            value = {"center_node": "seed", "neighbors": [], "edges": []}
+            if case == "foreign":
+                value["neighbors"].append({"id": "other", "metadata": {"space_id": "team"}})
+        return SimpleNamespace(stdout=json.dumps(value))
+
+    monkeypatch.setattr(graph.subprocess, "run", run)
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.setattr(graph.sys, "argv", ["helper", "--codex-dir", str(directory), "--", "decision"])
+    graph.main()
+    lines = capsys.readouterr().out.splitlines()
+    assert sum("search" in command for command in calls) == 1
+    assert json.loads(lines[0])["memories"] == ([] if case == "empty" else [hit("seed")])
+    if case != "match":
+        assert len(lines) == 1
+        assert not list(tmp_path.rglob("*.html"))
+        return
+
+    def read_reference(lines):
+        assert len(lines) == 2
+        assert lines[1].startswith("\ue200visualize\ue202") and lines[1].endswith("\ue201")
+        path = Path(json.loads(lines[1].split("\ue202")[1][:-1])["path"])
+        assert path.parent == directory and path.suffix == ".html"
+        assert "nowledge-graph-data" in path.read_text(encoding="utf-8")
+        return path
+
+    first = read_reference(lines)
+    graph.main()
+    assert read_reference(capsys.readouterr().out.splitlines()) != first
+    assert first.exists()
+
+    # The default Claude call still emits HTML, with no Codex reference.
+    monkeypatch.setattr(graph.sys, "argv", ["helper", "--", "decision"])
+    graph.main()
+    assert capsys.readouterr().out.split("\n", 1)[1].startswith("<style>")

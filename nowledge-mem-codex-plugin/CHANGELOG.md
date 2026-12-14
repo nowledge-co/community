@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.71] - Unreleased
+
+- Show the local memory graph in Codex Desktop without a separate visualization skill or plugin.
+
 ## [0.1.70] - Unreleased
 
 - Show the memory graph when the chat's visualization folder does not exist yet; the helper now creates it.
