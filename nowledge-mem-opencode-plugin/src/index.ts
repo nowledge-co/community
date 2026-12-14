@@ -456,6 +456,15 @@ export default Plugin.define({
         return { skipped: true, reason: "no_messages", session_id: session.sessionID }
       }
 
+      // The v2 SDK requires an ID for each turn. A shared placeholder can
+      // swallow later messages, and invented IDs can duplicate older saves.
+      if (sdkMessages.some((item) => {
+        const message = item as { type?: string; id?: unknown } | null
+        return (message?.type === "user" || message?.type === "assistant") &&
+          (typeof message.id !== "string" || !message.id.trim())
+      })) {
+        return { error: "Missing OpenCode message ID. Retry with a complete session snapshot." }
+      }
       const threadMessages = toThreadMessages(sdkMessages, captureToolDetails)
       if (threadMessages.length === 0) {
         return { skipped: true, reason: "no_extractable_messages", session_id: session.sessionID }

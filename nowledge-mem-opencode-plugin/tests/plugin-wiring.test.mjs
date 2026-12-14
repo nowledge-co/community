@@ -596,10 +596,20 @@ test("capture uses a count checkpoint only for a proven extension of the created
       await sync("normal", [0, 1, 2, 3])
       assert.deepEqual(appends.at(-1), { ids: ["opencode-msg-2", "opencode-msg-3"], expected: 2 })
       const manual = tools.find(tool => tool.name === "nowledge_mem_save_thread")
+      const complete = snapshot
+      const before = appends.length
+      for (const id of [undefined, "  "]) {
+        snapshot = [...complete, { type: "user", text: "next", id }]
+        const invalid = await manual.execute({}, { sessionID: "normal" })
+        assert.match(JSON.parse(invalid.content).error, /message ID/)
+        assert.equal(appends.length, before)
+      }
+      await sync("normal", [0, 1, 2, 3, 4, 5])
+      assert.deepEqual(appends.at(-1), { ids: ["opencode-msg-4", "opencode-msg-5"], expected: 4 })
       const receipt = await manual.execute({}, { sessionID: "normal" })
       assert.equal(JSON.parse(receipt.content).messages_saved, 0)
       assert.equal(appends.at(-1).expected, undefined)
-      assert.equal(threads.get("opencode-normal").length, 4)
+      assert.equal(threads.get("opencode-normal").length, 6)
 
       // An intervening writer wins. Even an equal-length reconciliation receipt
       // cannot certify the identities behind the next checkpoint.

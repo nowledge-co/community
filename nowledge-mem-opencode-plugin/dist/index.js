@@ -738,6 +738,12 @@ var index_default = Plugin.define({
       if (!sdkMessages || sdkMessages.length === 0) {
         return { skipped: true, reason: "no_messages", session_id: session.sessionID };
       }
+      if (sdkMessages.some((item) => {
+        const message = item;
+        return (message?.type === "user" || message?.type === "assistant") && (typeof message.id !== "string" || !message.id.trim());
+      })) {
+        return { error: "Missing OpenCode message ID. Retry with a complete session snapshot." };
+      }
       const threadMessages = toThreadMessages(sdkMessages, captureToolDetails);
       if (threadMessages.length === 0) {
         return { skipped: true, reason: "no_extractable_messages", session_id: session.sessionID };

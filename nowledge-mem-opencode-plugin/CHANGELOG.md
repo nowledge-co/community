@@ -2,7 +2,7 @@
 
 ## [0.4.12] - Unreleased
 
-- Keep restored OpenCode messages from being appended twice after compaction, history replacement, or manual capture. Existing saved copies are left untouched.
+- Keep restored OpenCode messages from being appended twice after compaction, history replacement, or manual capture. Existing saved copies are left untouched. Incomplete SDK snapshots missing message IDs are rejected without advancing the cursor.
 
 ## [0.4.11] - 2026-11-26
 
