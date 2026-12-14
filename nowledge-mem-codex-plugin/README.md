@@ -626,6 +626,13 @@ to see its full capabilities.
 - [Discord](https://nowled.ge/discord)
 - [GitHub](https://github.com/nowledge-co/community)
 
+### Local graphs in Codex Desktop
+
+The `search-memory` skill uses the chat's writable visualization directory.
+The helper writes a new MiniGraph file and returns a native Codex reference.
+You do not need a separate visualization skill or a Mem connector for this
+path. Terminal sessions keep the text answer.
+
 ### Shared graph skill source
 
 The canonical `explore-graph` skill lives in the generic npx skills package.

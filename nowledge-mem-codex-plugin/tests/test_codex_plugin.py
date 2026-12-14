@@ -130,6 +130,13 @@ class MemoryGraphSkillTests(unittest.TestCase):
         self.assertIn("`explore_graph`", skill)
         self.assertIn("depth=1", skill)
 
+    def test_codex_graph_does_not_require_a_visualization_skill(self):
+        skill = SEARCH_MEMORY_SKILL_PATH.read_text(encoding="utf-8")
+        self.assertIn("desktop_graph.py", skill)
+        self.assertIn("--codex-dir", skill)
+        self.assertNotIn("`visualize`", skill)
+        self.assertNotIn("cursor-content", skill)
+
     def test_search_routes_normal_deep_and_progressive_modes(self):
         skill = SEARCH_MEMORY_SKILL_PATH.read_text(encoding="utf-8")
 

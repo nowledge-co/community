@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.56] - Unreleased
+
+- Update the shared graph helper for Codex. Claude and Grok still use the same output as before.
+
 ## [0.7.55] - Unreleased
 
 - Create the output folder for a memory graph file when it does not exist yet.
