@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.73] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
 ## [0.1.72] - Unreleased
 
 - Test-only: give the Stop command test more time to start Python on slow Windows machines. Nothing changes for users.

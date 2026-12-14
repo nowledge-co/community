@@ -1,5 +1,9 @@
 # Changelog — nowledge-mem-proma-plugin
 
+## [0.1.11] - Unreleased
+
+- Ask agents to inspect fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing, without polling or automatically executing message contents.
+
 ## [0.1.10] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.
