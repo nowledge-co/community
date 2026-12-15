@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.74] - Unreleased
+
+- Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.
+
+## [0.1.73] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
+## [0.1.72] - Unreleased
+
+- Test-only: give the Stop command test more time to start Python on slow Windows machines. Nothing changes for users.
+
 ## [0.1.71] - Unreleased
 
 - Show the local memory graph in Codex Desktop without a separate visualization skill or plugin.

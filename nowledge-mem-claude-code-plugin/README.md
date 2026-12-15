@@ -43,7 +43,10 @@ organization marketplace allowlist). It lists the plugin by a relative path,
 because Claude Desktop hides marketplace entries that point at an external
 source.
 
-Grok Build:
+**Grok Build in the terminal (`grok`):** This package is for terminal
+sessions. If you use the Grok Build desktop editor (formerly Cursor),
+use the [Cursor plugin](../nowledge-mem-cursor-plugin/) for local editor
+sessions instead. The two interfaces use [different hooks](https://docs.grok.com/build/agents-window/hooks).
 
 ```bash
 grok plugin install nowledge-co/community#nowledge-mem-claude-code-plugin --trust
@@ -348,9 +351,16 @@ path before launching Claude Code.
 `--trust` if the hooks are blocked, restart Grok Build, complete one turn, and
 confirm a recent thread with `nmem t search "a phrase from that turn" --source grok`.
 
-**Hooks run but no thread appears:** A successful hook only means the capture
-was handed to `nmem`. The hook now waits for `nmem` to confirm a saved thread
-and records the latest result in `last-capture.json` in the plugin data
+**Grok closes before the conversation saves on Windows:** Run
+`grok plugin update nowledge-mem`, restart Grok Build, and keep Nowledge Mem
+open. With plugin 0.7.58 or later and Mem 0.10.137 or later, the desktop app
+can finish a pending save after Grok exits. Explicit CLI, server, queue or
+Space overrides keep using the original capture path.
+
+**Hooks run but no thread appears:** A successful hook does not prove that
+the thread was saved. A desktop handoff can show as `unconfirmed` while the
+app finishes the save. Check the thread in Mem and the latest hook result
+in `last-capture.json` in the plugin data
 directory (`$GROK_PLUGIN_DATA` or `$CLAUDE_PLUGIN_DATA`). A failed capture also
 writes one line to `nowledge-mem/hook-save/background.log` in the system temp
 directory, with the exact `<nmem> --json t save ...` command (using the configured `NMEM_CLI_PATH` when set) that shows the

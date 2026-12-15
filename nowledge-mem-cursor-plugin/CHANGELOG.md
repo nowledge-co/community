@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.9] - Unreleased
+
+- Show the memory graph in the chat after a Memory search, when Cursor can render it and Mem offers the graph tool. Otherwise the answer stays text.
+
 ## [0.2.8] - Unreleased
 
 - Allow extra time for local Bridge arrival hooks under host load.

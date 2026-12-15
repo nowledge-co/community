@@ -1,8 +1,12 @@
 # Changelog
 
-## [0.7.57] - Unreleased
+## [0.7.58] - Unreleased
 
 - On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.
+
+## [0.7.57] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
 
 ## [0.7.56] - Unreleased
 

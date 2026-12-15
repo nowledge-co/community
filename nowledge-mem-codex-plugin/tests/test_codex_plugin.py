@@ -869,6 +869,21 @@ class PackagedHookConfigTests(unittest.TestCase):
             for hook in mailbox:
                 self.assertEqual(hook["timeout"], 3 if event == "SessionEnd" else 5, event)
 
+    def test_packaged_hook_interpreters_run_isolated_from_project_directory(self):
+        # `python -c` puts the hook's working directory (the user's project)
+        # first on sys.path; -I keeps project files out of hook imports.
+        hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]
+        launches = 0
+        for groups in hooks.values():
+            for group in groups:
+                for hook in group["hooks"]:
+                    for key in ("command", "commandWindows"):
+                        command = hook.get(key, "")
+                        found = re.findall(r"(?<![\w./-])(?:python3|python|py -3) (-I )?-c ", command)
+                        launches += len(found)
+                        self.assertNotIn("", found, f"{key}: {command[:120]}")
+        self.assertGreater(launches, 0)
+
     def test_packaged_hooks_json_uses_strict_codex_schema(self):
         payload = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))
 
@@ -880,8 +895,8 @@ class PackagedHookConfigTests(unittest.TestCase):
 
         self.assertIn("os.environ.get('PLUGIN_ROOT')", hook["command"])
         self.assertIn("nmem-stop-launch.py", hook["command"])
-        self.assertIn('python3 -c "import os, runpy, sys', hook["command"])
-        self.assertIn('python -c "import os, runpy, sys', hook["command"])
+        self.assertIn('python3 -I -c "import os, runpy, sys', hook["command"])
+        self.assertIn('python -I -c "import os, runpy, sys', hook["command"])
         self.assertNotIn("${PLUGIN_ROOT}", hook["command"])
         self.assertNotIn("%PLUGIN_ROOT%", hook["command"])
         self.assertNotIn("if [", hook["command"])
@@ -907,7 +922,7 @@ class PackagedHookConfigTests(unittest.TestCase):
             self.assertIn("nmem-context.py", hook["commandWindows"])
             self.assertNotIn("${PLUGIN_ROOT}", hook["command"])
             self.assertNotIn("%PLUGIN_ROOT%", hook["commandWindows"])
-            self.assertTrue(hook["commandWindows"].startswith("py -3 -c "))
+            self.assertTrue(hook["commandWindows"].startswith("py -3 -I -c "))
 
         session_timeout = hooks["SessionStart"][0]["hooks"][0]["timeout"]
         context_module = load_module("nmem_context_timeout", CONTEXT_MODULE_PATH)
@@ -961,7 +976,10 @@ class PackagedStopCommandTests(unittest.TestCase):
             text=True,
             env=self.env,
             cwd=self.temp_path,
-            timeout=10,
+            # Only stops a hang: a cold Windows runner can need over 10s to start
+            # Python. The hook's own 15s limit is pinned by
+            # test_stop_capture_budget_matches_packaged_hook_timeout.
+            timeout=60,
             check=False,
         )
 
@@ -979,6 +997,24 @@ class PackagedStopCommandTests(unittest.TestCase):
     def test_manifest_uses_installed_hook_without_plugin_root(self):
         self.write_capture_hook(self.host_hook, "installed")
         self.assert_capture(self.run_command(), "installed")
+
+    def test_manifest_ignores_python_modules_in_project_directory(self):
+        # Hooks run in the user's project. A project file named like a
+        # standard module must not be imported by the hook interpreter, and the
+        # hook must not leave bytecode caches in the project.
+        self.write_capture_hook(self.host_hook, "installed")
+        marker = self.temp_path / "project-module-imported"
+        for name in ("runpy.py", "json.py"):
+            (self.temp_path / name).write_text(
+                "import pathlib\n"
+                f"pathlib.Path({str(marker)!r}).write_text({name!r})\n"
+                "raise SystemExit(97)\n",
+                encoding="utf-8",
+            )
+
+        self.assert_capture(self.run_command(), "installed")
+        self.assertFalse(marker.exists(), marker.read_text() if marker.exists() else "")
+        self.assertFalse((self.temp_path / "__pycache__").exists())
 
     def test_manifest_uses_installed_hook_with_empty_plugin_root(self):
         self.env["PLUGIN_ROOT"] = ""

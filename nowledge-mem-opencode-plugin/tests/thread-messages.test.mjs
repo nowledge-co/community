@@ -282,3 +282,12 @@ test("tool state that changes after capture does not force a full replay", () =>
   const edited = toThreadMessages([userMessage, { type: "assistant", id: "msg_turn", content: [{ type: "text", text: "Ran it." }] }])
   assert.equal(selectAcknowledgedDelta(edited, first.next, externalId, threadMessageFingerprint).reset, true)
 })
+
+test("keeps the latest payload in the original position only for matching SDK IDs", () => {
+  const revised = { ...userMessage, text: "revised", files: [] }
+  const anonymous = { ...revised, id: undefined }
+  const messages = toThreadMessages([userMessage, assistantMessage, revised, anonymous, anonymous])
+  assert.equal(messages.length, 4)
+  assert.equal(messages[0].content, "revised")
+  assert.equal(messages[1].metadata.external_id, "opencode-msg-msg_assistant")
+})
