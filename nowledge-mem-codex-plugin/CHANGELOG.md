@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.75] - Unreleased
+
+- Startup guidance calls `read_context_bundle` first, which already includes Working Memory. `read_working_memory` is only a fallback when the bundle tool is not listed, because the bounded Mem tool list does not offer it.
+
 ## [0.1.74] - Unreleased
 
 - Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.

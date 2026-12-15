@@ -5,7 +5,7 @@ This file is the owner handoff for the MiniMax Marketplace form. It is not a run
 ## Package
 
 - Plugin name: `nowledge-mem`
-- Package version: `0.1.3`
+- Package version: `0.1.4`
 - Source: `https://github.com/nowledge-co/community/tree/main/nowledge-mem-minimax-plugin`
 - Manifest: `.minimax-plugin/plugin.json`
 - Operation: `New plugin` until the first submission passes validation.
