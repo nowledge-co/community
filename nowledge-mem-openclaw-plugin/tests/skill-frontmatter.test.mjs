@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { assertSkillFrontmatter } from "../scripts/validate-plugin.mjs";
+import { assertSkillFrontmatter } from "../scripts/skill-frontmatter.mjs";
 
 const SKILLS = ["SKILL.md", "skills/memory-guide/SKILL.md"];
 
