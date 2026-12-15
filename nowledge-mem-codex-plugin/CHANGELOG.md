@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.74] - Unreleased
+
+- Ask Codex to report each Skill it uses, including Skills installed by other tools.
+
 ## [0.1.73] - Unreleased
 
 - Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.

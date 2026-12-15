@@ -6,6 +6,8 @@ For desktop Memory searches, read the bundled search-memory skill first. Keep th
 
 If this session exposes Nowledge Mem MCP tools, prefer them for retrieval and memory writes. Use the plugin skills and direct `nmem` commands for Codex-specific guidance, status checks, real transcript save, and CLI fallback.
 
+After you actually use any Skill, including external Skills, print `nmem-skill-used: <name>` on its own line. Replace <name> with the Skill name. Omit this line for Skills you only discovered or read.
+
 ## Bridge communication
 
 For an explicit request to message another agent, receive a handoff, join a
