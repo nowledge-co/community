@@ -1612,6 +1612,15 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "slock" in by_id["raft"]["aliases"]
     assert by_id["copilot-cli"]["version"] == _read_json(COPILOT_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
     assert by_id["gemini-cli"]["version"] == "0.1.12"
+    assert by_id["grok"]["name"] == "Grok Build CLI"
+    assert by_id["cursor"]["name"] == "Grok Build Desktop (Cursor)"
+    assert by_id["grok-bot"]["name"] == "Grok Bot"
+    for host in ("cursor", "grok"):
+        row = by_id[host]
+        assert row["directory"] in row["install"]["command"]
+        assert row["name"] in row["install"]["agentGuide"]["prompt"]
+        assert f"--from {host} " in row["threadSave"]["historicalCommand"]
+    assert by_id["grok"]["autonomy"]["bootstrap"] == "guided"
     assert by_id["cursor"]["version"] == "0.2.9"
     assert by_id["cursor"]["transport"] == "mcp+hook"
     assert by_id["cursor"]["capabilities"]["autoCapture"] is True

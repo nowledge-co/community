@@ -409,7 +409,7 @@
     },
     {
       "id": "grok",
-      "name": "Grok Build",
+      "name": "Grok Build CLI",
       "category": "coding",
       "type": "plugin",
       "version": "0.7.58",
@@ -419,7 +419,7 @@
         "workingMemory": true,
         "search": true,
         "distill": true,
-        "autoRecall": true,
+        "autoRecall": false,
         "autoCapture": true,
         "graphExploration": false,
         "status": true
@@ -427,34 +427,34 @@
       "graphDisplay": {
         "mode": "none",
         "evidence": "host-verified",
-        "note": "The desktop app 3.34.14 can call explore_graph through a Mem MCP connection, but shows the result as text."
+        "note": "Use text answers in the terminal."
       },
       "threadSave": {
         "method": "cli-native",
         "runtime": "grok",
         "command": "nmem t save --from grok",
         "historicalCommand": "nmem t sync --from grok --all-projects",
-        "note": "The Grok manifest selects six shared skills. The shared Nowledge Mem hook detects Grok Build's hook environment and routes Context Bundle reads and transcript capture as source_app=grok."
+        "note": "Use the read-working-memory skill for context. Capture hooks save terminal sessions as source_app=grok. Desktop editor sessions use cursor."
       },
       "autonomy": {
-        "bootstrap": "automatic",
+        "bootstrap": "guided",
         "recall": "guided",
         "distill": "guided",
         "threads": "automatic-capture",
         "bestResultRequires": [
-          "Install the Grok Build plugin from the community repository subdirectory",
+          "Install the Grok Build CLI plugin from the community repository subdirectory",
           "Keep nmem available on this machine",
-          "Restart Grok Build after install or update",
-          "Run nmem t sync --from grok --all-projects --apply only when you want to import older Grok Build sessions"
+          "Restart Grok Build CLI after install or update",
+          "Run nmem t sync --from grok --all-projects --apply only when you want to import older Grok Build CLI sessions"
         ]
       },
       "install": {
         "command": "grok plugin install nowledge-co/community#nowledge-mem-claude-code-plugin --trust",
         "updateCommand": "grok plugin update nowledge-mem",
-        "detectionHint": "Running as Grok Build; ~/.grok/ exists",
+        "detectionHint": "Grok terminal session (legacy or unified); check GROK_SESSION_ID or the active CLI, not the app name or a directory alone",
         "agentGuide": {
-          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Grok Build. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
-          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明为 Grok Build 安装或更新 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证结果，并总结你改了什么。"
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Grok Build CLI. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明为 Grok Build CLI 安装或更新 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证结果，并总结你改了什么。"
         },
         "docsUrl": "/docs/integrations/grok",
         "supportLevel": "A",
@@ -481,7 +481,7 @@
       },
       "toolNaming": {
         "convention": "cli-direct",
-        "note": "Grok Build uses its own skill list in the shared plugin package; hook scripts detect Grok Build and call nmem with source_app=grok."
+        "note": "Grok Build CLI uses its own skill list in the shared plugin package; hook scripts detect Grok Build CLI and call nmem with source_app=grok."
       },
       "skills": [
         "read-working-memory",
@@ -1544,7 +1544,7 @@
     },
     {
       "id": "cursor",
-      "name": "Cursor",
+      "name": "Grok Build Desktop (Cursor)",
       "category": "coding",
       "type": "plugin",
       "version": "0.2.9",
@@ -1562,7 +1562,7 @@
       "graphDisplay": {
         "mode": "connector-inline",
         "evidence": "static",
-        "note": "Needs a Mem version whose local MCP server offers explore_graph to hosts that render MCP Apps; otherwise Cursor keeps the text answer. The current client (2.0.15) declares that support when it connects, in the terminal too. The Grok Build desktop app 3.34.14, which reads the same ~/.cursor/mcp.json, also declares it but shows explore_graph results as text: its interface has no MCP Apps view. No person has yet seen the card in the app."
+        "note": "Use the graph card only when the editor can render MCP Apps. The Grok Build desktop app 3.34.14, which reads the same ~/.cursor/mcp.json, also declares it but shows explore_graph results as text: its interface has no MCP Apps view. No person has yet seen the card in the app."
       },
       "threadSave": {
         "method": "hook+cli-native",
@@ -1584,10 +1584,10 @@
       "install": {
         "command": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && rm -rf \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
         "updateCommand": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && rm -rf \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
-        "detectionHint": "Running inside Cursor IDE",
+        "detectionHint": "Local Grok Build desktop editor (formerly Cursor), not the grok terminal command",
         "agentGuide": {
-          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Cursor. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
-          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明为 Cursor 安装或更新 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证结果，并总结你改了什么。"
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Grok Build Desktop (Cursor). Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，按其中说明为 Grok Build Desktop (Cursor) 安装或更新 Nowledge Mem。用 nmem status 和 Context Bundle 或 Working Memory 检查验证结果，并总结你改了什么。"
         },
         "docsUrl": "/docs/integrations/cursor",
         "supportLevel": "A",
