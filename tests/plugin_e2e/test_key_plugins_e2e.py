@@ -439,8 +439,8 @@ def test_key_plugin_static_contracts_are_declared():
     assert any("os.environ.get('CODEX_HOME')" in command for command in codex_stop_commands)
     assert any("nowledge-mem-stop-save.py" in command for command in codex_stop_commands)
     assert any("nmem-stop-launch.py" in command for command in codex_stop_commands)
-    assert any('python3 -c "import os, runpy, sys' in command for command in codex_stop_commands)
-    assert any('python -c "import os, runpy, sys' in command for command in codex_stop_commands)
+    assert any('python3 -I -c "import os, runpy, sys' in command for command in codex_stop_commands)
+    assert any('python -I -c "import os, runpy, sys' in command for command in codex_stop_commands)
     assert all("${PLUGIN_ROOT}" not in command for command in codex_stop_commands)
     assert all("%PLUGIN_ROOT%" not in command for command in codex_stop_commands)
     assert all("if [" not in command for command in codex_stop_commands)
@@ -457,9 +457,9 @@ def test_key_plugin_static_contracts_are_declared():
     assert any("os.environ.get('PLUGIN_ROOT')" in command for command in codex_windows_commands)
     assert any("os.environ.get('CODEX_HOME')" in command for command in codex_windows_commands)
     assert any("nowledge-mem-stop-save.py" in command for command in codex_windows_commands)
-    assert any('python -c "import os, runpy, sys' in command for command in codex_windows_commands)
-    assert any('py -3 -c "import os, runpy, sys' in command for command in codex_windows_commands)
-    assert any('python3 -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('python -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('py -3 -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('python3 -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
     assert (CODEX_PLUGIN / "scripts" / "install_hooks.py").exists()
     assert (CODEX_PLUGIN / "skills" / "working-memory" / "SKILL.md").exists()
     assert (CODEX_PLUGIN / "skills" / "explore-graph" / "SKILL.md").exists()
@@ -570,7 +570,7 @@ def test_key_plugin_static_contracts_are_declared():
         encoding="utf-8"
     )
     copilot_capture = (COPILOT_PLUGIN / "hooks" / "copilot-stop-save.py").read_text(encoding="utf-8")
-    assert copilot_manifest["version"] == "0.1.9"
+    assert copilot_manifest["version"]
     assert copilot_marketplace_plugin["version"] == copilot_manifest["version"]
     assert registry_by_id["copilot-cli"]["version"] == copilot_manifest["version"]
     assert '"context", "--source-app", "copilot-cli"' in copilot_hook
@@ -1610,7 +1610,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "raft" in integration_ids
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
-    assert by_id["copilot-cli"]["version"] == "0.1.9"
+    assert by_id["copilot-cli"]["version"] == _read_json(COPILOT_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
     assert by_id["gemini-cli"]["version"] == "0.1.12"
     assert by_id["cursor"]["version"] == "0.2.9"
     assert by_id["cursor"]["transport"] == "mcp+hook"

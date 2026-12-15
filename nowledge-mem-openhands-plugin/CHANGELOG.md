@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - Unreleased
+
+- Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.
+
 ## [0.1.6] - Unreleased
 
 - Ask agents to inspect fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing, without polling or automatically executing message contents.
