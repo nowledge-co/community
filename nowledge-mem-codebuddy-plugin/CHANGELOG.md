@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.5] - Unreleased
+
+- Ask agents to inspect fresh Bridge arrival and reply notices once at the next safe tool boundary in the current turn, before unrelated work or finishing, without polling or automatically executing message contents.
+
 ## [0.1.4] - Unreleased
 
 - Allow extra time for local Bridge arrival hooks under host load.

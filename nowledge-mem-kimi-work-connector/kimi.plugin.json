@@ -1,6 +1,6 @@
 {
   "name": "nowledge-mem",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Cross-tool memory for Kimi Work. Recall past decisions, search prior threads, and import Kimi Work sessions into Nowledge Mem.",
   "keywords": ["memory", "mcp", "skills", "thread-sync"],
   "author": {

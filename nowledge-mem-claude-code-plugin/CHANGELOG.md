@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.57] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
+## [0.7.56] - Unreleased
+
+- Update the shared graph helper for Codex. Claude and Grok still use the same output as before.
+
 ## [0.7.55] - Unreleased
 
 - Create the output folder for a memory graph file when it does not exist yet.
