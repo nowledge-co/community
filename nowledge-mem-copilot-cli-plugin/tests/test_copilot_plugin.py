@@ -81,7 +81,7 @@ def test_hooks_use_cross_shell_python_runner():
     assert commands
     for command in commands:
         assert "copilot-hook.py" in command
-        assert "python3 -c" in command
+        assert "python3 -I -c" in command
         for posix_only in ("function ", "${", "command -v", ">/dev/null", "||", "&&", "if ["):
             assert posix_only not in command
 
