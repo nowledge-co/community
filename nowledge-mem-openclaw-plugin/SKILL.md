@@ -1,3 +1,8 @@
+---
+name: nowledge-mem-openclaw-plugin
+description: Install, configure, verify, or explain the Nowledge Mem OpenClaw plugin. Use only when helping a user set up, configure, troubleshoot, or understand OpenClaw integration with Nowledge Mem.
+---
+
 # Nowledge Mem for OpenClaw
 
 Use this guide when an AI agent is helping a user install, configure, verify, or explain the Nowledge Mem OpenClaw plugin.
