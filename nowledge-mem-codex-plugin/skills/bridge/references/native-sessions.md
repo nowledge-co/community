@@ -12,8 +12,11 @@ identity, permission, proof or readiness. A verified automatic startup result
 supplies the complete `session_args` prefix, including its restored Context.
 Reuse it without creating a Context or updating identity during startup.
 If this installed CLI supports ordinary-login automatic preparation, combine
-`bridge session`, these literal host arguments and `prepare`; it resolves the
-existing role binding or reports the actual missing prerequisite. A separately
+`bridge session`, these literal host arguments and `prepare` under an existing
+approved Context or an explicitly selected communication Space. For a fresh
+mailbox, establish the Space below before invoking Prepare; never rely on an
+ambient default. The CLI restores an existing binding or reports the actual
+missing prerequisite. A separately
 approved named Context remains an exact role/Space constraint, not an enrollment
 action. The original-session observation can also supply `session_args`. Prepend the configured `NMEM_CLI_PATH` executable
 (otherwise `nmem`) and `--json`; append the selected action. Do not evaluate
