@@ -62,7 +62,7 @@ nmem --json context --source-app codex
 
 If this runtime already knows a project or agent lane, add `--space "<space name>"`.
 
-If `read_context_bundle` / `nmem context` is unavailable or the user only asks for the daily briefing, use `read_working_memory` or:
+If the user only asks for the daily briefing, use the Working Memory part of the bundle. If neither `read_context_bundle` nor `nmem context` is available, use `read_working_memory` when it is in the tool list, or:
 
 ```bash
 nmem --json wm read

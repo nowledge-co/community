@@ -65,7 +65,9 @@ def test_minimax_manifest_matches_official_package_contract() -> None:
 
     assert manifest["schemaVersion"] == 1
     assert manifest["name"] == "nowledge-mem"
-    assert manifest["version"] == "0.1.3"
+    registry = read_json(COMMUNITY_ROOT / "integrations.json")
+    minimax = next(item for item in registry["integrations"] if item["id"] == "minimax")
+    assert manifest["version"] == minimax["version"]
     assert manifest["author"] == "Nowledge Labs"
     assert manifest["apps"] == []
     assert manifest["mcpServers"] == ["nowledge-mem-local.mcp.json"]

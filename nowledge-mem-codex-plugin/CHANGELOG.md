@@ -1,8 +1,12 @@
 # Changelog
 
-## [0.1.75] - Unreleased
+## [0.1.76] - Unreleased
 
 - Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery.
+
+## [0.1.75] - Unreleased
+
+- Startup guidance calls `read_context_bundle` first, which already includes Working Memory. `read_working_memory` is only a fallback when the bundle tool is not listed, because the bounded Mem tool list does not offer it.
 
 ## [0.1.74] - Unreleased
 
