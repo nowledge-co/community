@@ -44,7 +44,12 @@ leave the session unbound. A startup `selection_needed` or
 `space_selection_required` result is a selection prerequisite, not an access
 denial. Working Memory and unrelated work continue independently.
 
-Check `bridge session ... prepare --help` for `--space` and `--space-id`.
+Inspect `bridge session ... prepare --help` and the containing client's
+qualified native-Prepare support before using `--space` or `--space-id`.
+Older clients can display inherited global Space flags while rejecting them
+for native Prepare: flag presence alone is not capability evidence. If the
+installed client rejects those selectors, preserve the refusal; never strip
+the selector and retry implicit preparation.
 When supported, append the chosen name with `--space=<chosen-name>` or the exact
 ID with `--space-id=<chosen-id>` to Prepare. An approved `--agent-context`
 already constrains the Space. If this installed CLI lacks these selectors,
