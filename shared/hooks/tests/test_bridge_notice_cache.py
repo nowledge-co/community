@@ -366,6 +366,20 @@ class CacheNoticeTests(unittest.TestCase):
                     response["reason"],
                 )
 
+    def test_connected_mcp_native_snapshot_keeps_one_boundary_hint(self):
+        self.target["native"] = True
+        self.value.update(mailbox_kind="cloud-session", subscription_state="connected")
+        self.save()
+        first = self.response("UserPromptSubmit")
+        hint = first["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(json.dumps([
+            "--agent-context=approved", "bridge", "session", "--host=codex",
+            "--session-id=actual-session", "inbox",
+        ]), hint)
+        self.assertEqual(self.response("PostToolUse"), {})
+        self.assertEqual(self.response("Stop"), {})
+        self.assertEqual(json.loads((self.directory / f"{self.key}.json").read_text()), self.value)
+
     @unittest.skipIf(os.name == "nt", "POSIX fixture executable")
     def test_packaged_lifecycle_only_releases_the_actual_ended_session(self):
         counter = self.root / "lifecycle.json"
