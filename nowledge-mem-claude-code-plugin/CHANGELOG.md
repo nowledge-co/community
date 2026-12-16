@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.59] - Unreleased
+
+- On Windows, Claude Code hooks pick a Python 3 that actually starts. They try `python`, `py -3` and `python3` in order and skip the WindowsApps `python3` Store stub, which made every hook fail with exit code 49 (#1235).
+- When no working Python 3 is found, the `Stop` save hook reports that the session was not saved instead of failing silently.
+
 ## [0.7.58] - Unreleased
 
 - On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.

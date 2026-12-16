@@ -8,15 +8,17 @@ if [ -n "${GROK_SESSION_ID:-}${GROK_HOOK_EVENT:-}${GROK_WORKSPACE_ROOT:-}${GROK_
   exit 0
 fi
 
-PY="$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)"
 # Subagent callers on Windows pass a native path with backslashes.
-SCRIPT="${0%[\\/]*}/nmem-hook-context.py"
-if [ -n "$PY" ] && [ -f "$SCRIPT" ]; then
+HERE="${0%[\\/]*}"
+SCRIPT="$HERE/nmem-hook-context.py"
+NMEM_PY=
+[ -f "$HERE/nmem-python.sh" ] && . "$HERE/nmem-python.sh" && nmem_find_python
+if [ -n "$NMEM_PY" ] && [ -f "$SCRIPT" ]; then
   if [ "${1:-}" = "--hook" ]; then
     shift
-    exec "$PY" "$SCRIPT" "$@"
+    exec "$NMEM_PY" $NMEM_PY_FLAG "$SCRIPT" "$@"
   fi
-  exec "$PY" "$SCRIPT" --raw "$@"
+  exec "$NMEM_PY" $NMEM_PY_FLAG "$SCRIPT" --raw "$@"
 fi
 
 case " $* " in
