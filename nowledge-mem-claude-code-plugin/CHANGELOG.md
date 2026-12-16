@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.59] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery.
+
 ## [0.7.58] - Unreleased
 
 - On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.

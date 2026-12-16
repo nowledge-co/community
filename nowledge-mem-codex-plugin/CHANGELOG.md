@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.75] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery.
+
 ## [0.1.74] - Unreleased
 
 - Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.
