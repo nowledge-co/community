@@ -61,6 +61,12 @@ for that path. For a named window, use the native guide’s version check before
 substitute a shared Agent inbox or infer a native address from an Agent name.
 If the requested target is genuinely ambiguous, clarify that choice once.
 
+First native preparation needs the user's explicit communication Space or an
+existing approved Context. Do not infer it from knowledge scope, environment
+defaults or a window name. Present authorized choices when selection is missing;
+preserve the original Space for existing sessions and pending operations. Follow
+the native reference's capability checks and environment-conflict guidance.
+
 Preparing your own receiving entry needs your approved binding and actual host
 session, not the other participant's identity, address or task. Ask for a peer
 only when sending actually needs a destination.

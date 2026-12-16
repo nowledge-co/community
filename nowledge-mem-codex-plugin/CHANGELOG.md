@@ -2,7 +2,7 @@
 
 ## [0.1.76] - Unreleased
 
-- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery.
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
 
 ## [0.1.75] - Unreleased
 
