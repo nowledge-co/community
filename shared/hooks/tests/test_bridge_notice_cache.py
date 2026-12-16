@@ -17,7 +17,7 @@ NOTICE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(NOTICE)
 
 
-def capture_owned(command, *, env, payload):
+def capture_owned(command, *, env, payload, timeout_seconds=1):
     process = subprocess.Popen(
         command,
         shell=isinstance(command, str),
@@ -28,7 +28,7 @@ def capture_owned(command, *, env, payload):
         text=True,
     )
     try:
-        stdout, stderr = process.communicate(payload, timeout=1)
+        stdout, stderr = process.communicate(payload, timeout=timeout_seconds)
         return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     except subprocess.TimeoutExpired:
         # Retain the parent's process handle until its whole owned tree has
@@ -173,14 +173,25 @@ class CacheNoticeTests(unittest.TestCase):
                 raise sqlite3.OperationalError("database is locked")
             return claim(directory, consumer, token, *args)
 
-        with mock.patch.object(NOTICE, "_claim", side_effect=busy_after_first):
-            first = self.response("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
-        self.assertIn(tokens[0], first)
-        self.assertNotIn(tokens[1], first)
-        second = self.response("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+        # This case owns claim failure, not scheduler or filesystem latency.
+        # The elapsed-budget case separately protects the real deadline.
+        with mock.patch.object(NOTICE.time, "monotonic", return_value=1.0):
+            with mock.patch.object(NOTICE, "_claim", side_effect=busy_after_first):
+                first = self.response("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+            self.assertIn(tokens[0], first)
+            self.assertNotIn(tokens[1], first)
+            second = self.response("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
         self.assertNotIn(tokens[0], second)
         self.assertIn(tokens[1], second)
         self.assertIn("Bridge mail is available", second)
+
+    def test_elapsed_scan_budget_leaves_identity_hint_for_next_boundary(self):
+        with mock.patch.object(NOTICE.time, "monotonic", side_effect=[1.0, 1.151]):
+            self.assertEqual(self.response("UserPromptSubmit"), {})
+        with mock.patch.object(NOTICE.time, "monotonic", return_value=2.0):
+            hint = self.response("UserPromptSubmit")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Bridge mail is available", hint)
+        self.assertIn('"--agent-context=approved", "bridge", "inbox"', hint)
 
     def test_automatically_paired_role_does_not_notify_an_unrelated_window(self):
         self.value["model_notice_scope"] = "session_replies_only"
@@ -607,11 +618,17 @@ class CacheNoticeTests(unittest.TestCase):
         import time
 
         marker = self.root / "nmem-started"
-        executable = self.root / "nmem"
+        executable = self.root / ("nmem.cmd" if os.name == "nt" else "nmem")
         executable.write_text(
-            "#!/bin/sh\n: > " + shlex.quote(str(marker)) + "\nexit 77\n"
+            f'@echo off\n>"{marker}" echo called\nexit /b 77\n' if os.name == "nt"
+            else "#!/bin/sh\n: > " + shlex.quote(str(marker)) + "\nexit 77\n"
         )
         executable.chmod(0o700)
+        sentinel_command = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", str(executable)] if os.name == "nt" else [str(executable)]
+        sentinel = subprocess.run(sentinel_command, capture_output=True, timeout=5, check=False)
+        self.assertEqual(sentinel.returncode, 77, sentinel.stderr)
+        self.assertTrue(marker.exists())
+        marker.unlink()
         counter = 0
         for package, script, host in [
             ("nowledge-mem-codex-plugin", "hooks/nmem-mailbox-stop.py", "codex"),
@@ -662,10 +679,16 @@ class CacheNoticeTests(unittest.TestCase):
                         else ["/bin/sh", "-c", entry["command"]]
                     )
                     command = command or [sys.executable, str(ROOT / package / script)]
+                    # A Windows process may spend over a second starting Python.
+                    # Keep this harness within the existing host hook budget;
+                    # the runtime's 150ms cache scan budget is unchanged.
+                    timeout_seconds = entry.get("timeout", 5) if os.name == "nt" else 1
+                    self.assertLessEqual(timeout_seconds, 5)
                     try:
                         result = capture_owned(
                             command,
                             env=env,
+                            timeout_seconds=timeout_seconds,
                             payload=json.dumps(
                                 {
                                     "hook_event_name": event,
@@ -675,10 +698,9 @@ class CacheNoticeTests(unittest.TestCase):
                             ),
                         )
                     except subprocess.TimeoutExpired as error:
-                        # Preserve the same deadline oracle and identify the actual
-                        # failing launch boundary without touching a real mailbox.
+                        # Identify the actual process boundary without touching mail.
                         self.fail(
-                            f"{package}/{kind}/{event}: configured launch exceeded 1s; stdout={error.stdout!r}; stderr={error.stderr!r}; controls={windows_launch_diagnostics(env) if os.name == 'nt' else []!r}"
+                            f"{package}/{kind}/{event}: configured launch exceeded {timeout_seconds}s; stdout={error.stdout!r}; stderr={error.stderr!r}; controls={windows_launch_diagnostics(env) if os.name == 'nt' else []!r}"
                         )
                     self.assertEqual(
                         result.returncode, 0, (package, kind, event, result.stderr)
