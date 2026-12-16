@@ -9,7 +9,7 @@ Use the connected Nowledge Mem tools as the durable context layer shared with th
 
 ## Start With Context
 
-Near the start of a new session, call `read_context_bundle` once. It contains the resolved owner, Agent identity, active scope, rules, and Working Memory. Use `read_working_memory` only when the lighter daily briefing is enough.
+Near the start of a new session, call `read_context_bundle` once. It contains the resolved owner, Agent identity, active scope, rules, and Working Memory. Bounded Mem tool lists offer only the bundle; call `read_working_memory` only when `read_context_bundle` is not in the tool list.
 
 Do not repeat the startup read in the same session. If the user asks for a fresh or context-free answer, skip it.
 

@@ -297,7 +297,7 @@ When preserving knowledge:
 - Use a handoff save only when the user explicitly asks for a resumable checkpoint or handoff summary.
 ```
 
-For MCP-only agents, use the same policy but replace the commands with the tool names `read_working_memory`, `memory_search`, `thread_search`, `thread_fetch_messages`, `memory_add`, and `memory_update`. Pass `unit_type` to `memory_add` when the type is clear.
+For MCP-only agents, use the same policy but replace the commands with the tool names `read_context_bundle`, `memory_search`, `thread_search`, `thread_fetch_messages`, `memory_add`, and `memory_update`. Pass `unit_type` to `memory_add` when the type is clear.
 
 ### Step 3: Keep The Prompt Direct
 

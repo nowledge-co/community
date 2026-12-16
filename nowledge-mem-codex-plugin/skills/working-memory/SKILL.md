@@ -17,9 +17,9 @@ in an independently verified, explicitly approved context and exact Space; do
 not infer a default identity or Space from the hint. This exception also applies
 when the full startup contract is unavailable.
 
-If this session exposes the Nowledge Mem MCP server and you need the full startup contract, prefer `read_context_bundle`.
+If this session exposes the Nowledge Mem MCP server, call `read_context_bundle`. It already contains Working Memory, so it also answers a request for only the daily briefing. Bounded Mem tool lists offer only the bundle; call `read_working_memory` only when `read_context_bundle` is not in the tool list.
 
-Otherwise use `read_working_memory` for a lightweight daily briefing, or the CLI Context Bundle fallback:
+Without the MCP server, use the CLI Context Bundle fallback:
 
 ```bash
 nmem --json context --source-app codex

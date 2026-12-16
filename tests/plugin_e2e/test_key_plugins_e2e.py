@@ -379,7 +379,7 @@ def test_key_plugin_static_contracts_are_declared():
     )
     assert devin_manifest["version"] == "0.1.6"
     assert registry_by_id["devin"]["version"] == devin_manifest["version"]
-    assert registry_by_id["npx-skills"]["version"] == "0.6.6"
+    assert registry_by_id["npx-skills"]["version"] == "0.6.7"
     assert set(agent_plugin_mcp) == {"$schema", "mcpServers"}
     assert agent_plugin_mcp["$schema"] == "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
     assert agent_plugin_mcp["mcpServers"]["nowledge-mem"] == {
