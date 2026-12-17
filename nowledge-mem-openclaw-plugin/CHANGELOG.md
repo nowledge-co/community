@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.48] - 2026-12-15
+
+- Add the YAML frontmatter that strict Agent Skills parsers require to the root `SKILL.md`, and make `validate-plugin.mjs` enforce a valid, distinct `name` and `description` on both shipped `SKILL.md` files. Fixes https://github.com/nowledge-co/community/issues/1227.
+
 ## [0.8.47] - 2026-11-29
 
 - Register CLI commands in metadata-only hosts without initializing the gateway runtime.
