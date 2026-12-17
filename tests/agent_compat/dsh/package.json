@@ -2,8 +2,11 @@
   "name": "dsh-compat",
   "private": true,
   "dependencies": {
-    "@deepseek-ai/dsh": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm-mock-server": "0.2.2-rc.5",
-    "pnpm": "12.15.0"
+    "@deepseek-ai/dsh": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-llm-mock-server": "0.3.0-rc.3",
+    "@modelcontextprotocol/node": "2.0.0",
+    "@modelcontextprotocol/server": "2.2.0",
+    "pnpm": "12.15.0",
+    "zod": "4.6.6"
   }
 }
