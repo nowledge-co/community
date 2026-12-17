@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.61] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
+
 ## [0.7.60] - Unreleased
 
 - On Windows, Claude Code hooks prefer Python 3.9+ and retain 3.8 as a fallback for basic capture and context. They try `python`, `py -3` and `python3` in order and skip the WindowsApps `python3` Store stub, which made every hook fail with exit code 49 (#1235).

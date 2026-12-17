@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.77] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
+
 ## [0.1.76] - Unreleased
 
 - Codex Desktop now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.

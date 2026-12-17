@@ -12,8 +12,11 @@ identity, permission, proof or readiness. A verified automatic startup result
 supplies the complete `session_args` prefix, including its restored Context.
 Reuse it without creating a Context or updating identity during startup.
 If this installed CLI supports ordinary-login automatic preparation, combine
-`bridge session`, these literal host arguments and `prepare`; it resolves the
-existing role binding or reports the actual missing prerequisite. A separately
+`bridge session`, these literal host arguments and `prepare` under an existing
+approved Context or an explicitly selected communication Space. For a fresh
+mailbox, establish the Space below before invoking Prepare; never rely on an
+ambient default. The CLI restores an existing binding or reports the actual
+missing prerequisite. A separately
 approved named Context remains an exact role/Space constraint, not an enrollment
 action. The original-session observation can also supply `session_args`. Prepend the configured `NMEM_CLI_PATH` executable
 (otherwise `nmem`) and `--json`; append the selected action. Do not evaluate
@@ -29,6 +32,38 @@ installed client lacks them, explain that it needs a containing client version.
 An unsupported Local/self-hosted backend remains outside this Cloud path; do not
 change connections or substitute an Agent inbox. A failed modern request never
 permits a fallback send through an older command.
+
+## Choose a Space before first native preparation
+
+For a new native mailbox, use the user's explicit communication Space choice
+or an existing approved Agent Context that already pins it. An active knowledge
+Space, environment/config default, window name or first roster result is not
+first-use consent. Without an approved choice, use the same connection's
+`nmem spaces list` to present authorized choices and ask which Space to use;
+leave the session unbound. A startup `selection_needed` or
+`space_selection_required` result is a selection prerequisite, not an access
+denial. Working Memory and unrelated work continue independently.
+
+Inspect `bridge session ... prepare --help` and the containing client's
+qualified native-Prepare support before using `--space` or `--space-id`.
+Older clients can display inherited global Space flags while rejecting them
+for native Prepare: flag presence alone is not capability evidence. If the
+installed client rejects those selectors, preserve the refusal; never strip
+the selector and retry implicit preparation.
+When supported, append the chosen name with `--space=<chosen-name>` or the exact
+ID with `--space-id=<chosen-id>` to Prepare. An approved `--agent-context`
+already constrains the Space. If this installed CLI lacks these selectors,
+reuse an existing approved Context or explain the required client capability;
+do not invoke implicit preparation to work around the missing flag.
+
+Existing sessions and pending attempts retain their original Space. Inbox and
+Recover use the same shell settings; never append a preparation-only override
+to those actions. If Prepare reports a conflict, explain that both `NMEM_SPACE`
+and legacy `NMEM_SPACE_ID`, and any applicable configured default, must agree
+with the approved follow-up scope. Preserve the refusal and original binding;
+do not silently unset pins, change global configuration or switch identities.
+Reconcile the reported conflict with the user before retrying the same intended
+preparation. Readiness still requires the actual prepared/delivery result.
 
 ## Contact a window by name
 
@@ -58,7 +93,8 @@ original session and report its next action.
 
 ## Prepare and exchange a contact
 
-For a new receiving entry, append `prepare` to this session's argument vector.
+After establishing the communication Space above, append `prepare` and any
+supported explicit selector to this session's argument vector.
 The CLI owns registration, proof and recovery-capability verification. Read the
 actual result: `state: prepared` and verified delivery readiness are prerequisites
 for describing a usable entry. Registration alone is insufficient. If any part
