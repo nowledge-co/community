@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises'
 for (const spaceField of ['id', 'space_id']) {
 test(`native DSH command/query preview/apply with ${spaceField} roster`, { skip: process.env.DSH_HISTORY_NATIVE_TEST !== 'true' ? 'qualified in the explicit latest-host CI lane' : false }, async () => {
   const { Context, Service } = await import('@deepseek-ai/cordis')
-  const { default: SessionStore } = await import('@deepseek-ai/dsh-session')
+  const { mountSessions, createSession } = await import('./helpers/session.mjs')
   const { default: CommandRuntime } = await import('@deepseek-ai/dsh-commands')
   const { default: SessionQuery } = await import('@deepseek-ai/dsh-session-query')
   const { createUserMessage } = await import('@deepseek-ai/dsh-llm')
@@ -14,10 +14,10 @@ test(`native DSH command/query preview/apply with ${spaceField} roster`, { skip:
   const fibers = []
   const mount = async plugin => { const fiber = ctx.plugin(plugin); fibers.push(fiber); await fiber }
   try {
-    await mount(SessionStore)
+    await mountSessions(mount)
     await mount(CommandRuntime)
-    const owner = ctx.sessions.create('current-qa', { meta: { cwd: '/synthetic' } })
-    const history = ctx.sessions.create('old-qa', { meta: { cwd: '/synthetic' } })
+    const owner = createSession('current-qa', ctx, { cwd: '/synthetic' })
+    const history = createSession('old-qa', ctx, { cwd: '/synthetic' })
     history.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Synthetic history question' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
     class FixturePersistence extends Service {
       constructor(inner) { super(inner, 'sessionPersistence') }

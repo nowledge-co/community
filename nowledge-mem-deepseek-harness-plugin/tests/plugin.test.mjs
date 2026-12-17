@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { setImmediate } from 'node:timers/promises'
 import test from 'node:test'
 import { createUserMessage, createAssistantMessage, createToolResultMessage } from '@deepseek-ai/dsh-llm'
-import { Session } from '@deepseek-ai/dsh-session'
+import { createSession } from './helpers/session.mjs'
 import { assertV4RowAdmission } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { satisfies } from 'semver'
 
@@ -30,7 +30,7 @@ function fixture(config = {}, api = 'execute', searchResponse) {
   const flushes = []
   const warnings = []
   const importFinished = Promise.withResolvers()
-  const session = Session.create('session-1')
+  const session = createSession('session-1')
   const ctx = {
     on: (event, listener) => listeners.set(event, listener),
     logger: { warn: message => warnings.push(message) },
@@ -66,6 +66,17 @@ function fixture(config = {}, api = 'execute', searchResponse) {
   )
   return { session, requests, imports, warnings, importFinished: importFinished.promise, listeners, preStep }
 }
+
+test('the legacy HTTP Space header accepts only IDs it can carry unchanged', () => {
+  const exposed = []
+  const ctx = { on() {}, provide(name, value) { exposed.push([name, value]) } }
+  for (const spaceId of [' research ', '研究', 'with\tseparator']) {
+    assert.throws(() => apply(ctx, { spaceId }), /cannot be sent unchanged/)
+  }
+  assert.deepEqual(exposed, [], 'an unsupported destination must not expose a fallback scope')
+  apply(ctx, { spaceId: 'research notes' })
+  assert.deepEqual(exposed, [['nowledgeMemScope', { spaceId: 'research notes' }]])
+})
 
 test('recall preserves save-only date provenance through the search parser', async () => {
   const host = fixture({ contextOnSessionStart: false }, 'execute', {
@@ -260,7 +271,7 @@ test('peer ranges admit the tested host previews and preserve optional runtime p
   for (const [name, range] of Object.entries(manifest.peerDependencies)) {
     const versions = name === '@deepseek-ai/cordis'
       ? ['4.0.4', '4.0.5-alpha.1']
-      : ['0.1.5-rc.2', '0.1.7-rc.1', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
+      : ['0.1.5-rc.2', '0.1.7-rc.1', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3']
     for (const version of versions) assert.equal(satisfies(version, range), true, `${name}@${version}`)
     assert.equal(manifest.peerDependenciesMeta[name].optional, true)
     assert.equal(satisfies(name === '@deepseek-ai/cordis' ? '5.0.0' : '0.3.0', range), false)

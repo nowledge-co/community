@@ -6,7 +6,7 @@ Switch between Claude Code, Gemini, Cursor, and Codex without losing context. De
 
 ## Inline graph in Codex Desktop
 
-With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
+Ask about a saved decision with `nmem` connected to local Mem or Cloud. When a search finds memories, the desktop plugin shows one inline MiniGraph. Local Mem expands direct neighbors. Cloud shows up to 15 ranked hits, updates between those hits and labels that fit within the 15-node view. Each Space keeps its own links. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
 
 For a project that only needs search and the graph, install the search skill by itself.
 This option requires Python 3, a working local `nmem` CLI and the host's inline widget
@@ -626,7 +626,7 @@ to see its full capabilities.
 - [Discord](https://nowled.ge/discord)
 - [GitHub](https://github.com/nowledge-co/community)
 
-### Local graphs in Codex Desktop
+### CLI graphs in Codex Desktop
 
 The `search-memory` skill uses the chat's writable visualization directory.
 The helper writes a new MiniGraph file and returns a native Codex reference.
