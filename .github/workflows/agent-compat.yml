@@ -1,0 +1,69 @@
+name: Agent compatibility
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/agent-compat.yml"
+      - ".github/dependabot.yml"
+      - ".agents/plugins/marketplace.json"
+      - "tests/agent_compat/**"
+      - "nowledge-mem-codex-plugin/**"
+      - "nowledge-mem-opencode-plugin/**"
+      - "nowledge-mem-openhands-plugin/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/agent-compat.yml"
+      - ".github/dependabot.yml"
+      - ".agents/plugins/marketplace.json"
+      - "tests/agent_compat/**"
+      - "nowledge-mem-codex-plugin/**"
+      - "nowledge-mem-opencode-plugin/**"
+      - "nowledge-mem-openhands-plugin/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tests/agent_compat
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install locked hosts
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm rebuild @opencode/cli --offline
+      - name: Codex marketplace and SessionStart
+        id: codex
+        run: python smoke.py codex
+      - name: OpenCode tool and session registration
+        if: success() || failure() && steps.codex.outcome == 'failure'
+        run: python smoke.py opencode
+
+  openhands:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: OpenHands installation and prompt hooks
+        run: python smoke.py openhands

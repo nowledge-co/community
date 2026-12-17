@@ -1,0 +1,9 @@
+{
+  "name": "agent-compat",
+  "private": true,
+  "dependencies": {
+    "@openai/codex": "0.178.0",
+    "@opencode/cli": "2.5.1",
+    "@opencode/plugin": "2.5.1"
+  }
+}
