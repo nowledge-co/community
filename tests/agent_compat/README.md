@@ -8,13 +8,23 @@ not sandbox arbitrary code.
 
 ```sh
 npm ci --ignore-scripts --no-audit
-npm rebuild @opencode/cli --offline
+npm rebuild @opencode/cli @anthropic-ai/claude-code --offline
+python smoke.py claude
 python smoke.py codex
 python smoke.py opencode
 python -m pip install -r requirements.txt
 python smoke.py openhands
+(cd dsh && npm ci --ignore-scripts --no-audit && node node_modules/pnpm/install.js)
+sh dsh/smoke.sh
 ```
 
+- Claude Code loads the checkout via `--plugin-dir` with tools disabled.
+  Its SessionStart hook must inject the fixture bundle into a local Messages request.
+- DeepSeek Harness uses its own locked CLI and mock server. The plugin's
+  installed-host test packs and installs the bundle, runs a synthetic tool turn
+  in the host sandbox, then checks Bridge context and clean transcript capture.
+  Keep both DSH package versions aligned. If installation rejects an upgrade,
+  check the plugin peer ranges and test the new host before changing support.
 - Codex installs the local marketplace plugin and runs an ephemeral turn.
   The loopback Responses server checks the first request for memory returned by
   the fixture CLI. The temporary MCP URL points to the same fixture and returns

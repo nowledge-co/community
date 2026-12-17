@@ -14,6 +14,81 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 
+def claude(home, run):
+    requests = []
+
+    class Messages(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path.split("?")[0] != "/v1/messages":
+                self.send_error(404)
+                return
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append(body["messages"])
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            message = {
+                "id": "msg_fixture",
+                "type": "message",
+                "role": "assistant",
+                "model": body["model"],
+                "content": [],
+                "stop_reason": None,
+                "usage": {"input_tokens": 10, "output_tokens": 0},
+            }
+            for event in [
+                {"type": "message_start", "message": message},
+                {
+                    "type": "content_block_start",
+                    "index": 0,
+                    "content_block": {"type": "text", "text": ""},
+                },
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {"type": "text_delta", "text": "fixture-ok"},
+                },
+                {"type": "content_block_stop", "index": 0},
+                {
+                    "type": "message_delta",
+                    "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+                    "usage": {"output_tokens": 2},
+                },
+                {"type": "message_stop"},
+            ]:
+                self.wfile.write(
+                    f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode()
+                )
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Messages) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            run(
+                "claude",
+                "--plugin-dir",
+                str(ROOT / "nowledge-mem-claude-code-plugin"),
+                "--strict-mcp-config",
+                "--tools",
+                "",
+                "--no-session-persistence",
+                "--model",
+                "claude-sonnet-4-6",
+                "-p",
+                "Reply OK.",
+                extra_env={
+                    "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}",
+                    "ANTHROPIC_API_KEY": "sk-ant-fixture",
+                    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+                    "DISABLE_AUTOUPDATER": "1",
+                },
+            )
+        finally:
+            server.shutdown()
+    assert any(
+        "fixture-claude-bundle" in json.dumps(messages) for messages in requests
+    ), "Missing Claude SessionStart context in Messages request"
+
+
 def codex(home, run):
     requests = []
 
@@ -122,6 +197,7 @@ if [ "$1" = "--json" ] && [ "$2" = "t" ] && [ "$3" = "create" ]; then
 fi
 case "$*" in
   "--json m search fixture") echo '{"result":"fixture-match"}' ;;
+  *"context --source-app claude-code"*) echo '{"rendered_markdown":"fixture-claude-bundle"}' ;;
   *"context --source-app codex"*) echo '{"content":"fixture-working-memory"}' ;;
   *) echo '{}' ;;
 esac
@@ -134,9 +210,15 @@ esac
             "PATH": f"{home}:{HERE}/node_modules/.bin:{os.environ['PATH']}",
         }
 
-        def run(binary, *args):
+        def run(binary, *args, extra_env=None):
             exe = HERE / "node_modules/.bin" / binary
-            subprocess.run([exe, *args], env=env, cwd=home, check=True, timeout=60)
+            subprocess.run(
+                [exe, *args],
+                env={**env, **(extra_env or {})},
+                cwd=home,
+                check=True,
+                timeout=60,
+            )
 
         if host == "openhands":
             env["PATH"] = f"{home}:{Path(sys.executable).parent}:/usr/bin:/bin"
@@ -150,7 +232,7 @@ esac
             )
             return
         run(host, "--version")
-        {"codex": codex, "opencode": opencode}[host](home, run)
+        {"claude": claude, "codex": codex, "opencode": opencode}[host](home, run)
 
 
 if __name__ == "__main__":

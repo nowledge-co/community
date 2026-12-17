@@ -7,6 +7,8 @@ on:
       - ".github/dependabot.yml"
       - ".agents/plugins/marketplace.json"
       - "tests/agent_compat/**"
+      - "nowledge-mem-claude-code-plugin/**"
+      - "nowledge-mem-deepseek-harness-plugin/**"
       - "nowledge-mem-codex-plugin/**"
       - "nowledge-mem-opencode-plugin/**"
       - "nowledge-mem-openhands-plugin/**"
@@ -17,6 +19,8 @@ on:
       - ".github/dependabot.yml"
       - ".agents/plugins/marketplace.json"
       - "tests/agent_compat/**"
+      - "nowledge-mem-claude-code-plugin/**"
+      - "nowledge-mem-deepseek-harness-plugin/**"
       - "nowledge-mem-codex-plugin/**"
       - "nowledge-mem-opencode-plugin/**"
       - "nowledge-mem-openhands-plugin/**"
@@ -44,15 +48,36 @@ jobs:
         with:
           node-version: "24"
       - name: Install locked hosts
+        id: install
         run: |
           npm ci --ignore-scripts --no-audit
-          npm rebuild @opencode/cli --offline
+          npm rebuild @opencode/cli @anthropic-ai/claude-code --offline
       - name: Codex marketplace and SessionStart
-        id: codex
         run: python smoke.py codex
       - name: OpenCode tool and session registration
-        if: success() || failure() && steps.codex.outcome == 'failure'
+        if: "!cancelled() && steps.install.outcome == 'success'"
         run: python smoke.py opencode
+      - name: Claude Code plugin and SessionStart
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: python smoke.py claude
+
+  deepseek-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install locked DSH and matching mock server
+        working-directory: tests/agent_compat/dsh
+        run: |
+          npm ci --ignore-scripts --no-audit
+          node node_modules/pnpm/install.js
+      - name: Test installed headless plugin and thread capture
+        run: sh dsh/smoke.sh
 
   openhands:
     runs-on: ubuntu-latest
