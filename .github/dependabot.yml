@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /tests/agent_compat
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "@openai/codex"
+      - dependency-name: "@opencode/cli"
+      - dependency-name: "@opencode/plugin"
+    groups:
+      opencode:
+        patterns: ["@opencode/*"]
+  - package-ecosystem: pip
+    directory: /tests/agent_compat
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: openhands-sdk
