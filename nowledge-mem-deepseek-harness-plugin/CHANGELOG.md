@@ -1,8 +1,13 @@
 # Changelog
 
-## [0.2.4] - Unreleased
+## [0.2.5] - Unreleased
+
+- Support DSH 0.3.0-rc.1 through rc.3, including native session capture and history backfill. Thanks to @Zephinel for the initial compatibility fix.
+
+## [0.2.4]
 
 - Allow extra time for local Bridge notice checks under host load.
+- Use the profile's selected Space when agents save or search memories through MCP.
 
 ## 0.2.3 - 2026-11-26
 

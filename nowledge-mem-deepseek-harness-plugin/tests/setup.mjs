@@ -7,4 +7,5 @@ process.env.DSH_HOME = root
 for (const key of Object.keys(process.env)) {
   if (key.startsWith('NMEM_') || key.startsWith('NOWLEDGE_')) delete process.env[key]
 }
+process.env.NMEM_CLI_CONFIG_DIR = root
 process.on('exit', () => rmSync(root, { recursive: true, force: true }))
