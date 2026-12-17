@@ -18,14 +18,27 @@ nmem_find_python() {
     [ -n "$nmem_path" ] || continue
     nmem_flag=
     [ "$nmem_name" = py ] && nmem_flag=-3
-    # Also rejects a `python` that is still Python 2.
-    if "$nmem_path" $nmem_flag -c 'import sys; sys.exit(sys.version_info[0] < 3)' >/dev/null 2>&1; then
-      NMEM_PY="$nmem_path"
-      NMEM_PY_FLAG="$nmem_flag"
+    # The hooks use assignment expressions (3.8+). Skill outcome reporting
+    # also evaluates tuple[str, str] at import time (3.9+).
+    nmem_tier=$("$nmem_path" $nmem_flag -c '
+import sys
+if sys.version_info >= (3, 9):
+    sys.stdout.write("full")
+elif sys.version_info >= (3, 8):
+    sys.stdout.write("basic")
+' </dev/null 2>/dev/null) || continue
+    case "$nmem_tier" in
+      full) ;;
+      basic) [ -z "$NMEM_PY" ] || continue ;;
+      *) continue ;;
+    esac
+    NMEM_PY="$nmem_path"
+    NMEM_PY_FLAG="$nmem_flag"
+    if [ "$nmem_tier" = full ]; then
       return 0
     fi
   done
-  return 1
+  [ -n "$NMEM_PY" ]
 }
 
 nmem_python_main() {
@@ -41,7 +54,7 @@ nmem_python_main() {
     exec "$NMEM_PY" $NMEM_PY_FLAG "$nmem_script" "$@"
   fi
   if [ -n "$nmem_notify" ]; then
-    echo "[Nowledge Mem] No working Python 3 was found (tried python, py -3, python3), so this session was not saved to Mem." >&2
+    echo "[Nowledge Mem] No working Python 3.8+ was found (tried python, py -3, python3), so this session was not saved to Mem." >&2
     exit 1
   fi
   exit 0

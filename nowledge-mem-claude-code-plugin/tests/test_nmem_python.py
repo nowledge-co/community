@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,11 +19,19 @@ STUB = (
     "Microsoft Store' >&2\n"
     "exit 49\n"
 )
-WORKING = (
-    "#!/bin/sh\n"
-    "for arg in \"$@\"; do [ \"$arg\" = -c ] && exit 0; done\n"
-    "echo \"ran:{name} $*\"\n"
-)
+
+
+def _interpreter(name: str, version: str = "3, 12") -> str:
+    # Run the actual probe against a simulated version, without installing old Pythons.
+    return f"""#!/bin/sh
+args="$*"
+[ "$1" != -3 ] || shift
+if [ "$1" = -c ]; then
+  exec "$TEST_PYTHON" -I -c "import sys; sys.version_info = ({version}); $2"
+fi
+IFS= read -r payload
+echo "ran:{name} $payload $args"
+"""
 
 
 def _shell() -> str:
@@ -35,7 +44,7 @@ def _fake_bin(tmp_path: Path, working: str | None) -> Path:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     for name in ("python3", "python", "py"):
-        body = WORKING.format(name=name) if name == working else STUB
+        body = _interpreter(name) if name == working else STUB
         path = bin_dir / name
         path.write_text(body, encoding="utf-8", newline="\n")
         path.chmod(0o755)
@@ -48,9 +57,11 @@ def _run(tmp_path: Path, bin_dir: Path, *args: str) -> subprocess.CompletedProce
     env = os.environ.copy()
     # Only the fake interpreters are reachable.
     env["PATH"] = str(bin_dir)
+    env["TEST_PYTHON"] = Path(sys.executable).as_posix()
     return subprocess.run(
         [_shell(), str(HELPER), *args[:-1], str(script), args[-1]],
         env=env,
+        input="fixture-stdin\n",
         text=True,
         capture_output=True,
         timeout=15,
@@ -85,12 +96,43 @@ def test_helper_reports_missing_python_when_asked(tmp_path):
 def test_helper_prefers_python_over_python3(tmp_path):
     bin_dir = _fake_bin(tmp_path, "python")
     (bin_dir / "python3").write_text(
-        WORKING.format(name="python3"), encoding="utf-8", newline="\n"
+        _interpreter("python3"), encoding="utf-8", newline="\n"
     )
 
     result = _run(tmp_path, bin_dir, "--event")
 
     assert result.stdout.startswith("ran:python "), result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("versions", "selected"),
+    [
+        ({"python": "3, 7", "python3": "3, 12"}, "python3"),
+        ({"python": "3, 8", "py": "3, 9"}, "py"),
+        ({"python": "3, 8", "python3": "3, 8"}, "python"),
+        ({"py": "3, 8", "python3": "3, 7"}, "py"),
+        ({"python": "2, 7", "python3": "3, 7"}, None),
+    ],
+)
+def test_version_selection_preserves_hook_input(tmp_path, versions, selected):
+    bin_dir = _fake_bin(tmp_path, None)
+    for name, version in versions.items():
+        (bin_dir / name).write_text(
+            _interpreter(name, version), encoding="utf-8", newline="\n"
+        )
+
+    result = _run(tmp_path, bin_dir, "--notify-missing", "--detach")
+
+    if selected is None:
+        assert result.returncode == 1
+        assert "not saved" in result.stderr
+        assert not result.stdout
+        return
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith(f"ran:{selected} fixture-stdin ")
+    assert result.stdout.count("ran:") == 1
+    assert (" -3 " in result.stdout) == (selected == "py")
+    assert result.stdout.rstrip().endswith("--detach")
 
 
 def test_packaged_hooks_never_pick_python_by_name_lookup():
