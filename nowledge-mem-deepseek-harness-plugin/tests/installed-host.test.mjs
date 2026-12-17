@@ -18,7 +18,8 @@ test('installed DSH exposes the Bridge notice and drains clean capture before ex
       `appendFileSync(${JSON.stringify(commands)},JSON.stringify(args)+"\\n")`,
       'if(process.env.NMEM_API_KEY!=="synthetic-required-key") { process.stderr.write("missing expected fixture authentication"); process.exit(1) }',
       'if(args[1]==="context") console.log(JSON.stringify({working_memory:"Synthetic injected context"}))',
-      'else if(args[1]==="t" && args[2]==="import") {',
+      'else if(args[1]==="m" && args[2]==="search" && args.at(-1)==="Recall the prior decision for this project.") console.log(JSON.stringify({memories:[{id:"qa",content:"Synthetic recalled decision"}]}))',
+    'else if(args[1]==="t" && args[2]==="import") {',
       'const payload=JSON.parse(readFileSync(args[args.indexOf("--file")+1],"utf8"))',
       `appendFileSync(${JSON.stringify(receipt)},JSON.stringify(payload)+"\\n")`,
       'console.log(JSON.stringify({success:true,results:[{success:true,message_count:payload.messages.length}]}))',
@@ -28,9 +29,9 @@ test('installed DSH exposes the Bridge notice and drains clean capture before ex
     // owned fixture root ESM so the stub uses exactly the current Node runtime.
     await writeFile(join(root, 'package.json'), '{"type":"module"}')
     const patch = join(root, 'qa.patch.yml')
-    await writeFile(patch, `- id: session-title-llm\n  disabled: true\n- id: session-telemetry-otel\n  disabled: true\n- id: nowledge-mem-mcp\n  disabled: true\n- id: nowledge-mem\n  config:\n    cliPath: ${JSON.stringify(stub)}\n    contextOnSessionStart: true\n    recallOnPrompt: false\n    syncOnTurnEnd: true\n`)
+    await writeFile(patch, `- id: session-title-llm\n  disabled: true\n- id: session-telemetry-otel\n  disabled: true\n- id: nowledge-mem-mcp\n  disabled: true\n- id: nowledge-mem\n  config:\n    cliPath: ${JSON.stringify(stub)}\n    contextOnSessionStart: true\n    recallOnPrompt: true\n    syncOnTurnEnd: true\n`)
     model = await startMockLlmServer({ sequence: ['tool_call_success', 'reasoning_success'], successText: 'Synthetic final reply.', reasoningText: 'Synthetic private reasoning.', toolName: 'bash', toolArguments: JSON.stringify({ description: 'Print synthetic marker', command: "printf 'Synthetic tool-only marker'" }) })
-    const result = await run([cli, 'headless', '--patch', patch, '--json', '--approval-policy', 'never', 'Synthetic installed-host question.'], {
+    const result = await run([cli, 'headless', '--patch', patch, '--json', '--approval-policy', 'never', 'Recall the prior decision for this project.'], {
       ...env, DEEPSEEK_API_KEY: 'synthetic-only', DEEPSEEK_BASE_URL: model.baseURL,
       NMEM_API_URL: 'http://127.0.0.1:1', NMEM_MCP_URL: 'http://127.0.0.1:1/mcp', NMEM_API_KEY: 'synthetic-required-key',
       NMEM_BRIDGE_INBOX_ON_START: '1', NMEM_AGENT_CONTEXT: 'synthetic-private-context',
@@ -46,13 +47,14 @@ test('installed DSH exposes the Bridge notice and drains clean capture before ex
       const messages = JSON.stringify(request.body.messages)
       assert.equal(messages.match(/<nowledge_bridge_startup>/gu)?.length, 1)
       assert.match(messages, /Synthetic injected context/u)
+      assert.match(messages, /Synthetic recalled decision/u)
       assert.doesNotMatch(messages, /synthetic-private-context|synthetic-required-key/u)
     }
-    assert.deepEqual((await readFile(commands, 'utf8')).trim().split('\n').map(JSON.parse).map(args => args[1]), ['context', 't'])
+    assert.deepEqual((await readFile(commands, 'utf8')).trim().split('\n').map(JSON.parse).map(args => args[1]), ['context', 'm', 't'])
     const payloads = (await readFile(receipt, 'utf8')).trim().split('\n').map(JSON.parse)
     assert.equal(payloads.length, 1)
-    assert.deepEqual(payloads[0].messages.map(row => [row.role, row.content]), [['user', 'Synthetic installed-host question.'], ['assistant', 'Synthetic final reply.']])
-    assert.doesNotMatch(JSON.stringify(payloads), /Synthetic injected context|Synthetic private reasoning|Synthetic tool-only marker|nowledge_bridge_startup|synthetic-private-context/u)
+    assert.deepEqual(payloads[0].messages.map(row => [row.role, row.content]), [['user', 'Recall the prior decision for this project.'], ['assistant', 'Synthetic final reply.']])
+    assert.doesNotMatch(JSON.stringify(payloads), /Synthetic recalled decision|Synthetic injected context|Synthetic private reasoning|Synthetic tool-only marker|nowledge_bridge_startup|synthetic-private-context/u)
   } finally {
     await model?.close()
   }

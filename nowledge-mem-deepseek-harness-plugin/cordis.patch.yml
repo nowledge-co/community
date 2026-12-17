@@ -18,6 +18,8 @@
 
     - id: nowledge-mem-mcp
       name: '@deepseek-ai/dsh-mcp-client'
+      # Reload with the native row so a running profile never keeps its old Space.
+      inject: [nowledgeMemScope]
       config:
         serverName: nowledge_mem
         transport: streamable-http
@@ -31,6 +33,7 @@
             'X-NMEM-API-Key': process.env.NMEM_API_KEY,
             'X-NMEM-Agent-ID': process.env.NMEM_AGENT_ID,
             'X-NMEM-Host-Agent-ID': process.env.NMEM_HOST_AGENT_ID,
+            'X-Nmem-Space-Id': ctx.get('nowledgeMemScope').spaceId,
           }).filter(([, value]) => typeof value === 'string' && value.length > 0))
         failOnStartupError: false
         startupTimeoutMs: 8000
