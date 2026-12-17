@@ -1,0 +1,9 @@
+{
+  "name": "dsh-compat",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-mock-server": "0.2.2-rc.5",
+    "pnpm": "12.15.0"
+  }
+}
