@@ -63,7 +63,8 @@ ROUTING_GUIDANCE = """## Nowledge Mem routing
 
 Codex local Memory and Nowledge Mem are separate. Treat Codex local Memory as a convenient local hint; use Nowledge Mem as the source for cross-tool context, current Working Memory, exact prior threads, and sourced decisions. For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted Nowledge memory or thread search before concluding. Do not skip that search only because Codex local Memory contains a related summary. Prefer Nowledge MCP tools when available and distill durable new decisions back to Nowledge Mem.
 """
-PROMPT_ROUTING_GUIDANCE = """Codex local Memory is only a local hint. For continuation, review, regression, release, connector, prior-decision, cross-tool, or exact-history work, search Nowledge memory or threads once before concluding; do not let a Codex Memory summary replace that search."""
+PROMPT_ROUTING_GUIDANCE = """Codex local Memory is only a local hint. For continuation, review, regression, release, connector, prior-decision, cross-tool, or exact-history work, search Nowledge memory or threads once before concluding; do not let a Codex Memory summary replace that search.
+On Codex Desktop, follow search-memory before CLI Memory searches (local or Cloud). Use its desktop_graph.py helper and include the returned graph reference in the final reply."""
 SUBAGENT_ROUTING_GUIDANCE = """### Isolated subagent boundary
 
 You are working in an isolated subagent context. For continuation or

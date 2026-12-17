@@ -4,7 +4,7 @@
 
 ## Inline graph in Claude Desktop Code
 
-With local Nowledge Mem and `nmem` available, ask about a saved decision. When the desktop host offers its inline widget, the plugin can show the related memories in the reply. The graph uses the same CLI connection as the search. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer and do not call a graph tool or open a page unless you ask to see the graph.
+Ask about a saved decision with `nmem` connected to local Mem or Cloud. When a search finds memories, the desktop plugin shows one inline MiniGraph. Local Mem expands direct neighbors. Cloud shows up to 15 ranked hits, updates between those hits and labels that fit within the 15-node view. Each Space keeps its own links. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer and do not call a graph tool or open a page unless you ask to see the graph.
 
 The graph route lives in the Claude-only `claude-memory-graph` skill. Grok Build does not load it, and the shared `search-memory` skill stays host-neutral.
 

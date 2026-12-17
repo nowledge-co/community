@@ -30,10 +30,11 @@ test('installed DSH MCP tools, resources and connection recovery', {
     '}',
   ].join('\n'))
   // Exercise the installed bundle's MCP row and its default timeouts unchanged.
-  await writeFile(patch, `- id: session-title-llm\n  disabled: true\n- id: session-telemetry-otel\n  disabled: true\n- insert:\n    - id: mcp-lifecycle-observer\n      name: ${JSON.stringify(observer)}\n- id: nowledge-mem\n  config:\n    contextOnSessionStart: false\n    recallOnPrompt: false\n    syncOnTurnEnd: false\n`)
-  const run = async (fixture, modelURL, observe) => {
+  const writePatch = profileSpace => writeFile(patch, `- id: session-title-llm\n  disabled: true\n- id: session-telemetry-otel\n  disabled: true\n- insert:\n    - id: mcp-lifecycle-observer\n      name: ${JSON.stringify(observer)}\n- id: nowledge-mem\n  config:\n    contextOnSessionStart: false\n    recallOnPrompt: false\n    syncOnTurnEnd: false\n${profileSpace === undefined ? '' : `    spaceId: ${JSON.stringify(profileSpace)}\n`}`)
+  const run = async (fixture, modelURL, { observe, ambientSpace, legacySpace, profileSpace, expectedSpace } = {}) => {
+    await writePatch(profileSpace)
     const result = await host.run([host.cli, 'headless', '--patch', patch, '--json', '--approval-policy', 'never', 'Read the synthetic memory fixture.'], {
-      ...host.env, DEEPSEEK_API_KEY: 'synthetic-only', DEEPSEEK_BASE_URL: modelURL,
+      ...host.env, NMEM_SPACE: ambientSpace, NMEM_SPACE_ID: legacySpace, DEEPSEEK_API_KEY: 'synthetic-only', DEEPSEEK_BASE_URL: modelURL,
       NMEM_API_URL: 'http://127.0.0.1:1', NMEM_MCP_URL: fixture.url, NMEM_API_KEY: 'synthetic-required-key',
       HTTP_PROXY: 'http://127.0.0.1:1', HTTPS_PROXY: 'http://127.0.0.1:1', NO_PROXY: '127.0.0.1,localhost', NODE_USE_ENV_PROXY: '1',
     }, observe)
@@ -44,6 +45,7 @@ test('installed DSH MCP tools, resources and connection recovery', {
       assert.equal(headers['x-nmem-api-key'], 'synthetic-required-key')
       assert.equal(headers['x-nmem-tool-set'], 'external-agent')
       assert.equal(headers['x-nowledge-tool-schema-profile'], 'slim')
+      assert.equal(headers['x-nmem-space-id'], expectedSpace)
     }
     return { ...result, results: result.stdout.trim().split('\n').map(JSON.parse).filter(event => event.type === 'tool_result') }
   }
@@ -106,13 +108,13 @@ test('installed DSH MCP tools, resources and connection recovery', {
       fixture.state.mode = 'healthy'
       await ready
     })
-    const result = await run(fixture, modelURL, chunk => {
+    const result = await run(fixture, modelURL, { observe: chunk => {
       output += chunk
       if (!reconnected && /NMEM_MCP_RECONNECTED/u.test(output)) {
         reconnected = true
         lifecycle.emit('reconnected')
       }
-    })
+    } })
     assert.ok(startupElapsed !== undefined)
     assert.ok(reconnected, result.stderr)
     assert.match(output, /NMEM_MCP_STARTUP_TIMED_OUT/u)
@@ -120,4 +122,18 @@ test('installed DSH MCP tools, resources and connection recovery', {
     assert.match(result.results[0].result, /Synthetic resource memory/u)
     assert.ok(model.requests[1].body.tools.some(tool => tool.name === ping))
   })
+
+  for (const [description, options] of [
+    ['uses the ambient Space', { ambientSpace: 'fixture-writing', expectedSpace: 'fixture-writing' }],
+    ['prefers the profile Space', { ambientSpace: 'fixture-writing', profileSpace: 'fixture-research', expectedSpace: 'fixture-research' }],
+    ['uses the ambient Space when the profile value is blank', { ambientSpace: 'fixture-writing', profileSpace: '  ', expectedSpace: 'fixture-writing' }],
+    ['matches the CLI fallback for NMEM_SPACE_ID', { legacySpace: 'fixture-research', expectedSpace: 'fixture-research' }],
+  ]) {
+    await t.test(description, async t => {
+      const fixture = await startMcpFixture(t)
+      const model = await modelFor(t, ping)
+      const result = await run(fixture, model.baseURL, options)
+      assert.equal(result.results[0]?.status, 'completed')
+    })
+  }
 })

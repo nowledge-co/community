@@ -61,7 +61,8 @@ def _run(tmp_path: Path, bin_dir: Path, *args: str) -> subprocess.CompletedProce
     return subprocess.run(
         [_shell(), str(HELPER), *args[:-1], str(script), args[-1]],
         env=env,
-        input="fixture-stdin\n",
+        # Avoid text-mode CRLF translation in Windows Git Bash.
+        input="fixture-stdin",
         text=True,
         capture_output=True,
         timeout=15,

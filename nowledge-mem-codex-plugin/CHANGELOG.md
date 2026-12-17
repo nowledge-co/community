@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.76] - Unreleased
+
+- Codex Desktop now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.
+
 ## [0.1.75] - Unreleased
 
 - Startup guidance calls `read_context_bundle` first, which already includes Working Memory. `read_working_memory` is only a fallback when the bundle tool is not listed, because the bounded Mem tool list does not offer it.

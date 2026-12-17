@@ -34,6 +34,16 @@
   prove this. When the evidence is missing, do not send the IDs, even as a
   probe.
 
+## Cloud CLI results in desktop chats
+
+The desktop helper builds a Cloud MiniGraph from the single authorized search
+response. It takes up to 15 ranked hits, including isolated memories. Show
+updates only between returned hits in the same Space. Fill remaining slots
+with label memberships from matching label ID and name arrays, shared labels
+first. Label identity stays separate across Spaces even in a multi-Space
+search. Missing Space evidence keeps the text answer. Never send these hits to
+an expansion route or a second connector.
+
 ## Display by host capability
 
 Pick the first path the host actually supports. Do not search again, switch
@@ -41,7 +51,7 @@ accounts or ask the user to configure a new connector to show a graph.
 
 | Mode | Host | Display |
 | --- | --- | --- |
-| `local-inline` | Desktop GUI with a local CLI and its own inline view | Run the bundled `desktop_graph.py` helper once. It performs the search, expands the exact seeds on the same local endpoint and returns a MiniGraph fragment for the host's inline view. |
+| `local-inline` | Desktop GUI with a local CLI and its own inline view | Run the bundled `desktop_graph.py` helper once. It expands local seeds on the same local endpoint or uses the Cloud response above, then returns one inline MiniGraph. |
 | `connector-inline` | Host whose already configured Mem MCP connection renders MCP App cards | Call that connection's `explore_graph` after its own search. A host's built-in display tool is not a Mem MCP connection. |
 | `text-related` | Host without an inline view that exposes related-memory tools | List related memories in text when asked. |
 | `on-request` | Host that shows or links a graph only when the user asks | Keep the text answer by default. |

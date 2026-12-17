@@ -1,9 +1,13 @@
 # Changelog
 
-## [0.7.59] - Unreleased
+## [0.7.60] - Unreleased
 
 - On Windows, Claude Code hooks prefer Python 3.9+ and retain 3.8 as a fallback for basic capture and context. They try `python`, `py -3` and `python3` in order and skip the WindowsApps `python3` Store stub, which made every hook fail with exit code 49 (#1235).
-- When no working Python 3 is found, the `Stop` save hook reports that the session was not saved instead of failing silently.
+- When no working Python 3.8+ is found, the `Stop` save hook reports that the session was not saved instead of failing silently.
+
+## [0.7.59] - Unreleased
+
+- Claude Desktop Code now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.
 
 ## [0.7.58] - Unreleased
 
