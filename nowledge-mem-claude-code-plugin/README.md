@@ -58,7 +58,7 @@ hooks are registered. Grok can load skills from an enabled plugin while
 still blocking hooks from an untrusted plugin, so skill visibility alone is
 not a capture check.
 
-**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Lifecycle hooks also need `python3` or `python` available on the same machine:
+**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Claude Code hooks probe `python`, `py -3`, then `python3`. They prefer Python 3.9 or later and can use Python 3.8 without skill outcome reporting. Grok hooks still need `python3` or `python` on the same machine:
 
 ```bash
 pip install nmem-cli    # or: pipx install nmem-cli
