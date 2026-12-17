@@ -593,7 +593,7 @@ def test_key_plugin_static_contracts_are_declared():
 
     gemini_pkg = _read_json(GEMINI_PLUGIN / "package.json")
     gemini_hook = (GEMINI_PLUGIN / "hooks" / "session-start.mjs").read_text(encoding="utf-8")
-    assert gemini_pkg["version"] == "0.1.12"
+    assert gemini_pkg["version"] == registry_by_id["gemini-cli"]["version"]
     assert "context', '--source-app', 'gemini-cli'" in gemini_hook
     assert "NMEM_AGENT_ID" in gemini_hook
     assert "NMEM_HOST_AGENT_ID" in gemini_hook
@@ -1611,7 +1611,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
     assert by_id["copilot-cli"]["version"] == _read_json(COPILOT_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
-    assert by_id["gemini-cli"]["version"] == "0.1.12"
+    assert by_id["gemini-cli"]["version"] == _read_json(GEMINI_PLUGIN / "gemini-extension.json")["version"]
     assert by_id["grok"]["name"] == "Grok Build CLI"
     assert by_id["cursor"]["name"] == "Grok Build Desktop (Cursor)"
     assert by_id["grok-bot"]["name"] == "Grok Bot"
