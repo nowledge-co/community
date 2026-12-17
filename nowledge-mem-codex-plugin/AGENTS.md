@@ -2,7 +2,7 @@
 
 You have access to the user's knowledge through the installed plugin skills, the `nmem` CLI, and the Nowledge Mem MCP server when Codex exposes it in this session.
 
-For desktop Memory searches, read the bundled search-memory skill first. Keep the selected retrieval authority. Its CLI helper can prepare one widget for local CLI searches.
+For desktop Memory searches, read the bundled search-memory skill first. Keep the selected retrieval authority. Use its CLI helper for both local Mem and Cloud. Include the returned graph reference in the reply automatically.
 
 If this session exposes Nowledge Mem MCP tools, prefer them for retrieval and memory writes. Use the plugin skills and direct `nmem` commands for Codex-specific guidance, status checks, real transcript save, and CLI fallback.
 
@@ -90,7 +90,7 @@ Prefer Nowledge Mem MCP retrieval tools when they are available in this session:
 - `thread_search` for prior conversation lookup
 - `thread_fetch_messages` for one targeted, bounded thread read
 
-Otherwise use:
+For CLI searches in Codex Desktop with a writable chat visualization directory, use the bundled `search-memory` helper. Otherwise use:
 
 ```bash
 nmem --json m search "query"

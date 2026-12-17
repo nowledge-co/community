@@ -1116,6 +1116,8 @@ class ContextHookTests(unittest.TestCase):
         self.assertEqual(output["hookEventName"], "UserPromptSubmit")
         self.assertIn("Codex local Memory", output["additionalContext"])
         self.assertNotIn("Current Nowledge context", output["additionalContext"])
+        for term in ("search-memory", "Cloud", "desktop_graph.py", "graph reference"):
+            self.assertIn(term, output["additionalContext"])
 
     def test_subagent_start_injects_bounded_context_and_boundary(self):
         stdout = io.StringIO()

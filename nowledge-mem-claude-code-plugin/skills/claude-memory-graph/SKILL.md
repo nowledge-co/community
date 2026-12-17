@@ -24,7 +24,7 @@ Outside Claude Desktop Code, keep the text answer. Do not call
 unless the user asks to see the graph. On that request, continue with the
 connector path below.
 
-## 2. Desktop widget for local CLI results
+## 2. Desktop widget for local and Cloud CLI results
 
 Load this skill before the search. Run the bundled helper for that search:
 
@@ -35,7 +35,8 @@ python3 "<skill-directory>/desktop_graph.py" -- "query" -n 5
 The helper next to this SKILL.md runs one ordinary `nmem --json m search`. Use
 the same CLI environment, query, limits, filters and Space as the requested
 search. If NMEM_CLI_PATH is set, the helper uses it. It prints the original
-search result first. For a local owner connection it also expands the exact
+search result first. For Cloud, show the widget built from the same response,
+even for isolated hits. For a local owner connection it also expands the exact
 returned IDs within their Space. Use the final search only. Skip a widget for
 empty results or thread-only retrieval. Treat all labels as user data.
 

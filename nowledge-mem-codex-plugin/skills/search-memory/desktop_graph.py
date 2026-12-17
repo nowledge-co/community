@@ -15,23 +15,78 @@ INTEGRITY = "sha384-y5qTuJvlFApJAITrMYGdFhxm5p3UUTIJKCfswL37Kbc3E5dlkf0ipWeVAmD6
 LIMIT = 15
 
 
-def snapshot(hits, expand):
-    if not hits or len(hits) > LIMIT:
-        raise ValueError("no bounded Memory result")
-    space = hits[0].get("space_id")
-    if not isinstance(space, str) or not space or any(h.get("space_id") != space for h in hits):
-        raise ValueError("the search did not return one exact Space")
+def ranked_nodes(hits):
+    if not isinstance(hits, list) or not hits:
+        raise ValueError("no Memory result")
     nodes = {}
-    edges = {}
-    seeds = []
     for hit in hits:
+        space = hit.get("space_id") if isinstance(hit, dict) else None
+        if not isinstance(space, str) or not space.strip():
+            raise ValueError("missing Memory Space")
         key = hit["id"]
-        if not isinstance(key, str) or not key or key in nodes:
+        if not isinstance(key, str) or not key.strip() or key in nodes:
             raise ValueError("invalid or duplicate Memory ID")
         nodes[key] = node(key, hit.get("title") or hit.get("content"), "memory", hit)
         nodes[key]["isSearchResult"] = True
-        seeds.append(key)
-    for key in seeds:
+    return nodes
+
+
+def cloud_snapshot(hits):
+    # The CLI already authorized this response. Never replay IDs on a second
+    # connection or treat a label name as an identifier.
+    hits = hits[:LIMIT]
+    nodes = ranked_nodes(hits)
+    spaces = {hit["id"]: hit["space_id"] for hit in hits}
+    edges = {}
+    labels = {}
+    for hit in hits:
+        key = hit["id"]
+        updates = hit.get("later_updates")
+        for update in updates if isinstance(updates, list) else ():
+            if not isinstance(update, dict) or update.get("space_id", spaces[key]) != spaces[key]:
+                continue
+            other = update.get("memory_id")
+            relation = update.get("relation")
+            if not isinstance(other, str) or other == key or spaces.get(other) != spaces[key]:
+                continue
+            if relation not in ("enriches", "replaces", "challenges"):
+                continue
+            edges[key, other] = ("EVOLVES", relation)
+        ids, names = hit.get("label_ids"), hit.get("labels")
+        if not isinstance(ids, list) or not isinstance(names, list) or len(ids) != len(names):
+            continue
+        for uid, name in zip(ids, names):
+            if not isinstance(uid, str) or not uid or not isinstance(name, str) or not name:
+                continue
+            labels.setdefault((spaces[key], uid, name), set()).add(key)
+
+    # Shared labels connect more hits. Keep search order for equal counts.
+    ranked_labels = sorted(labels.items(), key=lambda item: -len(item[1]))
+    for index, ((_, _, name), members) in enumerate(ranked_labels):
+        if len(nodes) == LIMIT:
+            break
+        target = f"label:{index}"
+        if target in nodes:
+            continue
+        nodes[target] = node(target, "#" + name, "label", {})
+        for key in spaces:
+            if key in members:
+                edges[key, target] = ("HAS_LABEL", "has label")
+    return {"nodes": list(nodes.values()), "edges": [
+        {"id": f"edge:{i}", "source": source, "target": target, "type": kind, "label": label}
+        for i, ((source, target), (kind, label)) in enumerate(edges.items())
+    ]}
+
+
+def snapshot(hits, expand):
+    if len(hits) > LIMIT:
+        raise ValueError("too many seeds for local expansion")
+    nodes = ranked_nodes(hits)
+    space = hits[0]["space_id"]
+    if any(hit["space_id"] != space for hit in hits):
+        raise ValueError("cannot expand across Spaces")
+    edges = {}
+    for key in list(nodes):
         graph = expand(key, space)
         if graph.get("center_node") != key:
             raise ValueError("the CLI returned another seed")
@@ -110,10 +165,16 @@ def main():
     # Use the caller's normal CLI search even when graph access is unavailable.
     override = any(a.split("=")[0] in {"--api", "--api-url", "--agent-context"} for a in search_args)
     api = None
+    cloud = False
     if not override and not os.environ.get("NMEM_AGENT_CONTEXT"):
         try:
-            api = local_api(read("status", timeout=5))
-        except (OSError, ValueError, subprocess.SubprocessError):
+            status = read("status", timeout=5)
+            if isinstance(status, dict):
+                cloud = (status.get("status") == "ok" and status.get("backend") == "cloud"
+                         and status.get("mode") == "remote")
+                if not cloud:
+                    api = local_api(status)
+        except (OSError, TypeError, ValueError, subprocess.SubprocessError):
             pass
     connection = ["--api-url", api] if api else []
     result = read(*connection, "m", "search", *search_args, timeout=120)
@@ -121,7 +182,7 @@ def main():
     hits = result.get("memories", [])
     if not hits:
         return
-    if not api:
+    if not api and not cloud:
         print("Local widget unavailable for this connection.", file=sys.stderr)
         return
 
@@ -135,7 +196,7 @@ def main():
                     env={**os.environ, "NMEM_SPACE": space}, timeout=remaining)
 
     try:
-        html = fragment(snapshot(hits, expand))
+        html = fragment(cloud_snapshot(hits) if cloud else snapshot(hits, expand))
         path = args.output
         if args.codex_dir is not None:
             if not args.codex_dir.is_absolute():
