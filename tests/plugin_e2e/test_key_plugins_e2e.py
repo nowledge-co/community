@@ -1611,7 +1611,9 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
     assert by_id["copilot-cli"]["version"] == _read_json(COPILOT_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
-    assert by_id["gemini-cli"]["version"] == _read_json(GEMINI_PLUGIN / "gemini-extension.json")["version"]
+    gemini_version = by_id["gemini-cli"]["version"]
+    for manifest in ("gemini-extension.json", "package.json"):
+        assert gemini_version == _read_json(GEMINI_PLUGIN / manifest)["version"]
     assert by_id["grok"]["name"] == "Grok Build CLI"
     assert by_id["cursor"]["name"] == "Grok Build Desktop (Cursor)"
     assert by_id["grok-bot"]["name"] == "Grok Bot"

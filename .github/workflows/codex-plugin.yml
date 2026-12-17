@@ -6,6 +6,7 @@ on:
       - ".github/workflows/codex-plugin.yml"
       - "scripts/check_codex_bundle_version.py"
       - "integrations.json"
+      - "nowledge-mem-gemini-cli"
       - "shared/hooks/**"
       - "nowledge-mem-codex-plugin/**"
       - "nowledge-mem-npx-skills/**"
@@ -35,6 +36,7 @@ on:
       - ".github/workflows/codex-plugin.yml"
       - "scripts/check_codex_bundle_version.py"
       - "integrations.json"
+      - "nowledge-mem-gemini-cli"
       - "shared/hooks/**"
       - "nowledge-mem-codex-plugin/**"
       - "nowledge-mem-npx-skills/**"
@@ -119,6 +121,8 @@ jobs:
         run: node nowledge-mem-codex-plugin/scripts/validate-plugin.mjs
       - name: Test OpenAI Cloud plugin package
         run: python nowledge-mem-openai-plugin/tests/test_openai_plugin.py
+      - name: Load the pinned Gemini extension for registry checks
+        run: git submodule update --init -- nowledge-mem-gemini-cli
       - name: Test official cloud connector registry contracts
         run: >-
           python -m pytest
