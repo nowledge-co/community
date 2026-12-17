@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.59] - Unreleased
+
+- Claude Desktop Code now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.
+
 ## [0.7.58] - Unreleased
 
 - On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.

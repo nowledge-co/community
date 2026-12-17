@@ -2,6 +2,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -196,3 +197,95 @@ def test_codex_reference_requires_a_complete_local_graph(case, monkeypatch, caps
     monkeypatch.setattr(graph.sys, "argv", ["helper", "--", "decision"])
     graph.main()
     assert capsys.readouterr().out.split("\n", 1)[1].startswith("<style>")
+
+
+@pytest.mark.parametrize("case", ["normal", "deep", "isolated", "empty", "foreign", "missing", "many"])
+def test_cloud_widget_uses_only_the_ranked_search_response(case, monkeypatch, capsys, tmp_path):
+    from types import SimpleNamespace
+
+    title = 'Decision </script><script>alert(1)</script>'
+    hits = [dict(hit("b"), labels=[title], label_ids=["x"],
+                 later_updates=[dict(memory_id="a", title="Stale title", relation="enriches")]),
+            dict(hit("a"), labels=[title], label_ids=["x"]), hit("c")]
+    if case == "isolated":
+        hits = [hit("one")]
+    elif case == "empty":
+        hits = []
+    elif case == "foreign":
+        hits.append(hit("other", "team"))
+    elif case == "missing":
+        hits[0].pop("space_id")
+    elif case == "many":
+        hits = [hit(str(i)) for i in range(16)]
+    search = ["decision", "--mode", "deep" if case == "deep" else "normal"]
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if "status" in command:
+            value = dict(api_url="https://cloud.example.org/api", status="ok", mode="remote", backend="cloud")
+        else:
+            value = {"memories": hits}
+        return SimpleNamespace(stdout=json.dumps(value))
+
+    monkeypatch.setattr(graph.subprocess, "run", run)
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.setenv("NMEM_CLI_PATH", "/configured/nmem")
+    monkeypatch.setattr(graph.sys, "argv", ["helper", "--codex-dir", str(tmp_path), "--", *search])
+    graph.main()
+    lines = capsys.readouterr().out.splitlines()
+    assert calls == [["/configured/nmem", "--json", "status"],
+                     ["/configured/nmem", "--json", "m", "search", *search]]
+    assert json.loads(lines[0]) == {"memories": hits}
+    if case in {"empty", "missing"}:
+        assert len(lines) == 1 and not list(tmp_path.iterdir())
+        return
+    assert len(lines) == 2
+    assert lines[1].startswith("\ue200visualize\ue202") and lines[1].endswith("\ue201")
+    path = Path(json.loads(lines[1].split("\ue202")[1][:-1])["path"])
+    assert path.parent == tmp_path
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600
+    html = path.read_text(encoding="utf-8")
+    assert title not in html and "cloud.example.org" not in html
+    data = json.loads(html.split('type="application/json">')[1].split("</script>")[0])
+    seeds = [n["id"] for n in data["nodes"] if n.get("isSearchResult")]
+    assert seeds == [h["id"] for h in hits[:15]]
+    if case in {"normal", "deep", "foreign"}:
+        assert [n["label"] for n in data["nodes"]] == [h["title"] for h in hits] + ["#" + title]
+        label = data["nodes"][-1]["id"]
+        assert {(e["source"], e["target"], e["type"]) for e in data["edges"]} == {
+            ("b", "a", "EVOLVES"), ("b", label, "HAS_LABEL"), ("a", label, "HAS_LABEL")}
+    else:
+        assert not data["edges"]
+
+
+def test_cloud_hits_in_different_spaces_cannot_share_labels_or_updates():
+    hits = [dict(hit("one"), labels=["topic"], label_ids=["shared"],
+                 later_updates=[dict(memory_id="two", relation="enriches")]),
+            dict(hit("two", "team"), labels=["topic"], label_ids=["shared"])]
+    data = graph.cloud_snapshot(hits)
+    assert [n["id"] for n in data["nodes"][:2]] == ["one", "two"]
+    assert len(data["nodes"]) == 4
+    assert len(data["edges"]) == 2
+    assert {e["type"] for e in data["edges"]} == {"HAS_LABEL"}
+    assert len({e["target"] for e in data["edges"]}) == 2
+
+
+def test_cloud_keeps_isolated_hits_when_relationship_evidence_is_incomplete():
+    data = graph.cloud_snapshot([
+        dict(hit("a"), labels=["wrong"], label_ids=[], later_updates=[
+            dict(memory_id="other", relation="enriches"),
+            dict(memory_id="b", relation="replaces", space_id="other"),
+            dict(memory_id="b", relation="unknown")]),
+        dict(hit("b"), labels=None, later_updates=42)])
+    assert [n["id"] for n in data["nodes"]] == ["a", "b"]
+    assert not data["edges"]
+
+
+def test_cloud_keeps_shared_labels_before_single_use_labels():
+    hits = [dict(hit(str(i)), labels=["unique", "common"], label_ids=[str(i), "x"]) for i in range(14)]
+    data = graph.cloud_snapshot(hits)
+    assert len(data["nodes"]) == 15
+    assert data["nodes"][-1]["label"] == "#common"
+    assert len(data["edges"]) == 14

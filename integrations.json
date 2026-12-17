@@ -320,7 +320,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.58",
+      "version": "0.7.59",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -335,7 +335,7 @@
       "graphDisplay": {
         "mode": "local-inline",
         "evidence": "host-verified",
-        "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. In a Claude Desktop Code session the helper read a local Mem backend, and the user confirmed the inline card showed its nodes and relationships."
+        "note": "Claude Desktop Code only; terminal and other Claude Code hosts answer in text and show a graph only on request. In a Claude Desktop Code session the helper read a local Mem backend, and the user confirmed the inline card showed its nodes and relationships. Cloud uses the returned memories, updates and labels in the same widget."
       },
       "threadSave": {
         "method": "cli-native",
@@ -412,7 +412,7 @@
       "name": "Grok Build CLI",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.58",
+      "version": "0.7.59",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
@@ -956,7 +956,7 @@
       "name": "Codex",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.75",
+      "version": "0.1.76",
       "directory": "nowledge-mem-codex-plugin",
       "legacyDirectory": "nowledge-mem-codex-prompts",
       "transport": "cli+mcp",
@@ -971,7 +971,8 @@
       },
       "graphDisplay": {
         "mode": "local-inline",
-        "evidence": "host-verified"
+        "evidence": "host-verified",
+        "note": "Codex Desktop verified with local Mem. Cloud uses the returned memories, updates and labels in the same widget."
       },
       "threadSave": {
         "method": "hook+cli-native",
