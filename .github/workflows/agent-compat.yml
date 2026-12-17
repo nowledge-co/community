@@ -76,7 +76,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit
           node node_modules/pnpm/install.js
-      - name: Test installed headless plugin and thread capture
+      - name: Test installed headless plugin, thread capture and MCP recovery
         run: sh dsh/smoke.sh
 
   openhands:

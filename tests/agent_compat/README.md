@@ -21,8 +21,10 @@ sh dsh/smoke.sh
 - Claude Code loads the checkout via `--plugin-dir` with tools disabled.
   Its SessionStart hook must inject the fixture bundle into a local Messages request.
 - DeepSeek Harness uses its own locked CLI and mock server. The plugin's
-  installed-host test packs and installs the bundle, runs a synthetic tool turn
-  in the host sandbox, then checks Bridge context and clean transcript capture.
+  installed-host tests pack and install the bundle, run a synthetic tool turn
+  in the host sandbox and check Bridge context and clean transcript capture.
+  A local MCP server exercises tool and resource discovery, Space routing
+  and connection recovery. Its dependencies match the plugin's test fixtures.
   Keep both DSH package versions aligned. If installation rejects an upgrade,
   check the plugin peer ranges and test the new host before changing support.
 - Codex installs the local marketplace plugin and runs an ephemeral turn.

@@ -21,4 +21,6 @@ cp -R "$plugin"/src "$plugin"/tests "$plugin"/package.json "$plugin"/cordis.patc
 cd "$stage"
 mkdir node_modules
 export DSH_INSTALLED_HOST_TEST=true
-node --import ./tests/setup.mjs --test tests/installed-host.test.mjs
+export DSH_INSTALLED_MCP_TEST=true
+node --import ./tests/setup.mjs --test --test-concurrency=1 \
+  tests/installed-host.test.mjs tests/installed-mcp.test.mjs
