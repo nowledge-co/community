@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.78] - Unreleased
+
+- Hook setup reports a distinct exit code if no TOML parser is available before setup writes files. On hosts that removed the legacy plugin hook flag, successful setup records evidence desktop can check after a manual repair.
+
 ## [0.1.77] - Unreleased
 
 - Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
