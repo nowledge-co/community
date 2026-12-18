@@ -164,7 +164,7 @@ nmem status
 
 ## Update
 
-Version 0.1.6 requires Node.js for the basic lifecycle hooks as well as Bridge
+Version 0.1.7 requires Node.js for the basic lifecycle hooks as well as Bridge
 notices. Check `node --version` in Droid's launch environment **before**
 updating. Without Node, the hooks cannot start; explicit `nmem` commands remain
 available.

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.19] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.7.18] - 2026-12-12
 
 - Exclude individual Alma conversations from automatic capture, including Heartbeat or cron threads.

@@ -24,7 +24,7 @@ step update npm:nowledge-mem-step-code
 - Context Bundle or Working Memory injected before the first agent turn
 - Automatic capture after Step Code's `agent_settled` event, after retries, compaction, and queued continuations have finished
 - Final bounded flushes before compaction, session switches, and shutdown
-- Five skills for context, search, distillation, explicit handoffs, and status
+- Six skills for context, search, distillation, explicit handoffs, status, and Bridge
 - Local App and remote/Cloud support through the shared `nmem` client configuration
 
 ## Verify

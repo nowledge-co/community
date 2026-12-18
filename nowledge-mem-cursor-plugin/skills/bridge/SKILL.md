@@ -9,6 +9,20 @@ Use the long-lived Agent mailbox for a requested message or authorized handoff. 
 
 Run the bundled `scripts/resolve-cli.mjs` with Node, using the script path relative to this installed skill. It uses the same CLI lookup as the startup hook, including desktop installations outside PATH. Capture its output as `bridge_cli`, keeping the path as one executable argument. On a nonzero exit or empty output, stop the CLI check.
 
+## Check delivery during approved collaboration
+
+MCP setup and a startup check do not subscribe this conversation. Only a supported
+adapter may subscribe the verified session on explicit request. A connected
+channel, a local notice, opening mail and completing work are separate events.
+A role inbox lists summaries. Opening a message records a read.
+
+Check one page in the approved Space at task start or resume, handoff and before
+completion, even without a notice. Count a matching startup read once. Finish
+the current safe step first. Missing hints leave delivery unknown. Never poll,
+wake an idle session or repeat work because a hint recurs. After an uncertain
+send or reply, inspect the original operation or locate it in the same outbox.
+Resume only that operation on the original connection, Context and Space.
+
 ## One Space, including the startup check
 
 Use the configured CLI and the original approved Cloud login. At startup, use only the named `NMEM_AGENT_CONTEXT`. If the CLI is unavailable, the Context is missing, or passive setup cannot verify the expected identity and Space, end the check. A startup hint never authorizes MCP fallback or enrollment.

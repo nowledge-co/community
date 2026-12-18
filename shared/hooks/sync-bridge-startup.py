@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import runpy
 import shlex
 from pathlib import Path
@@ -110,6 +111,22 @@ def main():
     args = parser.parse_args()
 
     valid = True
+    # These packages load the Pi extension but discover skills in their own roots.
+    pi_skill = (ROOT / "nowledge-mem-pi-package/skills/bridge/SKILL.md").read_text(encoding="utf-8")
+    for directory, host, slug in (
+        ("nowledge-mem-omp-plugin", "OMP", "omp"),
+        ("nowledge-mem-step-code", "Step Code", "step-code"),
+    ):
+        target = ROOT / directory / "skills/bridge/SKILL.md"
+        text = re.sub(r"\bPi\b", host, pi_skill)
+        text += f"\n[Host setup](https://mem.nowledge.co/docs/integrations/{slug})\n"
+        if args.write:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            print(f"Stale Bridge skill: {target.relative_to(ROOT)}")
+            valid = False
+
     for name, directories in TARGETS.items():
         content = Path(__file__).with_name(name).read_bytes()
         for directory in directories:

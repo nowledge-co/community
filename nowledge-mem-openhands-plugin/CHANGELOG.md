@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.8] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.1.7] - Unreleased
 
 - Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.

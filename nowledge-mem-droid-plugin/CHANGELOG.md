@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.1.6] - Unreleased
 
 - Run lifecycle context hooks on Windows and Unix hosts.

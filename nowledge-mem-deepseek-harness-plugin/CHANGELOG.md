@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.6] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.2.5] - Unreleased
 
 - Support DSH 0.3.0-rc.1 through rc.3, including native session capture and history backfill. Thanks to @Zephinel for the initial compatibility fix.

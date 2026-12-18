@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.13] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.4.12] - Unreleased
 
 - Keep restored OpenCode messages from being appended twice after compaction, history replacement, or manual capture. Existing saved copies are left untouched. Incomplete SDK snapshots missing message IDs are rejected without advancing the cursor.

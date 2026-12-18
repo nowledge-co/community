@@ -64,6 +64,8 @@ test('Bridge is enabled by default with a nonblank Context and respects opt-out 
   assert.equal(notice.source.kind, 'plugin:nowledge-mem')
   assert.doesNotThrow(() => assertV4RowAdmission({ type: 'user/message', seq: 1, time: Date.now(), data: notice }))
   assert.match(notice.content[0].text, /--resolved-space-id/u)
+  assert.match(notice.content[0].text, /before completion, even without a notice/u)
+  assert.match(notice.content[0].text, /do not authorize subscriptions/u)
   assert.match(notice.content[0].text, /messages\[\]\.message/u)
   assert.doesNotMatch(notice.content[0].text, /synthetic-private-context/u)
   assert.equal(await host.step(), host.decision)

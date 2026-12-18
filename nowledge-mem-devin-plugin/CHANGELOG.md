@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.1.6] - 2026-11-24
 
 - Add opt-in startup guidance for the approved Bridge Agent mailbox in Devin CLI.

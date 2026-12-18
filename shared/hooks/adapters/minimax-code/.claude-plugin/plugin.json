@@ -1,6 +1,6 @@
 {
   "name": "nowledge-bridge-startup",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional Nowledge Bridge inbox reminder for MiniMax Code",
   "hooks": {
     "SessionStart": [

@@ -41,6 +41,32 @@ class AgentBridgeStartupTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, hint)
 
+    def test_approved_collaboration_has_bounded_checks_without_push(self):
+        hint = bridge_startup_hint(OPTED_IN)
+        for phrase in (
+            "Only during approved collaboration",
+            "one scoped page at task start or resume, handoff and before completion",
+            "even without a notice",
+            "Never poll or repeat work on duplicate hints",
+            "do not authorize subscriptions",
+            "on explicit request",
+        ):
+            self.assertIn(phrase, hint)
+
+    def test_packaged_role_guides_preserve_delivery_boundaries(self):
+        registry = json.loads((ROOT / "integrations.json").read_text(encoding="utf-8"))
+        entries = {item["id"]: item for item in registry["integrations"]}
+        for key in ("pi", "omp", "step-code", "cursor"):
+            with self.subTest(host=key):
+                entry = entries[key]
+                self.assertIn("bridge", entry["skills"])
+                skill = ROOT / entry["directory"] / "skills/bridge/SKILL.md"
+                text = " ".join(skill.read_text(encoding="utf-8").split())
+                self.assertIn("before completion, even without a notice", text)
+                self.assertIn("Opening a message records a read", text)
+                self.assertIn("Resume only that operation", text)
+                self.assertIn("on explicit request", text)
+
     def test_only_one_hint_per_live_session(self):
         for_session = create_bridge_startup_hint()
         self.assertEqual(for_session("first", {}), "")

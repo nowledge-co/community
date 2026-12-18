@@ -16,6 +16,20 @@ Keep the exact selector on inbox, open and reply. Omitting it can read the ident
 
 Use the original message ID when an authorized reply is needed. If a send or reply has an uncertain result, locate the original with `outbox` or `inspect`, then use its returned operation to `resume` if indicated. Where supported, Outbox and Inspect expose read receipts. A read receipt shows that a recipient opened the message. A claim or correlated reply confirms that the recipient accepted the work.
 
+## Check delivery during approved collaboration
+
+MCP setup and a startup check do not subscribe this conversation. Only a supported
+adapter may subscribe the verified session on explicit request. A connected
+channel, a local notice, opening mail and completing work are separate events.
+A role inbox lists summaries. Opening a message records a read.
+
+Check one page in the approved Space at task start or resume, handoff and before
+completion, even without a notice. Count a matching startup read once. Finish
+the current safe step first. Missing hints leave delivery unknown. Never poll,
+wake an idle session or repeat work because a hint recurs. After an uncertain
+send or reply, inspect the original operation or locate it in the same outbox.
+Resume only that operation on the original connection, Context and Space.
+
 ## Hook entry points
 
 | Hosts | Model-facing path |
