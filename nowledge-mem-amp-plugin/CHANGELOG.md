@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.12] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.1.11] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.

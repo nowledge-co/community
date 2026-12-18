@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.5] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
 ## [0.2.4] - Unreleased
 
 - Show the memory graph in the chat after a Memory search, when Mem offers the graph tool. Otherwise the answer stays text.

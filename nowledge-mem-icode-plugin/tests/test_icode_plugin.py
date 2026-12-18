@@ -114,7 +114,8 @@ def test_install_merges_mcp_and_hook_idempotently(fake_home, tmp_path):
     assert ids == ["nowledge-mem-icode-context"]
 
     manifest = json.loads((config_dir / "nowledge-mem-icode-install.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == "0.1.3"
+    registry = json.loads((PLUGIN_ROOT.parent / "integrations.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == next(row["version"] for row in registry["integrations"] if row["id"] == "icode")
 
 
 def test_install_never_prints_api_key(fake_home, tmp_path, capsys):

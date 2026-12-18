@@ -5,7 +5,7 @@ description: Use Nowledge Bridge when the user wants Pi to contact an agent, han
 
 # Use Nowledge Bridge in Pi
 
-Use the configured `NMEM_CLI_PATH` executable or `nmem`. Keep the current connection. A Pi transcript ID identifies the conversation in Pi and cannot address another agent.
+Use the configured `NMEM_CLI_PATH` executable or `nmem`. Keep the current connection. The Pi transcript ID identifies the conversation in Pi and cannot address another agent.
 
 When the user asks to contact a person or Agent but does not name a Space, first use `nmem --json bridge contacts` with `--query "<recipient>"` when a name is known. Omit the Space selector when supported; keep any approved Context and connection unchanged. Follow returned Space-batch and per-Space continuation arguments within a finite budget. Report inaccessible or unsearched results as incomplete. Ask only when the recipient or required communication authority remains ambiguous. Discovery does not enable a mailbox or send a message. For a particular native session, use its supported native path rather than a role mailbox.
 
@@ -15,7 +15,21 @@ When the user asks to contact a person or Agent but does not name a Space, first
 
 Run returned argument arrays with the same configured executable, preserving the endpoint, Context and message reference. Pass each argument literally. If a write has an uncertain outcome, inspect the original operation or find it in the original outbox. Resume only that same operation with its returned arguments. A new send or reply can duplicate the message. A send receipt confirms submission; a read receipt records an open. Look for a linked reply to establish that someone responded.
 
-The optional startup reminder covers one page of the approved inbox in its configured Space. An interactive request can use Bridge without enabling that reminder. Pi checks at the user's request and does not wake an idle session.
+The optional startup reminder covers one page of the approved inbox in its configured Space. An interactive request can use Bridge without enabling that reminder. Keep interactive checks within the requested scope.
+
+## Check delivery during approved collaboration
+
+MCP setup and a startup check do not subscribe this conversation. Only a supported
+adapter may subscribe the verified session on explicit request. A connected
+channel, a local notice, opening mail and completing work are separate events.
+A role inbox lists summaries. Opening a message records a read.
+
+Check one page in the approved Space at task start or resume, handoff and before
+completion, even without a notice. Count a matching startup read once. Finish
+the current safe step first. Missing hints leave delivery unknown. Never poll,
+wake an idle session or repeat work because a hint recurs. After an uncertain
+send or reply, inspect the original operation or locate it in the same outbox.
+Resume only that operation on the original connection, Context and Space.
 
 ## Follow one original operation
 

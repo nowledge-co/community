@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-PLUGIN_VERSION = "0.1.3"
+PLUGIN_VERSION = "0.1.4"
 
 SERVER_NAME = "nowledge-mem"
 HOOK_ID = "nowledge-mem-icode-context"

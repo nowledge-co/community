@@ -4,8 +4,9 @@ Cross-tool memory for OMP. Your decisions, preferences, and procedures persist a
 
 ## What You Get
 
-OMP gains a native extension plus five skills:
+OMP gains a native extension plus six skills:
 
+- Use Bridge for authorized handoffs and bounded mailbox checks
 - Human dialogue from completed OMP conversations syncs as searchable Mem threads
 - Context Bundle or Working Memory is injected at startup when available
 - Search, thread lookup, and distillation stay available through skills and the `nmem` CLI

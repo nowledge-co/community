@@ -88,7 +88,7 @@ To pin an OpenCode 2 release, merge this entry into the global config:
 
 ```json title="~/.config/opencode/opencode.json"
 {
-  "plugins": ["opencode-nowledge-mem@0.4.12"]
+  "plugins": ["opencode-nowledge-mem@0.4.13"]
 }
 ```
 
@@ -102,7 +102,7 @@ configure the plugin entry with `sessionContext: "off"`:
 {
   "plugins": [
     {
-      "package": "opencode-nowledge-mem@0.4.12",
+      "package": "opencode-nowledge-mem@0.4.13",
       "options": { "sessionContext": "off" }
     }
   ]

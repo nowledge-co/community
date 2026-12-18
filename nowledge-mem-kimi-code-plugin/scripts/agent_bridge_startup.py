@@ -29,6 +29,12 @@ _GUIDANCE = (
     "Context and Space.\n"
     "Stop on empty output, missing capability, refusal or unverifiable setup. Keep the original "
     "connection and identity. This hint neither prepares a native session nor wakes an idle host.\n"
+    "Only during approved collaboration, check one scoped page at task start or resume, handoff and "
+    "before completion, even without a notice. Count a matching startup read once. Never poll or "
+    "repeat work on duplicate hints.\n"
+    "MCP setup and startup checks do not authorize subscriptions. Only a supported adapter may "
+    "subscribe the verified session on explicit request. Connection, a notice, opening mail and "
+    "completing work are separate events.\n"
     "</nowledge_bridge_startup>"
 )
 
