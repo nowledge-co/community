@@ -11,6 +11,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,6 +30,8 @@ CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduse
 HOOKS_DIR = CODEX_DIR / "hooks"
 GLOBAL_HOOKS_FILE = CODEX_DIR / "hooks.json"
 CONFIG_FILE = CODEX_DIR / "config.toml"
+SETUP_RECEIPT_NAME = "nowledge-mem-capture-setup.json"
+EARLY_TOML_PARSER_UNAVAILABLE = 78
 SOURCE_HOOK = PLUGIN_ROOT / "hooks" / "nmem-stop-save.py"
 INSTALLED_HOOK = HOOKS_DIR / "nowledge-mem-stop-save.py"
 SOURCE_SKILL_OUTCOME = PLUGIN_ROOT / "hooks" / "skill_outcome.py"
@@ -352,6 +355,10 @@ def remove_legacy_stop_hooks() -> None:
         save_json(GLOBAL_HOOKS_FILE, hooks_doc)
 
 
+class TomlParserUnavailable(SystemExit):
+    pass
+
+
 def _parse_codex_toml(text: str) -> dict:
     """Use an actual TOML parser, including when setup runs on older Python."""
     try:
@@ -418,7 +425,7 @@ def _parse_codex_toml(text: str) -> dict:
                 and set(parsed) <= {"features", "memories", "plugins"}
             ):
                 return parsed
-    raise SystemExit(
+    raise TomlParserUnavailable(
         "error: setup requires a Python 3.11 or newer TOML parser. "
         "Run setup with Python 3.11 or newer, or make that interpreter available on PATH."
     )
@@ -567,12 +574,14 @@ def _before_trailing_blank_lines(
     return insert_at
 
 
-def codex_requires_legacy_plugin_hooks_gate() -> bool:
-    """Ask Codex whether plugin_hooks is still an active feature gate."""
+def codex_removed_plugin_hooks_gate() -> dict | None:
+    """Capture a positive probe for the exact executable used during setup."""
     codex = shutil.which("codex")
     if not codex:
-        return True
+        return None
     try:
+        executable = Path(codex).resolve(strict=True)
+        before = executable.stat()
         proc = subprocess.run(
             [codex, "features", "list"],
             capture_output=True,
@@ -582,15 +591,39 @@ def codex_requires_legacy_plugin_hooks_gate() -> bool:
             check=False,
             timeout=8,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return True
-    if proc.returncode != 0:
-        return True
+        current_executable = Path(codex).resolve(strict=True)
+        after = current_executable.stat()
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
+    if (proc.returncode != 0 or executable != current_executable
+            or before != after or before.st_mtime_ns != after.st_mtime_ns):
+        return None
     for line in proc.stdout.splitlines():
         fields = line.split()
         if fields and fields[0] == "plugin_hooks":
-            return len(fields) < 2 or fields[1].lower() != "removed"
-    return True
+            if len(fields) >= 2 and fields[1].lower() == "removed":
+                return {
+                    "path": str(executable),
+                    "size": before.st_size,
+                    "mtime_ns": before.st_mtime_ns,
+                }
+            return None
+    return None
+
+
+def write_capture_setup_receipt(source: str, executable: dict) -> None:
+    payload = {"schema": 1, "source": source, "removed_plugin_hooks": executable}
+    # Publish only complete receipts, even if setup is interrupted.
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=HOOKS_DIR, delete=False,
+    ) as receipt:
+        path = Path(receipt.name)
+        try:
+            json.dump(payload, receipt)
+            receipt.close()
+            path.replace(HOOKS_DIR / SETUP_RECEIPT_NAME)
+        finally:
+            path.unlink(missing_ok=True)
 
 
 def _codex_hooks_enabled_lines(
@@ -980,24 +1013,33 @@ def main() -> int:
     config_text = (
         CONFIG_FILE.read_text(encoding="utf-8") if CONFIG_FILE.exists() else ""
     )
-    _validate_toml_if_possible(config_text)
-    selected_source = _require_single_nowledge_plugin_source(
-        _parse_codex_toml(config_text)
-    )
-    plugin_hooks_required = codex_requires_legacy_plugin_hooks_gate()
-    # Compose and validate every capture-config change before the first write.
-    # If a valid but unsupported TOML shape cannot be rewritten, setup exits
-    # while both config and the existing host-level hook remain byte-for-byte intact.
-    config_lines = _codex_hooks_enabled_lines(
-        config_text,
-        plugin_hooks_required=plugin_hooks_required,
-    )
-    config_lines = _nowledge_plugin_hook_state_lines(config_lines, selected_source)
-    _validate_toml_if_possible(_render_codex_config_lines(config_lines))
+    try:
+        _validate_toml_if_possible(config_text)
+        selected_source = _require_single_nowledge_plugin_source(
+            _parse_codex_toml(config_text)
+        )
+        removed_gate = codex_removed_plugin_hooks_gate()
+        plugin_hooks_required = removed_gate is None
+        # Compose and validate every capture-config change before the first write.
+        # If a valid but unsupported TOML shape cannot be rewritten, setup exits
+        # while both config and the existing host-level hook remain byte-for-byte intact.
+        config_lines = _codex_hooks_enabled_lines(
+            config_text,
+            plugin_hooks_required=plugin_hooks_required,
+        )
+        config_lines = _nowledge_plugin_hook_state_lines(config_lines, selected_source)
+        _validate_toml_if_possible(_render_codex_config_lines(config_lines))
+    except TomlParserUnavailable as error:
+        print(error, file=sys.stderr)
+        return EARLY_TOML_PARSER_UNAVAILABLE
+
+    (HOOKS_DIR / SETUP_RECEIPT_NAME).unlink(missing_ok=True)
     install_runtime_hook()
     _write_codex_config_lines(config_lines, restrict_permissions=False)
     mcp_config_installed = install_codex_mcp_config()
     merge_hooks_json(include_fallback=plugin_hooks_required)
+    if removed_gate is not None:
+        write_capture_setup_receipt(selected_source, removed_gate)
     print_codex_memory_coexistence_guidance()
 
     print("Installed Nowledge Mem Codex lifecycle hooks")

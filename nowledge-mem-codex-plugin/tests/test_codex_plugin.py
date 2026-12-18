@@ -1680,6 +1680,7 @@ class InstallHookTests(unittest.TestCase):
                 self.assertEqual(self.module._is_nowledge_hook({"command": command}), expected)
 
     def test_main_uses_one_hook_source_and_keeps_fallback_runtime(self):
+        executable = {"path": "codex", "size": 10, "mtime_ns": 20}
         for legacy in (False, True):
             with self.subTest(legacy=legacy):
                 self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1688,10 +1689,19 @@ class InstallHookTests(unittest.TestCase):
                 )
                 self.module.merge_hooks_json()
                 output = io.StringIO()
-                with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=legacy), \
+                with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=None if legacy else executable), \
                      mock.patch.object(self.module, "install_codex_mcp_config", return_value=False), \
                      mock.patch.object(self.module.sys, "stdout", output):
                     self.assertEqual(self.module.main(), 0)
+                receipt = self.module.HOOKS_DIR / self.module.SETUP_RECEIPT_NAME
+                if legacy:
+                    self.assertFalse(receipt.exists())
+                else:
+                    self.assertEqual(json.loads(receipt.read_text()), {
+                        "schema": 1,
+                        "source": "nowledge-mem@nowledge-community",
+                        "removed_plugin_hooks": executable,
+                    })
                 stop = self.module.load_json(self.module.GLOBAL_HOOKS_FILE)["hooks"]["Stop"]
                 self.assertEqual(sum(len(group["hooks"]) for group in stop), 2 if legacy else 0)
                 self.assertTrue(self.module.INSTALLED_HOOK.is_file())
@@ -1730,7 +1740,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=False), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value={"path": "codex", "size": 10, "mtime_ns": 20}), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1748,7 +1758,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=False), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value={"path": "codex", "size": 10, "mtime_ns": 20}), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1915,12 +1925,40 @@ class InstallHookTests(unittest.TestCase):
             stdout="hooks experimental true\nplugin_hooks experimental false\n",
             stderr="",
         )
-        with mock.patch.object(self.module.shutil, "which", return_value="codex"), \
+        codex = self.module.CODEX_DIR / "codex"
+        codex.parent.mkdir(parents=True, exist_ok=True)
+        codex.write_text("fixture")
+        with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
              mock.patch.object(self.module.subprocess, "run", return_value=removed):
-            self.assertFalse(self.module.codex_requires_legacy_plugin_hooks_gate())
-        with mock.patch.object(self.module.shutil, "which", return_value="codex"), \
-             mock.patch.object(self.module.subprocess, "run", return_value=active):
-            self.assertTrue(self.module.codex_requires_legacy_plugin_hooks_gate())
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), {
+                "path": str(codex.resolve()),
+                "size": codex.stat().st_size,
+                "mtime_ns": codex.stat().st_mtime_ns,
+            })
+        for outcome in (active, mock.Mock(returncode=0, stdout="hooks stable true")):
+            with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
+                 mock.patch.object(self.module.subprocess, "run", return_value=outcome):
+                self.assertIsNone(self.module.codex_removed_plugin_hooks_gate())
+
+    def test_main_reports_parser_unavailable_only_before_writes(self):
+        error = self.module.TomlParserUnavailable("parser diagnostic")
+        with mock.patch.object(self.module, "_parse_codex_toml", side_effect=error), \
+             mock.patch.object(self.module, "install_runtime_hook") as install, \
+             mock.patch.object(self.module.sys, "stderr", io.StringIO()) as stderr:
+            self.assertEqual(self.module.main(), 78)
+            self.assertEqual(stderr.getvalue().strip(), "parser diagnostic")
+            install.assert_not_called()
+
+        self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.module.CONFIG_FILE.write_text(
+            '[plugins."nowledge-mem@nowledge-community"]\nenabled = true\n'
+        )
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=None), \
+             mock.patch.object(self.module, "install_runtime_hook"), \
+             mock.patch.object(self.module, "install_codex_mcp_config", side_effect=error):
+            with self.assertRaises(self.module.TomlParserUnavailable):
+                self.module.main()
+        self.assertFalse((self.module.HOOKS_DIR / self.module.SETUP_RECEIPT_NAME).exists())
 
     def test_mcp_probe_uses_shared_cli_resolver_outside_path(self):
         proc = mock.Mock(returncode=0, stdout='{"toml":"ok"}', stderr="")
@@ -2015,8 +2053,9 @@ class InstallHookTests(unittest.TestCase):
              mock.patch.object(self.module.shutil, "which", return_value=None), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
-            with self.assertRaisesRegex(SystemExit, "Python 3.11"):
-                self.module.main()
+            with mock.patch.object(self.module.sys, "stderr", io.StringIO()) as stderr:
+                self.assertEqual(self.module.main(), 78)
+                self.assertIn("Python 3.11", stderr.getvalue())
         runtime.assert_not_called()
         hooks.assert_not_called()
         self.assertFalse(self.module.CODEX_DIR.exists())
