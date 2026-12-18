@@ -574,41 +574,107 @@ def _before_trailing_blank_lines(
     return insert_at
 
 
-def codex_removed_plugin_hooks_gate() -> dict | None:
-    """Capture a positive probe for the exact executable used during setup."""
-    codex = shutil.which("codex")
-    if not codex:
+def executable_identity(lookup: Path) -> dict:
+    executable = lookup.resolve(strict=True)
+    metadata = executable.stat()
+    return {
+        "lookup": str(lookup.absolute()),
+        "path": str(executable),
+        "size": metadata.st_size,
+        "mtime_ns": metadata.st_mtime_ns,
+    }
+
+
+# Resolve only the official npm entry point. Use Node's own package resolution
+# and architecture selection. A wrapper we cannot identify is still probed for
+# legacy setup behavior, but cannot supply a passive desktop receipt.
+_NPM_CODEX_NATIVE = """
+const fs = require("node:fs");
+const path = require("node:path");
+const entry = process.argv[1];
+const root = path.dirname(path.dirname(entry));
+if (path.basename(entry) !== "codex.js" ||
+    JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).name !== "@openai/codex") {
+  process.exit(1);
+}
+const targets = {darwin: "apple-darwin", linux: "unknown-linux-musl", win32: "pc-windows-msvc"};
+const arches = {x64: "x86_64", arm64: "aarch64"};
+if (!targets[process.platform] || !arches[process.arch]) process.exit(1);
+const pkg = `@openai/codex-${process.platform}-${process.arch}`;
+const resolve = require("node:module").createRequire(entry).resolve;
+const vendor = path.join(path.dirname(resolve(pkg + "/package.json")), "vendor");
+const binary = process.platform === "win32" ? "codex.exe" : "codex";
+console.log(path.join(vendor, `${arches[process.arch]}-${targets[process.platform]}`, "bin", binary));
+"""
+
+
+def _is_native_executable(path: Path) -> bool:
+    with path.open("rb") as executable:
+        magic = executable.read(4)
+    return magic.startswith(b"MZ") or magic in (
+        b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
+        b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
+        b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
+    )
+
+
+def _codex_native_lookup(executable: Path) -> Path | None:
+    if _is_native_executable(executable):
+        return executable
+    if executable.name != "codex.js":
+        return None
+    node = shutil.which("node")
+    if not node:
         return None
     try:
-        executable = Path(codex).resolve(strict=True)
-        before = executable.stat()
-        proc = subprocess.run(
-            [codex, "features", "list"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-            timeout=8,
+        result = subprocess.run(
+            [node, "-e", _NPM_CODEX_NATIVE, str(executable)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=3, check=False, **_windows_no_window_kwargs(),
         )
-        current_executable = Path(codex).resolve(strict=True)
-        after = current_executable.stat()
+        target = Path(result.stdout.rstrip("\r\n"))
+        if result.returncode == 0 and target.is_absolute() and _is_native_executable(target):
+            return target
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return None
+
+
+def codex_removed_plugin_hooks_gate() -> tuple[bool, dict | None]:
+    """Return the positive capability and optional passive evidence separately."""
+    codex = shutil.which("codex")
+    if not codex:
+        return False, None
+    try:
+        launcher = executable_identity(Path(codex))
+        lookup = _codex_native_lookup(Path(launcher["path"]))
+        native = executable_identity(lookup) if lookup is not None else None
+        proc = subprocess.run(
+            [native["path"] if native else codex, "features", "list"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=8, check=False, **_windows_no_window_kwargs(),
+        )
     except (OSError, RuntimeError, subprocess.TimeoutExpired):
-        return None
-    if (proc.returncode != 0 or executable != current_executable
-            or before != after or before.st_mtime_ns != after.st_mtime_ns):
-        return None
+        return False, None
+    if proc.returncode != 0:
+        return False, None
     for line in proc.stdout.splitlines():
         fields = line.split()
         if fields and fields[0] == "plugin_hooks":
-            if len(fields) >= 2 and fields[1].lower() == "removed":
-                return {
-                    "path": str(executable),
-                    "size": before.st_size,
-                    "mtime_ns": before.st_mtime_ns,
-                }
-            return None
-    return None
+            if len(fields) < 2 or fields[1].lower() != "removed":
+                return False, None
+            break
+    else:
+        return False, None
+    if native is not None:
+        try:
+            # Size and mtime are stable across a read. Never compare atime.
+            if (launcher == executable_identity(Path(codex))
+                    and native == executable_identity(lookup)):
+                return True, {"launcher": launcher, "native": native}
+        except (OSError, RuntimeError):
+            pass
+    return True, None
 
 
 def write_capture_setup_receipt(source: str, executable: dict) -> None:
@@ -1018,8 +1084,8 @@ def main() -> int:
         selected_source = _require_single_nowledge_plugin_source(
             _parse_codex_toml(config_text)
         )
-        removed_gate = codex_removed_plugin_hooks_gate()
-        plugin_hooks_required = removed_gate is None
+        gate_removed, removed_gate = codex_removed_plugin_hooks_gate()
+        plugin_hooks_required = not gate_removed
         # Compose and validate every capture-config change before the first write.
         # If a valid but unsupported TOML shape cannot be rewritten, setup exits
         # while both config and the existing host-level hook remain byte-for-byte intact.

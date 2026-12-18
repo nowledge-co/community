@@ -1689,7 +1689,7 @@ class InstallHookTests(unittest.TestCase):
                 )
                 self.module.merge_hooks_json()
                 output = io.StringIO()
-                with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=None if legacy else executable), \
+                with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(not legacy, None if legacy else executable)), \
                      mock.patch.object(self.module, "install_codex_mcp_config", return_value=False), \
                      mock.patch.object(self.module.sys, "stdout", output):
                     self.assertEqual(self.module.main(), 0)
@@ -1740,7 +1740,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value={"path": "codex", "size": 10, "mtime_ns": 20}), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(True, None)), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1758,7 +1758,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value={"path": "codex", "size": 10, "mtime_ns": 20}), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(True, None)), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1927,18 +1927,45 @@ class InstallHookTests(unittest.TestCase):
         )
         codex = self.module.CODEX_DIR / "codex"
         codex.parent.mkdir(parents=True, exist_ok=True)
-        codex.write_text("fixture")
+        codex.write_bytes(b"\x7fELFfixture")
+        identity = self.module.executable_identity(codex)
+
+        def probe(*args, **kwargs):
+            original = codex.stat()
+            os.utime(codex, ns=(original.st_atime_ns + 10**9, original.st_mtime_ns))
+            return removed
+
         with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
-             mock.patch.object(self.module.subprocess, "run", return_value=removed):
-            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), {
-                "path": str(codex.resolve()),
-                "size": codex.stat().st_size,
-                "mtime_ns": codex.stat().st_mtime_ns,
-            })
+             mock.patch.object(self.module.subprocess, "run", side_effect=probe):
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(),
+                             (True, {"launcher": identity, "native": self.module.executable_identity(codex.resolve())}))
         for outcome in (active, mock.Mock(returncode=0, stdout="hooks stable true")):
             with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
                  mock.patch.object(self.module.subprocess, "run", return_value=outcome):
-                self.assertIsNone(self.module.codex_removed_plugin_hooks_gate())
+                self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (False, None))
+
+    def test_npm_gate_probe_binds_the_actual_native_target(self):
+        root = self.module.CODEX_DIR
+        root.mkdir(parents=True, exist_ok=True)
+        launcher = root / "codex.js"
+        launcher.write_text("#!/usr/bin/env node")
+        native = root / "codex"
+        native.write_bytes(b"\x7fELFfixture")
+        removed = mock.Mock(returncode=0, stdout="plugin_hooks removed false")
+        resolved = mock.Mock(returncode=0, stdout=str(native) + "\n")
+        with mock.patch.object(self.module.shutil, "which", side_effect=[str(launcher), "node"]), \
+             mock.patch.object(self.module.subprocess, "run", side_effect=[resolved, removed]) as run:
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (True, {
+                "launcher": self.module.executable_identity(launcher),
+                "native": self.module.executable_identity(native),
+            }))
+            self.assertEqual(run.call_args.args[0], [str(native.resolve()), "features", "list"])
+
+        unresolved = mock.Mock(returncode=1, stdout="")
+        with mock.patch.object(self.module.shutil, "which", side_effect=[str(launcher), "node"]), \
+             mock.patch.object(self.module.subprocess, "run", side_effect=[unresolved, removed]) as run:
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (True, None))
+            self.assertEqual(run.call_args.args[0], [str(launcher), "features", "list"])
 
     def test_main_reports_parser_unavailable_only_before_writes(self):
         error = self.module.TomlParserUnavailable("parser diagnostic")
@@ -1953,7 +1980,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(
             '[plugins."nowledge-mem@nowledge-community"]\nenabled = true\n'
         )
-        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=None), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(False, None)), \
              mock.patch.object(self.module, "install_runtime_hook"), \
              mock.patch.object(self.module, "install_codex_mcp_config", side_effect=error):
             with self.assertRaises(self.module.TomlParserUnavailable):
