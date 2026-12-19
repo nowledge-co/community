@@ -45,7 +45,7 @@ services:
     # matching `mem-updater:<app-version>` was actually published — that
     # phantom-image mistake shipped a broken sidecar default in 0.9.18.
     # (preflight-release.sh verifies this tag points at a real image.)
-    image: docker.io/nowledgelabs/mem-updater:${NMEM_UPDATER_TAG:-0.9.4}
+    image: docker.io/nowledgelabs/mem-updater:${NMEM_UPDATER_TAG:-0.10.137}
     container_name: nowledge-mem-updater
     restart: unless-stopped
 

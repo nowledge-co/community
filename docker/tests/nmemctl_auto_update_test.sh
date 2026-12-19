@@ -137,6 +137,18 @@ test_status_prints_portable_mode() {
   assert_not_matches "$output" 'File:|Type:'
 }
 
+test_compose_updater_default() {
+  # 0.10.137 is the first stable sidecar with both Rust health probes and GPU tag preservation.
+  local image pattern
+  image="$(awk '$1 == "image:" && /mem-updater/ {print $2}' "$DOCKER_DIR/compose.updater.yaml")"
+  pattern='^docker\.io/nowledgelabs/mem-updater:\$\{NMEM_UPDATER_TAG:-([0-9]+)\.([0-9]+)\.([0-9]+)\}$'
+  [[ "$image" =~ $pattern ]] || fail "expected an overridable stable updater tag, got $image"
+  (( BASH_REMATCH[1] > 0 || BASH_REMATCH[2] > 10 ||
+     (BASH_REMATCH[2] == 10 && BASH_REMATCH[3] >= 137) )) \
+    || fail "expected mem-updater 0.10.137 or newer, got $image"
+}
+
+test_compose_updater_default
 test_enable_repairs_missing_token
 test_status_prints_portable_mode
 
