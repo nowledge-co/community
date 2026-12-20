@@ -107,6 +107,23 @@ run_nmemctl() {
   )
 }
 
+# Use the real Compose renderer outside run_nmemctl's fake Docker PATH.
+# No daemon is needed. Only inspect the opt-in, never print generated tokens.
+assert_remote_ops() (
+  cd "$1"
+  unset NOWLEDGE_ADMIN_REMOTE_OPS
+  NOWLEDGE_COMPOSE_PROJECT_DIR="$PWD" docker compose -f compose.yaml -f compose.updater.yaml config --format json |
+    python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+key = "NOWLEDGE_ADMIN_REMOTE_OPS"
+if services["mem"]["environment"].get(key) != sys.argv[1]:
+    sys.exit("unexpected remote install opt-in on mem")
+if key in services["updater"]["environment"]:
+    sys.exit("remote install opt-in leaked to updater")
+' "$2"
+)
+
 test_enable_repairs_missing_token() {
   local workdir output
   workdir="$(make_fixture token-repair)"
@@ -122,6 +139,20 @@ test_enable_repairs_missing_token() {
     || fail "expected NOWLEDGE_UPDATER_TOKEN to be repaired"
   grep -Fxq 'NOWLEDGE_ADMIN_REMOTE_OPS=1' "$workdir/.env" \
     || fail "expected NOWLEDGE_ADMIN_REMOTE_OPS=1 to be written"
+
+  assert_remote_ops "$workdir" 1
+}
+
+test_enable_renders_remote_opt_in() {
+  local workdir
+  workdir="$(make_fixture fresh-enable)"
+  run_nmemctl "$workdir" auto-update enable >/dev/null 2>&1
+  assert_remote_ops "$workdir" 1
+
+  printf 'NOWLEDGE_UPDATER_TOKEN=test-token\nNOWLEDGE_ADMIN_REMOTE_OPS=0\n' > "$workdir/.env"
+  assert_remote_ops "$workdir" 0
+  printf 'NOWLEDGE_UPDATER_TOKEN=test-token\n' > "$workdir/.env"
+  assert_remote_ops "$workdir" 0
 }
 
 test_status_prints_portable_mode() {
@@ -151,5 +182,6 @@ test_compose_updater_default() {
 test_compose_updater_default
 test_enable_repairs_missing_token
 test_status_prints_portable_mode
+test_enable_renders_remote_opt_in
 
 printf 'nmemctl auto-update tests passed\n'
