@@ -389,7 +389,7 @@ function runNmemOutcome(executable, args, timeoutMs, env, run) {
     stdio: ["ignore", "pipe", "pipe"]
   };
   let exitCode = 0;
-  let stdout = "";
+  let stdout;
   let stderr = "";
   try {
     const raw = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable) ? run(windowsComspec(env), ["/d", "/s", "/c", `"${windowsCommandLine([executable, ...fullArgs])}"`], { ...options, windowsVerbatimArguments: true }) : run(executable, fullArgs, options);
@@ -430,7 +430,7 @@ function renderAutomaticSessionContext(observation) {
   if (observation.backend === "local") return "";
   if (!observation.name) {
     if (observation.error_code === "feature_disabled") return "";
-    if (observation.backend !== "cloud" && (observation.reason === "invalid_prepare_response" || observation.reason === "prepare_unavailable")) return "";
+    if (observation.backend !== "cloud" && (observation.reason === "invalid_prepare_response" || observation.reason === "prepare_unavailable" || observation.reason === "cli_command_failed" && !observation.error_code)) return "";
   }
   const sorted = {};
   for (const key of [...PUBLIC_KEYS].sort()) {

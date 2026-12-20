@@ -267,9 +267,9 @@ def _render_automatic_session_context(observation: dict[str, Any]) -> str:
     if not observation.get("name"):
         if observation.get("error_code") == "feature_disabled":
             return ""
-        if (
-            observation.get("backend") != "cloud"
-            and observation.get("reason") in {"invalid_prepare_response", "prepare_unavailable"}
+        if observation.get("backend") != "cloud" and (
+            observation.get("reason") in {"invalid_prepare_response", "prepare_unavailable"}
+            or (observation.get("reason") == "cli_command_failed" and not observation.get("error_code"))
         ):
             return ""
     public = {

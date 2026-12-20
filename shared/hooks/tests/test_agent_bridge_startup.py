@@ -327,18 +327,18 @@ const fakeRun = (_cmd, args) => {{
   calls.push(args);
   return JSON.stringify(readyReply);
 }};
-const ready = bridgeAutomaticSessionHint('opencode', 'oc-auto-1', {{ NMEM_CLI_PATH: '/bin/sh' }}, fakeRun);
-const local = bridgeAutomaticSessionHint('opencode', 'oc-local', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => JSON.stringify({{
+const ready = bridgeAutomaticSessionHint('opencode', 'oc-auto-1', {{ NMEM_CLI_PATH: process.execPath }}, fakeRun);
+const local = bridgeAutomaticSessionHint('opencode', 'oc-local', {{ NMEM_CLI_PATH: process.execPath }}, () => JSON.stringify({{
   schema_version: 1, backend: 'local', state: 'skipped_local_backend', delivery_ready: null,
 }}));
-const disabled = bridgeAutomaticSessionHint('opencode', 'oc-ext', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => {{
+const disabled = bridgeAutomaticSessionHint('opencode', 'oc-ext', {{ NMEM_CLI_PATH: process.execPath }}, () => {{
   const err = new Error('exit 1');
   err.status = 1;
   err.stdout = JSON.stringify({{ error_code: 'feature_disabled', http_status: 403 }});
   throw err;
 }});
-const optOut = bridgeAutomaticSessionHint('opencode', 'oc-off', {{ NMEM_CLI_PATH: '/bin/sh', NMEM_BRIDGE_SESSION_MAILBOX: '0' }}, fakeRun);
-const timeout = bridgeAutomaticSessionHint('cursor', 'cur-timeout', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => {{
+const optOut = bridgeAutomaticSessionHint('opencode', 'oc-off', {{ NMEM_CLI_PATH: process.execPath, NMEM_BRIDGE_SESSION_MAILBOX: '0' }}, fakeRun);
+const timeout = bridgeAutomaticSessionHint('cursor', 'cur-timeout', {{ NMEM_CLI_PATH: process.execPath }}, () => {{
   const err = new Error('ETIMEDOUT');
   err.code = 'ETIMEDOUT';
   throw err;

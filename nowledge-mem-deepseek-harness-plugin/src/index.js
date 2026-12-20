@@ -532,7 +532,7 @@ export function apply(ctx, config = {}) {
     const startup = bridgeStartupHint(process.env, resolved.cliPath)
     const hint = startup ? [startup, bridgeSessionHint('deepseek-harness', sessionId)].filter(Boolean).join('\n') : ''
     let autoHint = ''
-    if (sessionId && !bridgePreparedSessions.has(agent.session)) {
+    if (!startup && sessionId && !bridgePreparedSessions.has(agent.session)) {
       bridgePreparedSessions.add(agent.session)
       const bridgeEnv = resolved.cliPath && !process.env.NMEM_CLI_PATH
         ? { ...process.env, NMEM_CLI_PATH: resolved.cliPath }

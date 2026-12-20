@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.63] - Unreleased
+
+- Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).
+
 ## [0.7.62] - Unreleased
 
 - Set `NMEM_NO_PROMPT_REMINDER=1` to stop the `UserPromptSubmit` hook from adding the retrieval reminder to every user message. The `SessionStart` briefing, which carries the same guidance, is unchanged.
