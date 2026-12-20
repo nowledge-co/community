@@ -436,3 +436,43 @@ def test_prompt_fallback_keeps_graphs_on_request_without_python(tmp_path, missin
     assert "run one targeted" in result.stdout
     assert "answer Memory searches in text" in result.stdout
     assert "call no graph tool unless the user asks" in result.stdout
+
+
+def test_prompt_reminder_opt_out_writes_nothing(module, monkeypatch, capsys):
+    monkeypatch.setenv("NMEM_NO_PROMPT_REMINDER", "1")
+    assert module.main(event="UserPromptSubmit") == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_prompt_reminder_opt_out_keeps_session_start(module, monkeypatch, capsys):
+    monkeypatch.setenv("NMEM_NO_PROMPT_REMINDER", "1")
+    with mock.patch.object(module, "load_context", return_value=module.ContextRead("briefing", "context")):
+        assert module.main(event="SessionStart") == 0
+    assert "run one targeted" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("missing_script", [False, True])
+def test_prompt_reminder_opt_out_in_hook_command(tmp_path, missing_script):
+    shell = shutil.which("sh")
+    hooks = json.loads(HOOKS_PATH.read_text(encoding="utf-8"))
+    command = hooks["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+    command = command.replace('then sh "', "then " + shlex.quote(shell.replace("\\", "/")) + ' "')
+    result = subprocess.run(
+        [shell, "-c", command],
+        env={"PATH": str(tmp_path), "NMEM_NO_PROMPT_REMINDER": "1",
+             "CLAUDE_PLUGIN_ROOT": str(tmp_path if missing_script else PLUGIN_ROOT)},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_prompt_reminder_opt_out_in_shell_fallback(tmp_path):
+    result = subprocess.run(
+        [shutil.which("sh"), str(PLUGIN_ROOT / "scripts" / "nmem-hook-read.sh"),
+         "--event", "UserPromptSubmit"],
+        env={"PATH": str(tmp_path), "NMEM_NO_PROMPT_REMINDER": "1"},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""
