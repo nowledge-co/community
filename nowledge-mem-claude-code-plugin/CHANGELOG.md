@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.62] - Unreleased
+
+- Set `NMEM_NO_PROMPT_REMINDER=1` to stop the `UserPromptSubmit` hook from adding the retrieval reminder to every user message. The `SessionStart` briefing, which carries the same guidance, is unchanged.
+
 ## [0.7.61] - Unreleased
 
 - Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.

@@ -23,6 +23,7 @@ fi
 
 case " $* " in
   *" --event UserPromptSubmit "*)
+    [ "${NMEM_NO_PROMPT_REMINDER:-}" = 1 ] && exit 0
     printf '%s\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly. Without Python, answer Memory searches in text and call no graph tool unless the user asks.'
     exit 0
     ;;

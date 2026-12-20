@@ -80,6 +80,10 @@ def graph_guidance(*, prompt: bool = False) -> str:
     return TEXT_GRAPH_PROMPT if prompt else TEXT_GRAPH_GUIDANCE
 
 
+def prompt_reminder_disabled() -> bool:
+    return os.environ.get("NMEM_NO_PROMPT_REMINDER", "").strip() == "1"
+
+
 def is_grok_runtime() -> bool:
     root = os.environ.get("CLAUDE_PLUGIN_ROOT", "").replace("\\", "/")
     return (
@@ -393,6 +397,8 @@ def main(
     if is_grok_runtime():
         return 0
     if event == "UserPromptSubmit":
+        if prompt_reminder_disabled():
+            return 0
         write_response(event, PROMPT_GUIDANCE.strip() + "\n" + graph_guidance(prompt=True))
         return 0
     deadline = time.monotonic() + timeout
@@ -470,6 +476,8 @@ if __name__ == "__main__":
             )
         )
     except Exception:  # noqa: BLE001 - Lifecycle hooks must fail open.
+        if options.event == "UserPromptSubmit" and prompt_reminder_disabled():
+            raise SystemExit(0)
         if not options.raw and not is_grok_runtime():
             write_response(
                 options.event,
