@@ -639,6 +639,8 @@ def render_automatic_session_context(observation):
     """Only the explicit observation allowlist crosses into model context."""
     if observation.get("backend") == "local":
         return ""
+    if observation.get("error_code") == "feature_disabled" and not observation.get("name"):
+        return ""
     public = {key: value for key, value in observation.items() if key in {
         "state", "name", "host", "native_session_id", "agent_id", "resumed", "contact",
         "delivery_ready", "session_args", "prepare_args", "error_code", "http_status", "request_id", "inspect_args", "reason", "phase", "diagnostic"}}

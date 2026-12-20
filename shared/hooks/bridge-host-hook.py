@@ -5,14 +5,7 @@ import os
 import sys
 
 from agent_bridge_notices import bridge_notice_hint, bridge_session_hint, close_bridge_session
-
-
-_DISABLE_VALUES = {"0", "false", "no", "off"}
-
-
-def _bridge_startup_enabled():
-    flag = os.environ.get("NMEM_BRIDGE_INBOX_ON_START", "").strip().lower()
-    return flag not in _DISABLE_VALUES and bool(os.environ.get("NMEM_AGENT_CONTEXT", "").strip())
+from agent_bridge_startup import bridge_automatic_session_hint, bridge_startup_enabled
 
 
 def main():
@@ -32,8 +25,16 @@ def main():
         close_bridge_session(host, session)
     elif name == "UserPromptSubmit":
         hint = bridge_notice_hint(host, session)
-    elif name == "SessionStart" and _bridge_startup_enabled():
-        hint = bridge_session_hint(host, session)
+    elif name == "SessionStart":
+        parts = []
+        if bridge_startup_enabled():
+            session_hint = bridge_session_hint(host, session)
+            if session_hint:
+                parts.append(session_hint)
+        auto_hint = bridge_automatic_session_hint(host, session)
+        if auto_hint:
+            parts.append(auto_hint)
+        hint = "\n\n".join(parts)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "additionalContext": hint}} if hint else {}))
 
 

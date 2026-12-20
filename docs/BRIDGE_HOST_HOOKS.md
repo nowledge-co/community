@@ -1,6 +1,10 @@
 # Bridge hooks for agent hosts
 
-Bridge routes messages to a long-lived Agent identity in an authorized Nowledge Cloud Space. This guide uses the CLI contract in `nmem 0.10.123`. In the host process, set `NMEM_AGENT_CONTEXT` to an existing approved Context (startup check is enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). Use the host's normal tool permissions.
+Bridge routes messages to a long-lived Agent identity in an authorized Nowledge Cloud Space. This guide uses the CLI contract in `nmem 0.10.123`.
+
+For Cloud sessions, supported host plugins automatically run bounded (`3.0s`) native session preparation (`bridge session --host=<host> --session-id=<id> prepare --cloud-only`) on session start or first eligible prompt without requiring `NMEM_AGENT_CONTEXT` (opt out with `NMEM_BRIDGE_SESSION_MAILBOX=0`). Local backends (`skipped_local_backend`), missing CLIs, and Cloud accounts where Bridge is disabled (`feature_disabled` without an explicit Context) remain completely silent.
+
+For an explicit role-mailbox startup check, set `NMEM_AGENT_CONTEXT` to an existing approved Context (startup check is enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). Use the host's normal tool permissions.
 
 The startup hook supplies a reminder at the session or first-prompt boundary. The agent runs passive setup and checks one scoped page. Startup hooks perform no mailbox network I/O. Ongoing notices are a separate, explicit subscription described below.
 

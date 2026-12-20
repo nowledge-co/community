@@ -195,6 +195,251 @@ process.stdout.write(JSON.stringify([
             self.assertEqual(invoke("kimi-code", "one"), "")
             self.assertEqual(invoke("kimi-work", "one"), expected + "\n" + bridge_session_hint("kimi-work", "one"))
 
+    def _sample_prepare_reply(self, host, session_id):
+        selection = {
+            "scope": {
+                "store_id": "store-1",
+                "store_incarnation": "inc-1",
+                "workspace_id": None,
+                "space_id": "dev-team",
+            },
+            "address": {
+                "agent_id": f"{host}-agent",
+                "identity_birth": "birth-1",
+                "custodian_id": "cust-1",
+                "attachment_id": "att-1",
+                "attachment_generation": 1,
+            },
+        }
+        return {
+            "schema_version": 1,
+            "state": "prepared",
+            "host": host,
+            "native_session_id": session_id,
+            "context": "bridge-auto-1",
+            "selection": selection,
+            "resumed": False,
+            "delivery_ready": True,
+            "contact": "nowledgemem://mailbox/019b2334-5678-7123-8123-123456789abc",
+            "receiving_capability": {"protocol_version": 2, "receive_mode": "auto", "recovery_owner": "server"},
+            "registration": {
+                "address": {
+                    "schema_version": 2,
+                    "scope": selection["scope"],
+                    "agent": selection["address"],
+                    "session_id": "sess-1",
+                    "registration_id": "reg-1",
+                    "mailbox_id": "019b2334-5678-7123-8123-123456789abc",
+                    "binding_generation": 1,
+                },
+                "state": "active",
+                "closed_at": None,
+                "registered_at": 1,
+                "observed_at": 2,
+                "lease_expires_at": 3,
+            },
+            "proof": "private-secret",
+        }
+
+    def test_python_automatic_cloud_prepare_without_context_and_silent_gates(self):
+        from agent_bridge_startup import bridge_automatic_session_hint
+
+        calls = []
+
+        def fake_ready(_exe, args, **_kw):
+            calls.append(args)
+            return 0, self._sample_prepare_reply("hermes", "sess-auto-1"), ""
+
+        rendered = bridge_automatic_session_hint("hermes", "sess-auto-1", env={}, runner=fake_ready)
+        self.assertEqual(
+            calls,
+            [["bridge", "session", "--host=hermes", "--session-id=sess-auto-1", "prepare", "--cloud-only"]],
+        )
+        self.assertIn("## Nowledge Bridge automatic session", rendered)
+        observation = json.loads(rendered.split("\n\n")[1])
+        self.assertTrue(observation["delivery_ready"])
+        self.assertEqual(observation["contact"], "nowledgemem://mailbox/019b2334-5678-7123-8123-123456789abc")
+        self.assertEqual(
+            observation["session_args"],
+            ["--agent-context=bridge-auto-1", "bridge", "session", "--host=hermes", "--session-id=sess-auto-1"],
+        )
+        self.assertNotIn("private-secret", rendered)
+
+        # Silent on Local backend, feature_disabled without explicit context, and opt-out.
+        self.assertEqual(
+            bridge_automatic_session_hint(
+                "hermes",
+                "sess-local",
+                env={},
+                runner=lambda _e, _a, **_k: (
+                    0,
+                    {"schema_version": 1, "backend": "local", "state": "skipped_local_backend", "delivery_ready": None},
+                    "",
+                ),
+            ),
+            "",
+        )
+        self.assertEqual(
+            bridge_automatic_session_hint(
+                "hermes",
+                "sess-ext",
+                env={},
+                runner=lambda _e, _a, **_k: (1, {"error_code": "feature_disabled", "http_status": 403}, ""),
+            ),
+            "",
+        )
+        opt_out_calls = []
+        self.assertEqual(
+            bridge_automatic_session_hint(
+                "hermes",
+                "sess-off",
+                env={"NMEM_BRIDGE_SESSION_MAILBOX": "0"},
+                runner=lambda _e, a, **_k: opt_out_calls.append(a),
+            ),
+            "",
+        )
+        self.assertEqual(opt_out_calls, [])
+
+        # Timeout reports explicit phase, reason, and prepare_args.
+        timeout_rendered = bridge_automatic_session_hint(
+            "dim",
+            "sess-timeout",
+            env={},
+            runner=lambda _e, _a, **_k: (None, None, "timeout"),
+        )
+        timeout_obs = json.loads(timeout_rendered.split("\n\n")[1])
+        self.assertEqual(timeout_obs["phase"], "prepare")
+        self.assertEqual(timeout_obs["reason"], "prepare_timeout")
+        self.assertEqual(
+            timeout_obs["prepare_args"],
+            ["--json", "bridge", "session", "--host=dim", "--session-id=sess-timeout", "prepare"],
+        )
+
+    @unittest.skipUnless(shutil.which("node"), "Node is needed to verify JS automatic Bridge startup")
+    def test_js_automatic_cloud_prepare_without_context_and_silent_gates(self):
+        path = (HELPERS / "agent-bridge-startup.mjs").as_uri()
+        reply = self._sample_prepare_reply("opencode", "oc-auto-1")
+        program = f"""
+import {{ bridgeAutomaticSessionHint, createBridgeStartupHint }} from {json.dumps(path)};
+const readyReply = {json.dumps(reply)};
+const calls = [];
+const fakeRun = (_cmd, args) => {{
+  calls.push(args);
+  return JSON.stringify(readyReply);
+}};
+const ready = bridgeAutomaticSessionHint('opencode', 'oc-auto-1', {{ NMEM_CLI_PATH: '/bin/sh' }}, fakeRun);
+const local = bridgeAutomaticSessionHint('opencode', 'oc-local', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => JSON.stringify({{
+  schema_version: 1, backend: 'local', state: 'skipped_local_backend', delivery_ready: null,
+}}));
+const disabled = bridgeAutomaticSessionHint('opencode', 'oc-ext', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => {{
+  const err = new Error('exit 1');
+  err.status = 1;
+  err.stdout = JSON.stringify({{ error_code: 'feature_disabled', http_status: 403 }});
+  throw err;
+}});
+const optOut = bridgeAutomaticSessionHint('opencode', 'oc-off', {{ NMEM_CLI_PATH: '/bin/sh', NMEM_BRIDGE_SESSION_MAILBOX: '0' }}, fakeRun);
+const timeout = bridgeAutomaticSessionHint('cursor', 'cur-timeout', {{ NMEM_CLI_PATH: '/bin/sh' }}, () => {{
+  const err = new Error('ETIMEDOUT');
+  err.code = 'ETIMEDOUT';
+  throw err;
+}});
+process.stdout.write(JSON.stringify({{ calls, ready, local, disabled, optOut, timeout }}));
+"""
+        data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", program], text=True))
+        self.assertEqual(
+            data["calls"],
+            [["--json", "bridge", "session", "--host=opencode", "--session-id=oc-auto-1", "prepare", "--cloud-only"]],
+        )
+        self.assertIn("## Nowledge Bridge automatic session", data["ready"])
+        obs = json.loads(data["ready"].split("\n\n")[1])
+        self.assertTrue(obs["delivery_ready"])
+        self.assertEqual(obs["contact"], "nowledgemem://mailbox/019b2334-5678-7123-8123-123456789abc")
+        self.assertNotIn("private-secret", data["ready"])
+        self.assertEqual(data["local"], "")
+        self.assertEqual(data["disabled"], "")
+        self.assertEqual(data["optOut"], "")
+        timeout_obs = json.loads(data["timeout"].split("\n\n")[1])
+        self.assertEqual(timeout_obs["phase"], "prepare")
+        self.assertEqual(timeout_obs["reason"], "prepare_timeout")
+        self.assertEqual(
+            timeout_obs["prepare_args"],
+            ["--json", "bridge", "session", "--host=cursor", "--session-id=cur-timeout", "prepare"],
+        )
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable fixture")
+    def test_codebuddy_cursor_droid_session_start_auto_prepare_without_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cli = Path(directory) / "nmem"
+            cli.write_text(
+                "#!/bin/sh\n"
+                "host=''\n"
+                "sid=''\n"
+                "for arg in \"$@\"; do\n"
+                "  case \"$arg\" in\n"
+                "    --host=*) host=\"${arg#--host=}\" ;;\n"
+                "    --session-id=*) sid=\"${arg#--session-id=}\" ;;\n"
+                "  esac\n"
+                "done\n"
+                "if [ \"$BRIDGE_FAKE_MODE\" = 'disabled' ]; then\n"
+                "  printf '{\"error_code\":\"feature_disabled\",\"http_status\":403}'\n"
+                "  exit 1\n"
+                "fi\n"
+                "printf '{\"schema_version\":1,\"state\":\"prepared\",\"host\":\"%s\",\"native_session_id\":\"%s\",\"context\":\"bridge-auto-1\",\"selection\":{\"scope\":{\"store_id\":\"s1\",\"store_incarnation\":\"i1\",\"workspace_id\":null,\"space_id\":\"dev-team\"},\"address\":{\"agent_id\":\"role-1\",\"identity_birth\":\"b1\",\"custodian_id\":\"c1\",\"attachment_id\":\"a1\",\"attachment_generation\":1}},\"resumed\":false,\"delivery_ready\":true,\"contact\":\"nowledgemem://mailbox/019b2334-5678-7123-8123-123456789abc\",\"receiving_capability\":{\"protocol_version\":2,\"receive_mode\":\"auto\",\"recovery_owner\":\"server\"},\"registration\":{\"address\":{\"schema_version\":2,\"scope\":{\"store_id\":\"s1\",\"store_incarnation\":\"i1\",\"workspace_id\":null,\"space_id\":\"dev-team\"},\"agent\":{\"agent_id\":\"role-1\",\"identity_birth\":\"b1\",\"custodian_id\":\"c1\",\"attachment_id\":\"a1\",\"attachment_generation\":1},\"session_id\":\"s\",\"registration_id\":\"r\",\"mailbox_id\":\"019b2334-5678-7123-8123-123456789abc\",\"binding_generation\":1},\"state\":\"active\",\"closed_at\":null,\"registered_at\":1,\"observed_at\":2,\"lease_expires_at\":3},\"backend\":\"cloud\"}' \"$host\" \"$sid\"\n",
+                encoding="utf-8",
+            )
+            cli.chmod(0o700)
+            base_env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": directory,
+                "USERPROFILE": directory,
+                "NMEM_CLI_PATH": str(cli),
+            }
+
+            # CodeBuddy
+            cb = json.loads(subprocess.check_output(
+                [sys.executable, str(ROOT / "nowledge-mem-codebuddy-plugin/hooks/bridge-host-hook.py"), "codebuddy"],
+                env=base_env,
+                text=True,
+                input=json.dumps({"hook_event_name": "SessionStart", "session_id": "cb-auto-1"}),
+            ))
+            self.assertIn("Bridge is prepared", cb["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("nowledgemem://mailbox/019b2334-5678-7123-8123-123456789abc", cb["hookSpecificOutput"]["additionalContext"])
+            cb_disabled = json.loads(subprocess.check_output(
+                [sys.executable, str(ROOT / "nowledge-mem-codebuddy-plugin/hooks/bridge-host-hook.py"), "codebuddy"],
+                env={**base_env, "BRIDGE_FAKE_MODE": "disabled"},
+                text=True,
+                input=json.dumps({"hook_event_name": "SessionStart", "session_id": "cb-auto-2"}),
+            ))
+            self.assertEqual(cb_disabled, {})
+
+            if shutil.which("node"):
+                # Cursor
+                cur = json.loads(subprocess.check_output(
+                    ["node", str(ROOT / "nowledge-mem-cursor-plugin/hooks/bridge-notice.mjs")],
+                    env=base_env,
+                    text=True,
+                    input=json.dumps({"hook_event_name": "sessionStart", "conversation_id": "cur-auto-1"}),
+                ))
+                self.assertIn("Bridge is prepared", cur["additional_context"])
+                self.assertIn('"host":"cursor"', cur["additional_context"])
+                cur_disabled = json.loads(subprocess.check_output(
+                    ["node", str(ROOT / "nowledge-mem-cursor-plugin/hooks/bridge-notice.mjs")],
+                    env={**base_env, "BRIDGE_FAKE_MODE": "disabled"},
+                    text=True,
+                    input=json.dumps({"hook_event_name": "sessionStart", "conversation_id": "cur-auto-2"}),
+                ))
+                self.assertEqual(cur_disabled, {})
+
+                # Droid
+                dr = json.loads(subprocess.check_output(
+                    ["node", str(ROOT / "nowledge-mem-droid-plugin/hooks/bridge-notice.mjs")],
+                    env=base_env,
+                    text=True,
+                    input=json.dumps({"hook_event_name": "SessionStart", "session_id": "dr-auto-1"}),
+                ))
+                self.assertIn("Bridge is prepared", dr["hookSpecificOutput"]["additionalContext"])
+                self.assertIn('"host":"droid"', dr["hookSpecificOutput"]["additionalContext"])
+
 
 if __name__ == "__main__":
     unittest.main()

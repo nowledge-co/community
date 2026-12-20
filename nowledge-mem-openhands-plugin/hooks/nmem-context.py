@@ -47,15 +47,12 @@ def main() -> None:
 
         session_key = nmem_shared.resolve_session_key(hook_input, working_dir)
         native_session = nmem_shared.resolve_session_id(hook_input)
-        hint = bridge_startup_hint(host="openhands", session_id=native_session)
-        if hint and native_session:
+        hint = ""
+        if native_session:
             bridge_key = f"bridge-{native_session}"
-            if nmem_shared.has_session_injected(bridge_key, working_dir):
-                hint = ""
-            else:
+            if not nmem_shared.has_session_injected(bridge_key, working_dir):
                 nmem_shared.mark_session_injected(bridge_key, working_dir)
-        else:
-            hint = ""
+                hint = bridge_startup_hint(host="openhands", session_id=native_session)
         routing = "\n\n".join(part for part in (hint, bridge_notice_hint("openhands", native_session), PROMPT_ROUTING_GUIDANCE) if part)
 
         # If prompt guidance only is requested, bypass context bundle entirely
