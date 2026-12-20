@@ -11,6 +11,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,6 +30,8 @@ CODEX_DIR = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduse
 HOOKS_DIR = CODEX_DIR / "hooks"
 GLOBAL_HOOKS_FILE = CODEX_DIR / "hooks.json"
 CONFIG_FILE = CODEX_DIR / "config.toml"
+SETUP_RECEIPT_NAME = "nowledge-mem-capture-setup.json"
+EARLY_TOML_PARSER_UNAVAILABLE = 78
 SOURCE_HOOK = PLUGIN_ROOT / "hooks" / "nmem-stop-save.py"
 INSTALLED_HOOK = HOOKS_DIR / "nowledge-mem-stop-save.py"
 SOURCE_SKILL_OUTCOME = PLUGIN_ROOT / "hooks" / "skill_outcome.py"
@@ -352,6 +355,10 @@ def remove_legacy_stop_hooks() -> None:
         save_json(GLOBAL_HOOKS_FILE, hooks_doc)
 
 
+class TomlParserUnavailable(SystemExit):
+    pass
+
+
 def _parse_codex_toml(text: str) -> dict:
     """Use an actual TOML parser, including when setup runs on older Python."""
     try:
@@ -418,7 +425,7 @@ def _parse_codex_toml(text: str) -> dict:
                 and set(parsed) <= {"features", "memories", "plugins"}
             ):
                 return parsed
-    raise SystemExit(
+    raise TomlParserUnavailable(
         "error: setup requires a Python 3.11 or newer TOML parser. "
         "Run setup with Python 3.11 or newer, or make that interpreter available on PATH."
     )
@@ -567,30 +574,122 @@ def _before_trailing_blank_lines(
     return insert_at
 
 
-def codex_requires_legacy_plugin_hooks_gate() -> bool:
-    """Ask Codex whether plugin_hooks is still an active feature gate."""
+def executable_identity(lookup: Path) -> dict:
+    executable = lookup.resolve(strict=True)
+    metadata = executable.stat()
+    return {
+        "lookup": str(lookup.absolute()),
+        "path": str(executable),
+        "size": metadata.st_size,
+        "mtime_ns": metadata.st_mtime_ns,
+    }
+
+
+# Resolve only the official npm entry point. Use Node's own package resolution
+# and architecture selection. A wrapper we cannot identify is still probed for
+# legacy setup behavior, but cannot supply a passive desktop receipt.
+_NPM_CODEX_NATIVE = """
+const fs = require("node:fs");
+const path = require("node:path");
+const entry = process.argv[1];
+const root = path.dirname(path.dirname(entry));
+if (path.basename(entry) !== "codex.js" ||
+    JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).name !== "@openai/codex") {
+  process.exit(1);
+}
+const targets = {darwin: "apple-darwin", linux: "unknown-linux-musl", win32: "pc-windows-msvc"};
+const arches = {x64: "x86_64", arm64: "aarch64"};
+if (!targets[process.platform] || !arches[process.arch]) process.exit(1);
+const pkg = `@openai/codex-${process.platform}-${process.arch}`;
+const resolve = require("node:module").createRequire(entry).resolve;
+const vendor = path.join(path.dirname(resolve(pkg + "/package.json")), "vendor");
+const binary = process.platform === "win32" ? "codex.exe" : "codex";
+console.log(path.join(vendor, `${arches[process.arch]}-${targets[process.platform]}`, "bin", binary));
+"""
+
+
+def _is_native_executable(path: Path) -> bool:
+    with path.open("rb") as executable:
+        magic = executable.read(4)
+    return magic.startswith(b"MZ") or magic in (
+        b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
+        b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
+        b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
+    )
+
+
+def _codex_native_lookup(executable: Path) -> Path | None:
+    if _is_native_executable(executable):
+        return executable
+    if executable.name != "codex.js":
+        return None
+    node = shutil.which("node")
+    if not node:
+        return None
+    try:
+        result = subprocess.run(
+            [node, "-e", _NPM_CODEX_NATIVE, str(executable)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=3, check=False, **_windows_no_window_kwargs(),
+        )
+        target = Path(result.stdout.rstrip("\r\n"))
+        if result.returncode == 0 and target.is_absolute() and _is_native_executable(target):
+            return target
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return None
+
+
+def codex_removed_plugin_hooks_gate() -> tuple[bool, dict | None]:
+    """Return the positive capability and optional passive evidence separately."""
     codex = shutil.which("codex")
     if not codex:
-        return True
+        return False, None
     try:
+        launcher = executable_identity(Path(codex))
+        lookup = _codex_native_lookup(Path(launcher["path"]))
+        native = executable_identity(lookup) if lookup is not None else None
         proc = subprocess.run(
-            [codex, "features", "list"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-            timeout=8,
+            [native["path"] if native else codex, "features", "list"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=8, check=False, **_windows_no_window_kwargs(),
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return True
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return False, None
     if proc.returncode != 0:
-        return True
+        return False, None
     for line in proc.stdout.splitlines():
         fields = line.split()
         if fields and fields[0] == "plugin_hooks":
-            return len(fields) < 2 or fields[1].lower() != "removed"
-    return True
+            if len(fields) < 2 or fields[1].lower() != "removed":
+                return False, None
+            break
+    else:
+        return False, None
+    if native is not None:
+        try:
+            # Size and mtime are stable across a read. Never compare atime.
+            if (launcher == executable_identity(Path(codex))
+                    and native == executable_identity(lookup)):
+                return True, {"launcher": launcher, "native": native}
+        except (OSError, RuntimeError):
+            pass
+    return True, None
+
+
+def write_capture_setup_receipt(source: str, executable: dict) -> None:
+    payload = {"schema": 1, "source": source, "removed_plugin_hooks": executable}
+    # Publish only complete receipts, even if setup is interrupted.
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=HOOKS_DIR, delete=False,
+    ) as receipt:
+        path = Path(receipt.name)
+        try:
+            json.dump(payload, receipt)
+            receipt.close()
+            path.replace(HOOKS_DIR / SETUP_RECEIPT_NAME)
+        finally:
+            path.unlink(missing_ok=True)
 
 
 def _codex_hooks_enabled_lines(
@@ -980,24 +1079,33 @@ def main() -> int:
     config_text = (
         CONFIG_FILE.read_text(encoding="utf-8") if CONFIG_FILE.exists() else ""
     )
-    _validate_toml_if_possible(config_text)
-    selected_source = _require_single_nowledge_plugin_source(
-        _parse_codex_toml(config_text)
-    )
-    plugin_hooks_required = codex_requires_legacy_plugin_hooks_gate()
-    # Compose and validate every capture-config change before the first write.
-    # If a valid but unsupported TOML shape cannot be rewritten, setup exits
-    # while both config and the existing host-level hook remain byte-for-byte intact.
-    config_lines = _codex_hooks_enabled_lines(
-        config_text,
-        plugin_hooks_required=plugin_hooks_required,
-    )
-    config_lines = _nowledge_plugin_hook_state_lines(config_lines, selected_source)
-    _validate_toml_if_possible(_render_codex_config_lines(config_lines))
+    try:
+        _validate_toml_if_possible(config_text)
+        selected_source = _require_single_nowledge_plugin_source(
+            _parse_codex_toml(config_text)
+        )
+        gate_removed, removed_gate = codex_removed_plugin_hooks_gate()
+        plugin_hooks_required = not gate_removed
+        # Compose and validate every capture-config change before the first write.
+        # If a valid but unsupported TOML shape cannot be rewritten, setup exits
+        # while both config and the existing host-level hook remain byte-for-byte intact.
+        config_lines = _codex_hooks_enabled_lines(
+            config_text,
+            plugin_hooks_required=plugin_hooks_required,
+        )
+        config_lines = _nowledge_plugin_hook_state_lines(config_lines, selected_source)
+        _validate_toml_if_possible(_render_codex_config_lines(config_lines))
+    except TomlParserUnavailable as error:
+        print(error, file=sys.stderr)
+        return EARLY_TOML_PARSER_UNAVAILABLE
+
+    (HOOKS_DIR / SETUP_RECEIPT_NAME).unlink(missing_ok=True)
     install_runtime_hook()
     _write_codex_config_lines(config_lines, restrict_permissions=False)
     mcp_config_installed = install_codex_mcp_config()
     merge_hooks_json(include_fallback=plugin_hooks_required)
+    if removed_gate is not None:
+        write_capture_setup_receipt(selected_source, removed_gate)
     print_codex_memory_coexistence_guidance()
 
     print("Installed Nowledge Mem Codex lifecycle hooks")
