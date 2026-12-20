@@ -62,6 +62,7 @@
       "opticlm",
       "browser-extension",
       "raycast",
+      "recall",
       "antigravity-extractor",
       "windsurf-extractor"
     ]
@@ -3945,6 +3946,55 @@
       "toolNaming": {
         "convention": "n/a",
         "note": "Standalone extraction CLI, no agent-facing tools"
+      },
+      "skills": [],
+      "slashCommands": []
+    },
+    {
+      "id": "recall",
+      "name": "Recall",
+      "category": "surface",
+      "type": "extension",
+      "version": null,
+      "directory": null,
+      "externalRepo": "https://github.com/recall-org/recall-nowledge",
+      "transport": "cli",
+      "capabilities": {
+        "workingMemory": false,
+        "search": false,
+        "distill": true,
+        "autoRecall": false,
+        "autoCapture": false,
+        "graphExploration": false,
+        "status": false
+      },
+      "graphDisplay": {
+        "mode": "none",
+        "evidence": "unverified"
+      },
+      "threadSave": {
+        "method": "cli-native",
+        "note": "Imports sessions indexed by Recall, which supports 40+ AI coding tools."
+      },
+      "autonomy": {
+        "bootstrap": "manual",
+        "recall": "manual",
+        "distill": "manual",
+        "threads": "import-only",
+        "bestResultRequires": [
+          "Start local Nowledge Mem with recall and nmem on your PATH.",
+          "In a Git repository with a network origin, run recall nowledge backfill --time 30d --dry-run.",
+          "Review the repository, Space and counts before you remove --dry-run. Imports can include sensitive text.",
+          "With --distill, the configured model can receive the conversation."
+        ]
+      },
+      "install": {
+        "command": "recall ext install nowledge",
+        "docsUrl": "https://github.com/recall-org/recall-nowledge#preview-and-import"
+      },
+      "toolNaming": {
+        "convention": "n/a",
+        "note": "The Recall extension exposes no tools to agents."
       },
       "skills": [],
       "slashCommands": []
