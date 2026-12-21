@@ -357,6 +357,36 @@ class StartupMailboxTests(unittest.TestCase):
                     validate_selection=helper.valid_selection,expected_context=expected)
                 self.assertEqual(calls,[])
 
+    def test_automatic_feature_disabled_stays_silent_without_explicit_context(self):
+        spec = importlib.util.spec_from_file_location("automatic_feature_disabled", ROOT / "shared/hooks/nmem_startup.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        payload = {"hook_event_name": "SessionStart", "source": "startup", "session_id": "actual"}
+
+        def run(_cli, args, **kwargs):
+            if args == ["status"]:
+                return 0, {"backend": "cloud"}
+            return 1, {"error_code": "feature_disabled", "http_status": 403}
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            for host in ("codex", "claude-code"):
+                obs = helper.automatic_session_observation(
+                    payload, host=host, find_nmem=lambda: "nmem", run_result=run, validate_selection=helper.valid_selection
+                )
+                self.assertEqual(obs["error_code"], "feature_disabled")
+                self.assertEqual(helper.render_automatic_session_context(obs), "")
+            obs_named = {
+                "state": "unverified",
+                "name": "approved-role",
+                "error_code": "feature_disabled",
+                "http_status": 403,
+                "reason": "cli_command_failed",
+                "delivery_ready": None,
+            }
+            rendered = helper.render_automatic_session_context(obs_named)
+            self.assertIn("feature_disabled", rendered)
+            self.assertIn("approved-role", rendered)
+
     def invoke(
         self, host, *, named=True, failure="disabled", source="startup",
         conflict=False, native=True, mutate=None, switch=False, identity=None,

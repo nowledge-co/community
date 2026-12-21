@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.79] - Unreleased
+
+- Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).
+
 ## [0.1.78] - Unreleased
 
 - Hook setup reports a distinct exit code if no TOML parser is available before setup writes files. On hosts that removed the legacy plugin hook flag, successful setup records evidence desktop can check after a manual repair.

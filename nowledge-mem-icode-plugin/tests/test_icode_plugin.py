@@ -444,3 +444,124 @@ def test_generic_notice_helpers_install_and_remove_with_owned_runtime(fake_home,
     assert installer.main(["--config-dir", str(fake_home / ".chrys"), "--remove"]) == 0
     assert not (hooks / "agent_bridge_notices.py").exists()
     assert not (hooks / "nmem_bridge_notice.py").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX PATH shim")
+@pytest.mark.parametrize("mode", ["local", "disabled"])
+def test_hook_attempts_automatic_bridge_prepare_once_per_session_even_when_silent(
+    fake_home, tmp_path, monkeypatch, mode
+):
+    log_file = tmp_path / f"cli-{mode}.log"
+    bin_dir = tmp_path / f"bin-{mode}"
+    bin_dir.mkdir()
+    shim = bin_dir / "nmem"
+    shim.write_text(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> "{log_file}"\n'
+        'case "$*" in\n'
+        '  *prepare*--cloud-only*)\n'
+        + (
+            '    printf \'{"schema_version":1,"backend":"local","state":"skipped_local_backend","delivery_ready":null}\'\n'
+            '    exit 0\n'
+            if mode == "local"
+            else '    printf \'{"error_code":"feature_disabled","http_status":403}\'\n    exit 1\n'
+        )
+        + '    ;;\n'
+        '  context*)\n'
+        '    echo "OWNER: Test Owner | SPACE: default"\n'
+        '    exit 0\n'
+        '    ;;\n'
+        'esac\n'
+        'exit 0\n',
+        encoding="utf-8",
+    )
+    shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.delenv("NMEM_BRIDGE_INBOX_ON_START", raising=False)
+    monkeypatch.delenv("NMEM_BRIDGE_SESSION_MAILBOX", raising=False)
+    monkeypatch.delenv("NMEM_CLI_PATH", raising=False)
+
+    def prepare_calls() -> list[str]:
+        if not log_file.exists():
+            return []
+        return [line for line in log_file.read_text(encoding="utf-8").splitlines() if "prepare --cloud-only" in line]
+
+    # Turn 1 on session 1: attempts prepare once and stays silent.
+    code1, res1 = _run_hook(
+        fake_home,
+        tmp_path,
+        {"event": "user_prompt_submit", "session_id": "test-icode-1", "text": "turn 1"},
+    )
+    assert code1 == 0
+    assert res1 is not None
+    assert "Nowledge Bridge automatic session" not in res1["system_reminder"]
+    assert len(prepare_calls()) == 1
+
+    # Turn 2 on session 1: must NOT re-spawn prepare --cloud-only, and explicit role guidance still works independently.
+    code2, res2 = _run_hook(
+        fake_home,
+        tmp_path,
+        {"event": "user_prompt_submit", "session_id": "test-icode-1", "text": "turn 2"},
+    )
+    assert code2 == 0
+    assert res2 is not None
+    assert len(prepare_calls()) == 1
+
+    monkeypatch.setenv("NMEM_AGENT_CONTEXT", "approved-role")
+    code3, res3 = _run_hook(
+        fake_home,
+        tmp_path,
+        {"event": "user_prompt_submit", "session_id": "test-icode-1", "text": "turn 3"},
+    )
+    assert code3 == 0
+    assert res3 is not None
+    assert "<nowledge_bridge_startup>" in res3["system_reminder"]
+    assert len(prepare_calls()) == 1
+
+    # New session 2: still prepares once.
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    code4, res4 = _run_hook(
+        fake_home,
+        tmp_path,
+        {"event": "user_prompt_submit", "session_id": "test-icode-2", "text": "new session"},
+    )
+    assert code4 == 0
+    assert res4 is not None
+    assert len(prepare_calls()) == 2
+
+
+def test_hook_preserves_per_prompt_notices_after_silent_automatic_prepare(tmp_path, monkeypatch):
+    hook = _load_module("hook_icode_notice_after_silent", HOOK_PY)
+    monkeypatch.setattr(hook, "_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(hook, "_load_context", lambda timeout: "initial context")
+    auto_calls = []
+    notice_calls = []
+
+    def fake_auto(host, session_id):
+        auto_calls.append((host, session_id))
+        return ""
+
+    def fake_notice(host, session_id):
+        notice_calls.append((host, session_id))
+        return "Fresh Bridge notice" if len(notice_calls) == 2 else ""
+
+    monkeypatch.setattr(hook, "bridge_automatic_session_hint", fake_auto)
+    monkeypatch.setattr(hook, "bridge_notice_hint", fake_notice)
+    monkeypatch.delenv("NMEM_AGENT_CONTEXT", raising=False)
+    monkeypatch.setenv("NMEM_ICODE_RECALL", "off")
+    payload = tmp_path / "payload.json"
+    result = tmp_path / "result.json"
+    payload.write_text(json.dumps({"event": "user_prompt_submit", "session_id": "notice-sess-1"}), encoding="utf-8")
+    monkeypatch.setenv("CHRYS_HOOK_PAYLOAD_FILE", str(payload))
+    monkeypatch.setenv("CHRYS_HOOK_RESULT", str(result))
+
+    assert hook.main() == 0
+    assert auto_calls == [("icode", "notice-sess-1")]
+    assert notice_calls == [("icode", "notice-sess-1")]
+
+    result.unlink()
+    assert hook.main() == 0
+    assert auto_calls == [("icode", "notice-sess-1")]
+    assert notice_calls == [("icode", "notice-sess-1"), ("icode", "notice-sess-1")]
+    assert json.loads(result.read_text(encoding="utf-8"))["system_reminder"] == "Fresh Bridge notice"

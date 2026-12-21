@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { bridgeNoticeHint, bridgeSessionHint, closeLocalBridgeSession } from "./agent-bridge-notices.mjs";
 
-import { bridgeStartupHint } from "./agent-bridge-startup.mjs";
+import { bridgeAutomaticSessionHint, bridgeStartupHint } from "./agent-bridge-startup.mjs";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { delimiter, extname, join, normalize, resolve } from "node:path";
@@ -226,7 +226,10 @@ function handleContext(payload) {
     }
   }
 
-  content = [content, bridgeStartupHint() ? [bridgeStartupHint(), bridgeSessionHint("workbuddy", payload.session_id || payload.sessionId)].filter(Boolean).join("\n") : ""].filter(Boolean).join("\n\n");
+  const sessionId = payload.session_id || payload.sessionId;
+  const roleHint = bridgeStartupHint() ? [bridgeStartupHint(), bridgeSessionHint("workbuddy", sessionId)].filter(Boolean).join("\n") : "";
+  const autoHint = bridgeAutomaticSessionHint("workbuddy", sessionId);
+  content = [content, roleHint, autoHint].filter(Boolean).join("\n\n");
   if (!content) return allow();
   allow({
     hookSpecificOutput: {

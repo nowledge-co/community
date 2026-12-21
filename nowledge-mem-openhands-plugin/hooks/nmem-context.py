@@ -46,16 +46,17 @@ def main() -> None:
         )
 
         session_key = nmem_shared.resolve_session_key(hook_input, working_dir)
+        already_injected = nmem_shared.has_session_injected(session_key, working_dir)
         native_session = nmem_shared.resolve_session_id(hook_input)
-        hint = bridge_startup_hint(host="openhands", session_id=native_session)
-        if hint and native_session:
+        hint = ""
+        if native_session:
             bridge_key = f"bridge-{native_session}"
-            if nmem_shared.has_session_injected(bridge_key, working_dir):
-                hint = ""
-            else:
-                nmem_shared.mark_session_injected(bridge_key, working_dir)
-        else:
-            hint = ""
+            if not nmem_shared.has_session_injected(bridge_key, working_dir) and (
+                not already_injected or os.environ.get("NMEM_AGENT_CONTEXT", "").strip()
+            ):
+                hint = bridge_startup_hint(host="openhands", session_id=native_session)
+                if hint:
+                    nmem_shared.mark_session_injected(bridge_key, working_dir)
         routing = "\n\n".join(part for part in (hint, bridge_notice_hint("openhands", native_session), PROMPT_ROUTING_GUIDANCE) if part)
 
         # If prompt guidance only is requested, bypass context bundle entirely
@@ -63,9 +64,6 @@ def main() -> None:
             nmem_shared.mark_session_injected(session_key, working_dir)
             nmem_shared.emit({"additionalContext": routing})
             sys.exit(0)
-
-        # Check if this session already received the initial Context Bundle
-        already_injected = nmem_shared.has_session_injected(session_key, working_dir)
 
         if already_injected:
             # Subsequent turns receive lightweight guidance to preserve token budget

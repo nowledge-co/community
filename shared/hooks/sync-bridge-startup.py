@@ -13,6 +13,8 @@ TARGETS = {
     "bridge-host-hook.py": ("nowledge-mem-codebuddy-plugin/hooks",),
     "bridge-host-hook.sh": ("nowledge-mem-codebuddy-plugin/hooks",),
     "agent-bridge-startup.mjs": (
+        "nowledge-mem-cursor-plugin/hooks",
+        "nowledge-mem-droid-plugin/hooks",
         "nowledge-mem-opencode-plugin/src",
         "nowledge-mem-amp-plugin/src",
         "nowledge-mem-alma-plugin",
@@ -59,6 +61,7 @@ TARGETS = {
         "nowledge-mem-pi-package/extensions",
     ),
     "agent_bridge_startup.py": (
+        "nowledge-mem-codebuddy-plugin/hooks",
         "nowledge-mem-copilot-cli-plugin/hooks",
         "nowledge-mem-dim-plugin/scripts",
         "nowledge-mem-openhands-plugin/hooks",
