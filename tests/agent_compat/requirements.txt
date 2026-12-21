@@ -1,1 +1,1 @@
-openhands-sdk==1.72.0
+openhands-sdk==1.73.1
