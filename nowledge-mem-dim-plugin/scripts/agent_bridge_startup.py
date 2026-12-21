@@ -632,14 +632,21 @@ def bridge_automatic_session_hint(host, session_id, env=None, runner=None):
     return _render_automatic_session_context(observation)
 
 
+def bridge_role_startup_hint(env=None, host=None, session_id=None):
+    if env is None:
+        env = os.environ
+    if not bridge_startup_enabled(env):
+        return ""
+    return "\n".join(part for part in (_GUIDANCE, bridge_session_hint(host, session_id)) if part)
+
+
 def bridge_startup_hint(env=None, host=None, session_id=None):
     if env is None:
         env = os.environ
     parts = []
-    if bridge_startup_enabled(env):
-        role_hint = "\n".join(part for part in (_GUIDANCE, bridge_session_hint(host, session_id)) if part)
-        if role_hint:
-            parts.append(role_hint)
+    role_hint = bridge_role_startup_hint(env, host, session_id)
+    if role_hint:
+        parts.append(role_hint)
     if host and valid_bridge_session(session_id):
         auto_hint = bridge_automatic_session_hint(host, session_id, env)
         if auto_hint:
