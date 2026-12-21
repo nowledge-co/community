@@ -275,6 +275,8 @@ test("user Given an old destination has an unacknowledged turn When the destinat
 });
 
 test("user Given a pending title lookup When the destination changes Then the old destination keeps its frozen turn and the new destination receives retained live history", { timeout: 5_000 }, async (t) => {
+	const previousBridgeMailbox = process.env.NMEM_BRIDGE_SESSION_MAILBOX;
+	process.env.NMEM_BRIDGE_SESSION_MAILBOX = "0";
 	const calls = [];
 	const handleRequest = (destination) => async (request, response) => {
 		let content = "";
@@ -314,6 +316,8 @@ test("user Given a pending title lookup When the destination changes Then the ol
 		await new Promise((resolve) => server.close(resolve));
 		destinationServer.closeAllConnections();
 		await new Promise((resolve) => destinationServer.close(resolve));
+		if (previousBridgeMailbox === undefined) delete process.env.NMEM_BRIDGE_SESSION_MAILBOX;
+		else process.env.NMEM_BRIDGE_SESSION_MAILBOX = previousBridgeMailbox;
 	});
 	await captureUserAndAssistant(harness.events);
 	const switching = harness.events.get("thread.activated")({ threadId: "away" });

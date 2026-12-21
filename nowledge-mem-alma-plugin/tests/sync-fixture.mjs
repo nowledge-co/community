@@ -5,7 +5,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { activate } from "../main.js";
 
+let bridgeMailboxDisableDepth = 0;
+let savedBridgeMailbox;
+
 export async function fixture(t) {
+	if (bridgeMailboxDisableDepth === 0) {
+		savedBridgeMailbox = process.env.NMEM_BRIDGE_SESSION_MAILBOX;
+		process.env.NMEM_BRIDGE_SESSION_MAILBOX = "0";
+	}
+	bridgeMailboxDisableDepth += 1;
 	const storagePath = mkdtempSync(join(tmpdir(), "alma-sync-test-"));
 	const calls = [];
 	const requests = new EventEmitter();
@@ -226,6 +234,11 @@ export async function fixture(t) {
 		server.closeAllConnections();
 		await new Promise((resolve) => server.close(resolve));
 		rmSync(storagePath, { recursive: true, force: true });
+		bridgeMailboxDisableDepth -= 1;
+		if (bridgeMailboxDisableDepth === 0) {
+			if (savedBridgeMailbox === undefined) delete process.env.NMEM_BRIDGE_SESSION_MAILBOX;
+			else process.env.NMEM_BRIDGE_SESSION_MAILBOX = savedBridgeMailbox;
+		}
 	});
 	return {
 		async waitForClosed(count) {

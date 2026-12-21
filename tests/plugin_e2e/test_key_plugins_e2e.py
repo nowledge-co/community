@@ -1744,7 +1744,8 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "autonomy"
     ]["bestResultRequires"][0]
     zcode = by_id["zcode"]
-    assert zcode["version"] == "0.2.4"
+    zcode_marketplace = _read_json(COMMUNITY_ROOT / ".zcode-plugin" / "marketplace.json")
+    assert zcode["version"] == zcode_marketplace["plugins"][0]["version"]
     assert zcode["type"] == "plugin"
     assert zcode["directory"] is None
     assert zcode["externalRepo"] == "https://github.com/nowledge-co/zcode-plugin"
