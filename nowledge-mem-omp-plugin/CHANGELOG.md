@@ -1,7 +1,8 @@
 # Changelog
 
-## [0.1.9] - Unreleased
+## [0.1.9] - 2026-12-21
 
+- Automatically prepare Cloud Bridge sessions on first prompt via the shared Pi extension without requiring `NMEM_AGENT_CONTEXT`, staying silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
 - Ship a host-specific Bridge skill and require the Pi runtime with bounded collaboration checks.
 
 ## [0.1.8] - 2026-11-26

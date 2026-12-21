@@ -1,7 +1,8 @@
 # Changelog
 
-## [0.8.26] - Unreleased
+## [0.8.26] - 2026-12-21
 
+- Automatically prepare Cloud Bridge sessions on first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
 - Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
 
 ## [0.8.25] - Unreleased
