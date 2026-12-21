@@ -691,7 +691,7 @@
       "name": "Copilot CLI",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "directory": "nowledge-mem-copilot-cli-plugin",
       "transport": "cli",
       "capabilities": {
@@ -768,7 +768,7 @@
       "name": "Gemini CLI",
       "category": "coding",
       "type": "extension",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "directory": "nowledge-mem-gemini-cli",
       "transport": "cli+mcp",
       "capabilities": {
@@ -1124,7 +1124,7 @@
       "name": "Dim",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "directory": "nowledge-mem-dim-plugin",
       "transport": "mcp+hook+cli",
       "capabilities": {
@@ -1474,7 +1474,7 @@
       "name": "OpenHands",
       "category": "orchestrator",
       "type": "plugin",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "directory": "nowledge-mem-openhands-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -1548,7 +1548,7 @@
       "name": "Grok Build Desktop (Cursor)",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.10",
+      "version": "0.2.11",
       "directory": "nowledge-mem-cursor-plugin",
       "transport": "mcp+hook",
       "capabilities": {
@@ -1632,7 +1632,7 @@
       "name": "Droid",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "directory": "nowledge-mem-droid-plugin",
       "transport": "cli",
       "capabilities": {
@@ -1806,7 +1806,7 @@
       "name": "Alma",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.19",
+      "version": "0.7.20",
       "directory": "nowledge-mem-alma-plugin",
       "transport": "http",
       "capabilities": {
@@ -2122,7 +2122,7 @@
       "name": "Hermes Agent",
       "category": "coding",
       "type": "plugin",
-      "version": "0.5.33",
+      "version": "0.5.34",
       "directory": "nowledge-mem-hermes",
       "transport": "cli",
       "capabilities": {
@@ -2275,7 +2275,7 @@
       "name": "Amp",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.12",
+      "version": "0.1.13",
       "directory": "nowledge-mem-amp-plugin",
       "transport": "cli+http",
       "capabilities": {
@@ -2460,7 +2460,7 @@
       "name": "Kimi Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "directory": "nowledge-mem-kimi-code-plugin",
       "transport": "skills+hook+mcp-config",
       "capabilities": {
@@ -2540,7 +2540,7 @@
       "name": "Kimi Work",
       "category": "coding",
       "type": "connector",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "directory": "nowledge-mem-kimi-work-connector",
       "transport": "mcp+skills+hook",
       "capabilities": {
@@ -2614,7 +2614,7 @@
       "name": "ZCode",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "directory": null,
       "externalRepo": "https://github.com/nowledge-co/zcode-plugin",
       "transport": "plugin+mcp+skills+commands+hooks",
@@ -2692,7 +2692,7 @@
       "name": "DeepSeek Harness",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "directory": "nowledge-mem-deepseek-harness-plugin",
       "externalRepo": "https://github.com/nowledge-co/nowledge-mem-deepseek-harness",
       "transport": "dsh-bundle+mcp+cli",
@@ -2995,7 +2995,7 @@
       "name": "CodeBuddy",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "directory": "nowledge-mem-codebuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -3075,7 +3075,7 @@
       "name": "WorkBuddy",
       "category": "office",
       "type": "plugin",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "directory": "nowledge-mem-workbuddy-plugin",
       "transport": "plugin+mcp+cli",
       "capabilities": {
@@ -3156,7 +3156,7 @@
       "name": "Proma",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.12",
+      "version": "0.1.13",
       "directory": "nowledge-mem-proma-plugin",
       "transport": "mcp",
       "capabilities": {
@@ -4079,7 +4079,7 @@
       "name": "iCode",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "directory": "nowledge-mem-icode-plugin",
       "transport": "mcp-config+hook",
       "capabilities": {
