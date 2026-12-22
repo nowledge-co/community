@@ -233,7 +233,7 @@
       "category": "coding",
       "type": "connector",
       "availability": "guided",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "directory": "nowledge-mem-muse-code-connector",
       "transport": "stdio-mcp",
       "minimumNmemVersion": "0.10.126",

@@ -1,8 +1,14 @@
 {
   "name": "nowledge-bridge-startup",
-  "version": "0.1.1",
-  "description": "Optional Nowledge Bridge inbox reminder for MiniMax Code",
+  "version": "0.2.0",
+  "description": "Nowledge Bridge reminders and exact-session notices for MiniMax Code",
   "hooks": {
+    "UserPromptSubmit": [
+      {"hooks": [{"type":"command","command":"node \"${PLUGIN_ROOT}/window.mjs\"","timeout":3}]}
+    ],
+    "SessionEnd": [
+      {"hooks": [{"type":"command","command":"node \"${PLUGIN_ROOT}/window.mjs\"","timeout":3}]}
+    ],
     "SessionStart": [
       {
         "matcher": "startup|resume",

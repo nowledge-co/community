@@ -3,9 +3,10 @@
   "name": "nowledge-mem-sync",
   "displayName": "Nowledge Mem Thread Sync",
   "description": "Save completed Muse Code conversations to your selected Mem workspace.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "compat": {"source":"native","manifestDir":".muse-plugin"},
   "capabilities": {"hooks":[
+    {"id":"bridge-prepare","event":"UserPromptSubmit","command":["python3","hooks/prepare.py"],"timeoutMs":5500,"statusMessage":"Checking this Muse window for Bridge"},
     {"id":"save-thread","event":"Stop","command":["python3","hooks/capture.py"],"timeoutMs":30000,"statusMessage":"Saving conversation to Mem"},
     {"id":"bridge-mail","event":"UserPromptSubmit","command":["python3","hooks/mail.py"],"timeoutMs":1500,"statusMessage":"Checking this session for Bridge notices"}
   ]}

@@ -114,8 +114,11 @@ untrusted. Native delivery and exact session replies remain separate capabilitie
 | OpenClaw | User-session `before_prompt_build` | `session_end`, independent of capture settings |
 | WorkBuddy | User-prompt hook | `SessionEnd`, independent of transcript availability |
 | DeepSeek Harness | Eligible `agent/pre-step`, rate limited | No true-end event wired; explicit unsubscribe |
-| OpenCode, Amp, Alma, Bub, Hermes, Dim, OpenHands, iCode, Kimi Code, Kimi Work, MiMo Code | Existing model-facing context/prompt hook; requires actual session ID | No true-end event wired; explicit unsubscribe |
-| Proma, Devin CLI, MiniMax Code | Startup guidance only in this release | Explicit unsubscribe for manually registered sessions |
+| Kimi Code | Main user prompt, actual session ID | SessionEnd cleanup |
+| OpenCode, Amp, Alma, Bub, Hermes, Dim, OpenHands, iCode, Kimi Work, MiMo Code | Existing model-facing context/prompt hook; requires actual session ID | No true-end event wired; explicit unsubscribe |
+| MiniMax Code (optional local adapter) | SessionStart correlation and local UserPromptSubmit notices, host ID `minimax` | Best-effort SessionEnd cleanup |
+| Muse Code | Separately approved preparation and notice hooks at the next main prompt; needs a compatible backend and CLI | Explicit unsubscribe |
+| Proma, Devin CLI | Startup guidance only in this release | Explicit unsubscribe for manually registered sessions |
 | Grok Build, DimAgent, Craft Agent | No model-facing automatic hint consumer | Explicit unsubscribe for manually registered sessions |
 | Parent launchers / MCP-only integrations | Use the actual child runtime adapter or MCP connection contract | Child runtime contract |
 

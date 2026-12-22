@@ -167,7 +167,7 @@ process.stdout.write(JSON.stringify([
         self.assertEqual(hook["matcher"], "startup|resume")
         self.assertEqual(hook["hooks"][0]["command"], 'node "${PLUGIN_ROOT}/session-start.mjs"')
         command = ["node", str(directory / "session-start.mjs")]
-        response = subprocess.check_output(command, env=os.environ.copy(), text=True)
+        response = subprocess.check_output(command, env=os.environ.copy(), text=True, input="")
         result = json.loads(response)["hookSpecificOutput"]
         self.assertEqual(result["hookEventName"], "SessionStart")
         self.assertTrue(
@@ -181,7 +181,8 @@ process.stdout.write(JSON.stringify([
 
     def test_kimi_prompt_hook_uses_a_distinct_session_and_host(self):
         with tempfile.TemporaryDirectory() as directory:
-            env = {**os.environ, **OPTED_IN, "HOME": directory, "USERPROFILE": directory}
+            env = {**OPTED_IN, "HOME": directory, "USERPROFILE": directory,
+                   "PATH": os.environ["PATH"], "NMEM_CLI_PATH": str(Path(directory) / "missing")}
             def invoke(host, session, event="UserPromptSubmit", **extra):
                 return subprocess.check_output(
                     [sys.executable, str(HELPERS / "kimi-bridge-startup.py"), host],
