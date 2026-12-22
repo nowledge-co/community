@@ -52,7 +52,9 @@ class TestOpenHandsPluginManifest:
         manifest_dot = json.loads((PLUGIN_DIR / ".plugin" / "plugin.json").read_text(encoding="utf-8"))
 
         assert manifest_dot["name"] == "nowledge-mem"
-        assert manifest_dot["version"] == "0.1.6"
+        registry = json.loads((COMMUNITY_ROOT / "integrations.json").read_text(encoding="utf-8"))
+        entry = next(item for item in registry["integrations"] if item["id"] == "openhands")
+        assert manifest_dot["version"] and manifest_dot["version"] == entry["version"]
         for field in ("name", "version", "description", "author", "license", "keywords"):
             assert field in manifest_dot, f"Missing field: {field}"
         assert "openhands" in manifest_dot["keywords"]

@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import shutil
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,9 @@ HOOKS_PATH = PLUGIN_ROOT / "hooks" / "hooks.json"
 @pytest.fixture
 def module(monkeypatch, tmp_path):
     for name in tuple(os.environ):
-        if name.startswith(("NMEM_", "GROK_", "WSL_")) or name == "CLAUDE_PLUGIN_ROOT":
+        if name.startswith(("NMEM_", "GROK_", "WSL_")) or name in {
+            "CLAUDE_PLUGIN_ROOT", "CLAUDE_CODE_ENTRYPOINT"
+        }:
             monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
@@ -35,6 +38,7 @@ def test_prompt_routing_survives_missing_cli_without_reloading_context(module, c
     context = response["hookSpecificOutput"]["additionalContext"]
     assert response["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
     assert "run one targeted" in context
+    assert module.TEXT_GRAPH_PROMPT in context
     assert "not a substitute" in context
     assert "failed search as no matches" in context
     assert "systemMessage" not in response
@@ -332,7 +336,43 @@ def test_packaged_hooks_produce_valid_json_in_an_installed_plugin(
         )
 
 
-def test_claude_remains_cli_first_and_versions_match_registry():
+@pytest.mark.parametrize("event", ["SessionStart", "UserPromptSubmit"])
+@pytest.mark.parametrize("entrypoint", [None, "cli", "sdk-cli", "claude-vscode"])
+def test_hosts_without_the_widget_keep_text_answers(module, capsys, monkeypatch, event, entrypoint):
+    if entrypoint:
+        monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", entrypoint)
+    with mock.patch.object(module, "load_context", return_value=module.ContextRead("", "", "timeout")):
+        module.main(event=event)
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    expected = module.TEXT_GRAPH_PROMPT if event == "UserPromptSubmit" else module.TEXT_GRAPH_GUIDANCE
+    assert expected in context
+    assert "claude-memory-graph before a Memory search" not in context
+    assert "Do not call explore_graph" in module.TEXT_GRAPH_GUIDANCE
+    assert "unless the user asks" in module.TEXT_GRAPH_PROMPT
+
+
+@pytest.mark.parametrize("event", ["SessionStart", "UserPromptSubmit"])
+def test_desktop_code_loads_the_graph_skill_before_searching(module, capsys, monkeypatch, event):
+    monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop")
+    with mock.patch.object(module, "load_context", return_value=module.ContextRead("", "", "timeout")):
+        module.main(event=event)
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    expected = module.DESKTOP_GRAPH_PROMPT if event == "UserPromptSubmit" else module.DESKTOP_GRAPH_GUIDANCE
+    assert expected in context
+    assert "answer Memory searches in text" not in context.replace("\n", " ")
+    assert "claude-memory-graph before a Memory search" in module.DESKTOP_GRAPH_PROMPT
+    for term in ("claude-memory-graph", "before a Memory search", "explicit graph request"):
+        assert term in module.DESKTOP_GRAPH_GUIDANCE
+
+
+def test_grok_receives_no_graph_hook_text(module, capsys, monkeypatch):
+    monkeypatch.setenv("GROK_SESSION_ID", "session")
+    monkeypatch.setenv("CLAUDE_CODE_ENTRYPOINT", "claude-desktop")
+    assert module.main(event="UserPromptSubmit") == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_claude_reuses_graph_connector_and_versions_match_registry():
     repository = PLUGIN_ROOT.parent
     registry = json.loads(
         (repository / "integrations.json").read_text(encoding="utf-8")
@@ -341,7 +381,15 @@ def test_claude_remains_cli_first_and_versions_match_registry():
     manifest = json.loads(
         (PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
-    assert by_id["claude-code"]["transport"] == "cli"
+    claude = by_id["claude-code"]
+    assert claude["transport"] == "cli+mcp"
+    assert claude["toolNaming"]["convention"] == "hybrid-cli+mcp"
+    assert claude["capabilities"]["graphExploration"]
+    assert "explore-graph" in claude["skills"]
+    assert "claude-memory-graph" in claude["skills"]
+    assert "claude-memory-graph" not in by_id["grok"]["skills"]
+    assert by_id["grok"]["transport"] == "cli"
+    assert not by_id["grok"]["capabilities"]["graphExploration"]
     assert "mcpServers" not in manifest
     assert not (PLUGIN_ROOT / ".mcp.json").exists()
     assert (
@@ -368,3 +416,63 @@ def test_missing_python_emits_a_structured_unavailable_receipt(tmp_path):
     response = json.loads(result.stdout)
     assert "Python is unavailable" in response["systemMessage"]
     assert "targeted" in response["hookSpecificOutput"]["additionalContext"]
+    assert "call no graph tool unless the user asks" in response["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.mark.parametrize("missing_script", [False, True])
+def test_prompt_fallback_keeps_graphs_on_request_without_python(tmp_path, missing_script):
+    shell = shutil.which("sh")
+    hooks = json.loads(HOOKS_PATH.read_text(encoding="utf-8"))
+    command = hooks["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+    # Keep the real shell available while excluding all Python executables.
+    command = command.replace('then sh "', "then " + shlex.quote(shell.replace("\\", "/")) + ' "')
+    result = subprocess.run(
+        [shell, "-c", command],
+        env={"PATH": str(tmp_path),
+             "CLAUDE_PLUGIN_ROOT": str(tmp_path if missing_script else PLUGIN_ROOT)},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert "run one targeted" in result.stdout
+    assert "answer Memory searches in text" in result.stdout
+    assert "call no graph tool unless the user asks" in result.stdout
+
+
+def test_prompt_reminder_opt_out_writes_nothing(module, monkeypatch, capsys):
+    monkeypatch.setenv("NMEM_NO_PROMPT_REMINDER", "1")
+    assert module.main(event="UserPromptSubmit") == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_prompt_reminder_opt_out_keeps_session_start(module, monkeypatch, capsys):
+    monkeypatch.setenv("NMEM_NO_PROMPT_REMINDER", "1")
+    with mock.patch.object(module, "load_context", return_value=module.ContextRead("briefing", "context")):
+        assert module.main(event="SessionStart") == 0
+    assert "run one targeted" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("missing_script", [False, True])
+def test_prompt_reminder_opt_out_in_hook_command(tmp_path, missing_script):
+    shell = shutil.which("sh")
+    hooks = json.loads(HOOKS_PATH.read_text(encoding="utf-8"))
+    command = hooks["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
+    command = command.replace('then sh "', "then " + shlex.quote(shell.replace("\\", "/")) + ' "')
+    result = subprocess.run(
+        [shell, "-c", command],
+        env={"PATH": str(tmp_path), "NMEM_NO_PROMPT_REMINDER": "1",
+             "CLAUDE_PLUGIN_ROOT": str(tmp_path if missing_script else PLUGIN_ROOT)},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""
+
+
+def test_prompt_reminder_opt_out_in_shell_fallback(tmp_path):
+    result = subprocess.run(
+        [shutil.which("sh"), str(PLUGIN_ROOT / "scripts" / "nmem-hook-read.sh"),
+         "--event", "UserPromptSubmit"],
+        env={"PATH": str(tmp_path), "NMEM_NO_PROMPT_REMINDER": "1"},
+        text=True, capture_output=True, timeout=5, check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""

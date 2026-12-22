@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { assertSkillFrontmatter } from "./skill-frontmatter.mjs";
 
 const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -85,6 +86,21 @@ async function main() {
     "skills/memory-guide/SKILL.md",
   ]) {
     await assertNonEmpty(relPath);
+  }
+
+  const skillNames = new Map();
+  for (const relPath of ["SKILL.md", "skills/memory-guide/SKILL.md"]) {
+    const text = await assertNonEmpty(relPath);
+    let name;
+    try {
+      name = assertSkillFrontmatter(relPath, text);
+    } catch (error) {
+      fail(error.message);
+    }
+    if (skillNames.has(name)) {
+      fail(`${relPath} frontmatter name "${name}" duplicates ${skillNames.get(name)}`);
+    }
+    skillNames.set(name, relPath);
   }
 
   assertString(pkg.name, "package.json name");

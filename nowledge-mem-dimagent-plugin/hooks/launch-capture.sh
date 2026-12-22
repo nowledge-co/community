@@ -2,6 +2,7 @@
 
 # Choose an interpreter before importing anything from the host project.
 set -f
+capture_script="$(/usr/bin/dirname "$0")/nmem-capture.py"
 original_ifs=$IFS
 for interpreter in python3 python; do
     IFS=:
@@ -13,7 +14,7 @@ for interpreter in python3 python; do
         esac
         candidate="$directory/$interpreter"
         if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-            "$candidate" -I "$CLAUDE_PLUGIN_ROOT/hooks/nmem-capture.py" && exit 0
+            "$candidate" -I "$capture_script" && exit 0
         fi
     done
 done

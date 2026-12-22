@@ -44,9 +44,10 @@ def main():
     session_id = payload.get("session_id")
     if not valid_bridge_session(session_id):
         return
-    hint = bridge_startup_hint(host=host, session_id=session_id)
-    if hint and claim_session(host, session_id):
-        print(hint)
+    if claim_session(host, session_id):
+        hint = bridge_startup_hint(host=host, session_id=session_id)
+        if hint:
+            print(hint)
     notice = bridge_notice_hint(host, session_id)
     if notice:
         print(notice)

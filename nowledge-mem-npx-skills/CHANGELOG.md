@@ -2,6 +2,10 @@
 
 All notable changes to the Nowledge Mem npx Skills will be documented in this file.
 
+## [0.6.7] - Unreleased
+
+- MCP-only guidance names `read_context_bundle` instead of `read_working_memory` for startup context; the bounded Mem tool list offers only the bundle.
+
 ## [0.6.6] - Unreleased
 
 - Use the canonical Claude Code marketplace shorthand in the alternative installation guide.

@@ -1,12 +1,18 @@
 # Changelog
 
-## [0.1.2] - Unreleased
+## [0.1.3] - Unreleased
 
 - Use nmem stdio for the local MCP connection (nmem 0.10.126+).
 
 ## Unreleased
 
 - `distill-memory` now says where a Team save lands: with no named Space it goes to your personal space ("Only me"), Mem reports the destination, and sharing means saving with `--space`. Guidance only; no runtime change.
+
+## [0.1.2] - 2026-12-10
+
+### Fixed
+
+- DimAgent can start the automatic capture hook on macOS and Linux even when the host does not export the installed plugin directory.
 
 ## [0.1.1] - 2026-10-11
 

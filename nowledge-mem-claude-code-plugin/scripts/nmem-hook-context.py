@@ -51,6 +51,20 @@ nmem memory or thread search before concluding; the startup briefing is
 not a substitute. Keep the configured identity and Space. If retrieval fails,
 say so briefly; do not report a failed search as no matches.
 """
+# The graph route depends on the host. Claude Code reports how it was started;
+# only Claude Desktop Code offers the inline widget.
+DESKTOP_GRAPH_GUIDANCE = """[Nowledge Mem] Host: Claude Desktop Code. Load
+claude-memory-graph before a Memory search so its widget helper performs the
+search once, and follow it after a non-empty Memory search. Before any
+explore_graph call, including an explicit graph request, pass its connector checks."""
+TEXT_GRAPH_GUIDANCE = """[Nowledge Mem] Host: Claude Code without an inline
+widget. Answer Memory searches in text. Do not call explore_graph, open a browser
+or return a graph link unless the user asks to see the graph; then load
+claude-memory-graph and pass its connector checks first."""
+# Per-turn reminders of the same routes.
+DESKTOP_GRAPH_PROMPT = "Desktop Code: load claude-memory-graph before a Memory search."
+TEXT_GRAPH_PROMPT = ("No inline widget: answer Memory searches in text; no graph tool,"
+                     " page or link unless the user asks.")
 
 
 class ContextRead(NamedTuple):
@@ -58,6 +72,16 @@ class ContextRead(NamedTuple):
     source: str
     reason: str = ""
     scope: dict | None = None
+
+
+def graph_guidance(*, prompt: bool = False) -> str:
+    if os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop":
+        return DESKTOP_GRAPH_PROMPT if prompt else DESKTOP_GRAPH_GUIDANCE
+    return TEXT_GRAPH_PROMPT if prompt else TEXT_GRAPH_GUIDANCE
+
+
+def prompt_reminder_disabled() -> bool:
+    return os.environ.get("NMEM_NO_PROMPT_REMINDER", "").strip() == "1"
 
 
 def is_grok_runtime() -> bool:
@@ -165,6 +189,8 @@ def read_json(
     try:
         payload = json.loads(result.stdout)
     except (ValueError, TypeError):
+        if result.returncode == 2 and "--cloud-only" in (result.stderr or ""):
+            return {}, "unsupported_flag"
         return {}, "invalid_response"
     if not isinstance(payload, dict):
         return {}, "invalid_response"
@@ -187,6 +213,58 @@ def _mailbox_json(nmem, args, *, timeout_seconds):
 def _mailbox_result(nmem, args, *, timeout_seconds, env=None):
     payload, error = read_json(nmem, args, timeout_seconds, allow_failure=True, env=env)
     return (1 if error else 0, payload) if payload else None
+
+
+def _run_nmem_outcome(
+    nmem: str,
+    args: list[str],
+    *,
+    timeout_seconds: float,
+    env: dict[str, str] | None = None,
+) -> tuple[int | None, dict | None, str]:
+    kwargs = {}
+    if sys.platform == "win32":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    try:
+        result = subprocess.run(
+            command_args(nmem, ["--json", *args]),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(0.1, timeout_seconds),
+            check=False,
+            env=env,
+            **kwargs,
+        )
+    except subprocess.TimeoutExpired:
+        return None, None, "timeout"
+    except OSError:
+        return None, None, "cli_unavailable"
+    if len(result.stdout.encode("utf-8")) > MAX_RESPONSE_BYTES:
+        return result.returncode, None, "response_too_large"
+    try:
+        payload = json.loads(result.stdout)
+    except (ValueError, TypeError):
+        if result.returncode == 2 and "--cloud-only" in (result.stderr or ""):
+            return result.returncode, None, "unsupported_flag"
+        return result.returncode, None, "invalid_response"
+    if not isinstance(payload, dict):
+        return result.returncode, None, "invalid_response"
+    if (
+        result.returncode == 2
+        and payload.get("error") == "bad_arguments"
+        and (
+            payload.get("invalid_arg") == "--cloud-only"
+            or "--cloud-only" in str(payload.get("message") or "")
+        )
+    ):
+        return result.returncode, None, "unsupported_flag"
+    return result.returncode, payload, ""
+
+
+def _automatic_mailbox_result(nmem, args, *, timeout_seconds, env=None):
+    return _run_nmem_outcome(nmem, args, timeout_seconds=timeout_seconds, env=env)
 
 
 def space_args() -> list[str]:
@@ -319,7 +397,9 @@ def main(
     if is_grok_runtime():
         return 0
     if event == "UserPromptSubmit":
-        write_response(event, PROMPT_GUIDANCE.strip())
+        if prompt_reminder_disabled():
+            return 0
+        write_response(event, PROMPT_GUIDANCE.strip() + "\n" + graph_guidance(prompt=True))
         return 0
     deadline = time.monotonic() + timeout
     result = load_context(timeout)
@@ -327,7 +407,7 @@ def main(
         if result.content:
             print(result.content)
         return 0
-    content = ROUTING_GUIDANCE.strip()
+    content = ROUTING_GUIDANCE.strip() + "\n\n" + graph_guidance()
     if result.content:
         content += "\n\n## Current Nowledge context\n\n" + result.content
         message = f"[Nowledge Mem] Loaded session context: {result.source}."
@@ -362,12 +442,11 @@ def main(
     if automatic_bridge_enabled():
         def automatic_result(nmem, args, *, timeout_seconds, env=None):
             remaining = deadline - time.monotonic()
-            return _mailbox_result(nmem, args, timeout_seconds=min(timeout_seconds, remaining), env=env) if remaining > 0 else None
-        def automatic_read(nmem, args, *, timeout_seconds):
-            remaining = deadline - time.monotonic()
-            return _mailbox_json(nmem, args, timeout_seconds=min(timeout_seconds, remaining)) if remaining > 0 else None
+            if remaining <= 0:
+                return (None, None, "timeout")
+            return _automatic_mailbox_result(nmem, args, timeout_seconds=min(timeout_seconds, remaining), env=env)
         automatic = automatic_session_observation(payload, host="claude-code", find_nmem=find_nmem,
-            run_result=automatic_result, validate_selection=valid_selection, read_json=automatic_read,
+            run_result=automatic_result, validate_selection=valid_selection,
             expected_context=result.scope.get("context") if result.scope else None)
         content += "\n\n" + render_automatic_session_context(automatic)
     if compact:
@@ -397,12 +476,14 @@ if __name__ == "__main__":
             )
         )
     except Exception:  # noqa: BLE001 - Lifecycle hooks must fail open.
+        if options.event == "UserPromptSubmit" and prompt_reminder_disabled():
+            raise SystemExit(0)
         if not options.raw and not is_grok_runtime():
             write_response(
                 options.event,
-                PROMPT_GUIDANCE.strip()
+                PROMPT_GUIDANCE.strip() + "\n" + graph_guidance(prompt=True)
                 if options.event == "UserPromptSubmit"
-                else ROUTING_GUIDANCE.strip(),
+                else ROUTING_GUIDANCE.strip() + "\n\n" + graph_guidance(),
                 "[Nowledge Mem] Startup context unavailable. Check /nowledge-mem:status."
                 if options.event == "SessionStart"
                 else "",

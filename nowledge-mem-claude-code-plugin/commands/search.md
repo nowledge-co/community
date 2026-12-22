@@ -9,6 +9,8 @@ Search the knowledge base for memories matching the query.
 
 ## Command
 
+Load the bundled `search-memory` skill first. If a graph skill it names already ran the search, use that result. Otherwise run the following command.
+
 ```bash
 nmem --json m search "$ARGUMENTS"
 ```
@@ -26,6 +28,9 @@ Filter by label:
 ```bash
 nmem --json m search "$ARGUMENTS" --label decision
 ```
+
+After the search, follow the `search-memory` skill's "Show the retrieved
+memories" step with these results. Do not repeat the search.
 
 ## Output
 
@@ -46,6 +51,6 @@ Returns matching memories with:
 
 ### Bounded thread reads
 
-Search memories or threads first, then choose the specific conversation and message range needed. Call `thread_fetch_messages`, a host thread-fetch tool, or `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
+Search memories or threads first, then choose the specific conversation and message range needed. Use `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
 
 Never loop over offsets to reconstruct a conversation. Do not raise `--content-limit` to compensate for a slow or incomplete read. Small output limits do not guarantee cheap server-side work on every deployed backend. If a read is slow, incomplete, fails or times out, stop, report the evidence gap, and refine the search rather than retrying pages. A later explicit user request for another range is a new bounded read; a routine “continue” is not permission to drain the thread.

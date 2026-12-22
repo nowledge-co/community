@@ -175,6 +175,7 @@ export function toThreadMessages(sdkMessages: unknown, includeToolDetails = fals
   if (!Array.isArray(sdkMessages)) return []
 
   const threadMessages: ThreadMessage[] = []
+  const positions = new Map<string, number>()
   for (const raw of sdkMessages) {
     const message = raw as SessionMessage
     if (message?.type !== "user" && message?.type !== "assistant") continue
@@ -193,12 +194,16 @@ export function toThreadMessages(sdkMessages: unknown, includeToolDetails = fals
       if (tools.length) metadata.tool_activities = tools.map((part) => toolActivity(part, includeToolDetails))
     }
 
-    threadMessages.push({
+    // The SDK can replay a message in the same snapshot. Preserve its original
+    // position and use the latest payload, without conflating missing IDs.
+    const position = id ? positions.get(id) ?? threadMessages.length : threadMessages.length
+    if (id) positions.set(id, position)
+    threadMessages[position] = {
       content: extractMessageContent(message),
       role: message.type,
       ...(timestamp ? { timestamp } : {}),
       metadata,
-    })
+    }
   }
   return threadMessages
 }

@@ -129,6 +129,7 @@ async function main() {
     'rules/nowledge-mem.mdc',
     'skills/read-working-memory/SKILL.md',
     'skills/search-memory/SKILL.md',
+    'skills/explore-graph/SKILL.md',
     'skills/distill-memory/SKILL.md',
     'skills/save-thread/SKILL.md',
     'skills/save-handoff/SKILL.md',
@@ -227,6 +228,7 @@ async function main() {
   await validateFrontmatterFile('rules/nowledge-mem.mdc', ['description'], 'rule');
   await validateFrontmatterFile('skills/read-working-memory/SKILL.md', ['name', 'description'], 'skill');
   await validateFrontmatterFile('skills/search-memory/SKILL.md', ['name', 'description'], 'skill');
+  await validateFrontmatterFile('skills/explore-graph/SKILL.md', ['name', 'description'], 'skill');
   await validateFrontmatterFile('skills/distill-memory/SKILL.md', ['name', 'description'], 'skill');
   await validateFrontmatterFile('skills/save-thread/SKILL.md', ['name', 'description'], 'skill');
   await validateFrontmatterFile('skills/save-handoff/SKILL.md', ['name', 'description'], 'skill');

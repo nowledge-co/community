@@ -5,9 +5,10 @@ message bodies never enter this module's model-facing output.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
-import json
+import subprocess
 import time
 from typing import Any
 
@@ -15,20 +16,23 @@ MAILBOX_TIMEOUT_SECONDS = 3.0
 
 
 def _native_session_id(payload):
-    native = payload.get("session_id", payload.get("sessionId"))
+    keys = [key for key in ("session_id", "sessionId", "conversationId") if key in payload]
+    if not keys:
+        return None
+    values = [payload[key] for key in keys]
+    native = values[0]
     try:
         valid = isinstance(native, str) and 0 < len(native.encode("utf-8")) <= 1024 and "\0" not in native
     except UnicodeError:
         valid = False
-    if (not valid or "session_id" in payload and "sessionId" in payload
-            and payload["session_id"] != payload["sessionId"]):
+    if not valid or any(value != native for value in values[1:]):
         return None
     return native
 
 
 def render_host_session_context(payload: dict[str, Any], host: str) -> str:
     sources = {"startup", "resume", "clear", "compact", "fork"}
-    if (host not in {"codex", "claude-code"}
+    if (host not in {"codex", "claude-code", "antigravity"}
             or payload.get("hook_event_name", "SessionStart") != "SessionStart"
             or not isinstance(payload.get("source"), str)
             or payload["source"] not in sources):
@@ -252,6 +256,7 @@ def session_observation(payload: dict[str, Any], *, host: str, find_nmem, read_j
     if isinstance(status, int) and not isinstance(status, bool) and 400 <= status <= 599:
         observation.update(state="refused", http_status=status)
     if exit_code != 0 or "error_code" in reply or "http_status" in reply:
+        observation["reason"] = "cli_command_failed"
         return observation
     registration = reply.get("registration")
     address = registration.get("address") if isinstance(registration, dict) else None
@@ -366,12 +371,45 @@ def automatic_bridge_enabled():
     return os.environ.get("NMEM_BRIDGE_SESSION_MAILBOX", "auto") == "auto"
 
 
+def _unpack_run_result(raw):
+    if raw is None:
+        return None, None, "unavailable"
+    if isinstance(raw, tuple) and len(raw) == 3:
+        return raw[0], raw[1], raw[2] or ""
+    if isinstance(raw, tuple) and len(raw) == 2:
+        return raw[0], raw[1], ""
+    return None, None, "unavailable"
+
+
+def _valid_public_contact(contact, mailbox_id=None):
+    if not isinstance(contact, str):
+        return False
+    if contact.startswith("nowledgemem://mailbox/"):
+        if re.fullmatch(r"nowledgemem://mailbox/[A-Za-z0-9_-]{1,128}", contact) is None:
+            return False
+        return mailbox_id is None or contact == f"nowledgemem://mailbox/{mailbox_id}"
+    return re.fullmatch(r"bsc1:[A-Za-z0-9_-]{1,4096}", contact) is not None
+
+
+def _timeout_prepare_args(host, native, name=""):
+    return (["--json"] + ([f"--agent-context={name}"] if name else [])
+            + ["bridge", "session", f"--host={host}", f"--session-id={native}", "prepare"])
+
+
 def automatic_session_observation(payload, *, host, find_nmem, run_result, validate_selection, expected_context=None, read_json=None):
-    observation = {"state": "unverified", "delivery_ready": False}
+    observation = {"state": "unverified", "delivery_ready": None,
+                   "reason": "preparation_unverified", "phase": "preflight"}
     try:
         return _automatic_session_observation(payload, host=host, find_nmem=find_nmem,
             run_result=run_result, validate_selection=validate_selection,
             expected_context=expected_context, read_json=read_json, observation=observation)
+    except subprocess.TimeoutExpired:
+        phase = observation.get("phase")
+        observation["reason"] = f"{phase}_timeout" if phase in {"context", "status", "prepare"} else "prepare_timeout"
+        if observation.get("host") and observation.get("native_session_id"):
+            observation["prepare_args"] = _timeout_prepare_args(
+                observation["host"], observation["native_session_id"], observation.get("name") or "")
+        return observation
     except Exception:
         observation["reason"] = "preparation_unavailable"
         return observation
@@ -380,28 +418,49 @@ def automatic_session_observation(payload, *, host, find_nmem, run_result, valid
 def _automatic_session_observation(payload, *, host, find_nmem, run_result, validate_selection, observation, expected_context=None, read_json=None):
     """Invoke one CLI owner after memory loading; never perform message effects."""
     deadline = time.monotonic() + MAILBOX_TIMEOUT_SECONDS
-    if (not automatic_bridge_enabled() or host not in {"codex", "claude-code"}
+    if (not automatic_bridge_enabled() or host not in {"codex", "claude-code", "antigravity"}
             or payload.get("hook_event_name", "SessionStart") != "SessionStart"
             or payload.get("source") not in ("startup", "resume", "clear", "compact")):
+        observation["reason"] = "preparation_skipped"
         return observation
     native = _native_session_id(payload)
     if native is None:
+        observation["reason"] = "native_session_missing"
         return observation
     nmem = find_nmem()
     if not nmem:
+        observation["reason"] = "cli_unavailable"
         return observation
     name = os.environ.get("NMEM_AGENT_CONTEXT", "").strip()
     if name and re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", name) is None:
+        observation["reason"] = "invalid_context"
         return observation
+    observation.update(host=host, native_session_id=native)
+    if name:
+        observation["name"] = name
     revision = None
     if name:
+        observation.update(phase="context", reason="context_unverified")
         selected = expected_context
-        if selected is None and read_json is not None:
+        if selected is None:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
+                observation["reason"] = "startup_budget_exhausted"
+                observation["prepare_args"] = _timeout_prepare_args(host, native, name)
                 return observation
-            selected = read_json(nmem, ["agents", "context", "show", "--name", name],
-                                 timeout_seconds=remaining)
+            if read_json is not None:
+                selected = read_json(nmem, ["agents", "context", "show", "--name", name],
+                                     timeout_seconds=remaining)
+            else:
+                ctx_code, ctx_reply, ctx_error = _unpack_run_result(
+                    run_result(nmem, ["agents", "context", "show", "--name", name],
+                               timeout_seconds=remaining)
+                )
+                if ctx_error == "timeout":
+                    observation["reason"] = "context_timeout"
+                    observation["prepare_args"] = _timeout_prepare_args(host, native, name)
+                    return observation
+                selected = ctx_reply if ctx_code == 0 else None
         if (not isinstance(selected, dict) or selected.get("name") != name
                 or selected.get("configured") is not True
                 or not validate_selection(selected.get("selection"))
@@ -412,30 +471,17 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
         revision = selected["revision"]
         selected_agent = selected["selection"]["address"]["agent_id"]
         selected_space = selected["selection"]["scope"]["space_id"]
+        observation["reason"] = "selection_conflict"
         requested_agent = os.environ.get("NMEM_AGENT_ID", "").strip()
         requested_space = context_space_selector(selected_space)
         if (requested_agent and canonical_agent_profile_id(requested_agent) != selected_agent
                 or requested_space is not None and requested_space != selected_space
                 or os.environ.get("NMEM_SPACE_ID") not in (None, selected_space)):
             return observation
-    args = ([f"--agent-context={name}"] if name else []) + [
+    base_args = ([f"--agent-context={name}"] if name else []) + [
         "bridge", "session", f"--host={host}", f"--session-id={native}", "prepare"]
     if revision is not None:
-        args.append(f"--expected-context-revision={revision}")
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        return observation
-    inspected = run_result(nmem, ["status"], timeout_seconds=remaining)
-    if (not isinstance(inspected, tuple) or len(inspected) != 2
-            or inspected[0] != 0 or not isinstance(inspected[1], dict)
-            or inspected[1].get("backend") not in ("local", "cloud")):
-        return observation
-    observation["backend"] = inspected[1]["backend"]
-    if observation["backend"] == "local":
-        return observation
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        return observation
+        base_args.append(f"--expected-context-revision={revision}")
     prepare_options = {}
     if name:
         # The CLI treats ambient IDs as exact; carry the hook's checked value.
@@ -445,12 +491,75 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
         else:
             child_env.pop("NMEM_SPACE", None)
         prepare_options["env"] = child_env
-    result = run_result(nmem, args, timeout_seconds=remaining, **prepare_options)
-    if result is None:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        observation.update(phase="prepare", reason="startup_budget_exhausted",
+                           prepare_args=_timeout_prepare_args(host, native, name))
         return observation
-    exit_code, reply = result
+    observation.update(phase="prepare", reason="prepare_unavailable")
+    exit_code, reply, error_kind = _unpack_run_result(
+        run_result(nmem, [*base_args, "--cloud-only"], timeout_seconds=remaining, **prepare_options)
+    )
+    if error_kind == "unsupported_flag":
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            observation.update(phase="status", reason="startup_budget_exhausted",
+                               prepare_args=_timeout_prepare_args(host, native, name))
+            return observation
+        observation.update(phase="status", reason="status_unavailable")
+        status_code, status_reply, status_error = _unpack_run_result(
+            run_result(nmem, ["status"], timeout_seconds=remaining)
+        )
+        if status_error == "timeout":
+            observation.update(reason="status_timeout",
+                               prepare_args=_timeout_prepare_args(host, native, name))
+            return observation
+        if (status_code != 0 or not isinstance(status_reply, dict)
+                or status_reply.get("backend") not in ("local", "cloud")):
+            return observation
+        observation["backend"] = status_reply["backend"]
+        if observation["backend"] == "local":
+            return observation
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            observation.update(phase="prepare", reason="startup_budget_exhausted",
+                               prepare_args=_timeout_prepare_args(host, native, name))
+            return observation
+        observation.update(phase="prepare", reason="prepare_unavailable")
+        exit_code, reply, error_kind = _unpack_run_result(
+            run_result(nmem, base_args, timeout_seconds=remaining, **prepare_options)
+        )
+    if error_kind == "timeout":
+        observation.update(reason="prepare_timeout",
+                           prepare_args=_timeout_prepare_args(host, native, name))
+        return observation
     if not isinstance(reply, dict):
+        if error_kind == "invalid_response" and exit_code == 0:
+            observation["reason"] = "invalid_prepare_response"
         return observation
+    if (exit_code == 0 and reply.get("backend") == "local"
+            and reply.get("state") == "skipped_local_backend"):
+        observation["backend"] = "local"
+        return observation
+    if reply.get("backend") == "cloud":
+        observation["backend"] = "cloud"
+    observation["reason"] = "invalid_prepare_response"
+    if reply.get("state") == "selection_needed":
+        observation.update(state="selection_required", reason="space_selection_required")
+        return observation
+    diagnostic = reply.get("diagnostic")
+    if (isinstance(diagnostic, dict) and diagnostic.get("operation") == "native_prepare"
+            and isinstance(diagnostic.get("phase"), str)
+            and isinstance(diagnostic.get("error_kind"), str)
+            and diagnostic.get("phase") in {
+                "configuration", "prepare_admission", "approval", "connection_resolution",
+                "context_binding", "destination_validation", "backend_verification",
+                "bootstrap", "registration_decode", "original_recovery"}
+            and diagnostic.get("error_kind") in {
+                "io_not_found", "io_permission_denied", "io_timed_out", "io_other",
+                "json_io", "json_syntax", "json_data", "json_eof", "request_timeout",
+                "request_connect", "request_build", "request_decode", "request_other", "unclassified"}):
+        observation["diagnostic"] = {key: diagnostic[key] for key in ("operation", "phase", "error_kind")}
     cause = reply.get("error_code")
     if isinstance(cause, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,119}", cause):
         observation["error_code"] = cause
@@ -458,6 +567,16 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
     if type(status) is int and 400 <= status <= 599:
         observation["http_status"] = status
     if exit_code != 0 or "error_code" in reply or "http_status" in reply:
+        observation["reason"] = "cli_command_failed"
+        if (exit_code != 0 and observation.get("http_status") == 403
+                and cause == "cloud_session_registration_unavailable"):
+            request_id = reply.get("request_id")
+            if isinstance(request_id, str) and re.fullmatch(
+                    r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", request_id):
+                observation["request_id"] = request_id
+            # Reconstruct from the verified host inputs, never execute returned prose or commands.
+            observation["inspect_args"] = (["--json"] + ([f"--agent-context={name}"] if name else [])
+                + ["bridge", "session", f"--host={host}", f"--session-id={native}", "status"])
         return observation
     context = reply.get("context")
     selection = reply.get("selection")
@@ -505,11 +624,14 @@ def _automatic_session_observation(payload, *, host, find_nmem, run_result, vali
             or type(capability.get("protocol_version")) is not int or capability["protocol_version"] != 2
             or capability.get("receive_mode") != "auto" or capability.get("recovery_owner") != "server"):
         return observation
+    observation.pop("reason", None)
     observation.update(state="prepared", name=context, host=host, native_session_id=native,
                        agent_id=selection["address"]["agent_id"], resumed=reply["resumed"],
                        delivery_ready=reply["delivery_ready"],
                        session_args=[f"--agent-context={context}", "bridge", "session",
                                      f"--host={host}", f"--session-id={native}"])
+    if reply["delivery_ready"] and _valid_public_contact(reply.get("contact"), address["mailbox_id"]):
+        observation["contact"] = reply["contact"]
     return observation
 
 
@@ -517,11 +639,35 @@ def render_automatic_session_context(observation):
     """Only the explicit observation allowlist crosses into model context."""
     if observation.get("backend") == "local":
         return ""
+    if observation.get("error_code") == "feature_disabled" and not observation.get("name"):
+        return ""
     public = {key: value for key, value in observation.items() if key in {
-        "state", "name", "host", "native_session_id", "agent_id", "resumed",
-        "delivery_ready", "session_args", "error_code", "http_status"}}
+        "state", "name", "host", "native_session_id", "agent_id", "resumed", "contact",
+        "delivery_ready", "session_args", "prepare_args", "error_code", "http_status", "request_id", "inspect_args", "reason", "phase", "diagnostic"}}
     guidance = ("Bridge preparation did not establish session delivery. Continue the main task and Working Memory independently. "
                 "Preserve this login and original session; do not create a key, replacement identity or proof to repair the failure.")
+    if public.get("reason") in {"context_timeout", "status_timeout", "prepare_timeout", "startup_budget_exhausted"}:
+        phase = public.get("phase") or "prepare"
+        guidance = (f"Bridge startup preparation timed out during the {phase} phase within the bounded startup hook budget. "
+                    "Continue the main task and Working Memory independently. If the task needs Bridge, "
+                    "run prepare_args as literal arguments with the configured NMEM_CLI_PATH executable (otherwise nmem) "
+                    "to verify delivery readiness and obtain its contact. "
+                    "Preserve this login and original session; do not create a key, replacement identity or proof to repair the failure.")
+    if public.get("reason") == "cli_command_failed":
+        guidance += (" Inspect this original session's read-only status and passive Bridge setup "
+                     "with the same CLI and connection for its missing prerequisite and next step. "
+                     "If the CLI requests a Space, present its selection requirement to the user; "
+                     "do not infer authorization failure from an unverified observation.")
+    if public.get("reason") == "space_selection_required":
+        guidance = ("The CLI requires a communication Space selection. Inspect its passive Bridge setup "
+                    "result on this same connection. Present its authorized choices and ask the user "
+                    "which Space to use unless an approved selection already exists. "
+                    "Follow the CLI next step; do not invent an identity, default Space or readiness.")
+    if public.get("inspect_args"):
+        guidance = ("Bridge could not confirm registration for this window. If the task needs Bridge, "
+                    "run inspect_args once with the configured nmem executable. If registration remains "
+                    "unverified, report the request ID when available. Keep the current window and login. "
+                    "Other work can continue.")
     if public.get("state") == "prepared" and public.get("delivery_ready") is True:
         guidance = ("Bridge is prepared for this actual run under the verified Agent identity. "
                     "No message was received or acknowledged by this hook. Use session_args as literal arguments "

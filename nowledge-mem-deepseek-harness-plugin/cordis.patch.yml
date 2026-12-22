@@ -18,6 +18,7 @@
 
     - id: nowledge-mem-mcp
       name: '@deepseek-ai/dsh-mcp-client'
+      inject: [nowledgeMemScope]
       config: !!js >
         ((url) => ({
           serverName: 'nowledge_mem', failOnStartupError: false, startupTimeoutMs: 8000, toolCallTimeoutMs: 60000,
@@ -27,11 +28,12 @@
               NMEM_MCP_APP: 'DeepSeek Harness', NMEM_MCP_PROFILE: 'external-agent',
               NMEM_API_URL: process.env.NMEM_API_URL, NMEM_API_KEY: process.env.NMEM_API_KEY,
               NMEM_AGENT_ID: process.env.NMEM_AGENT_ID, NMEM_HOST_AGENT_ID: process.env.NMEM_HOST_AGENT_ID,
-              NMEM_SPACE: process.env.NMEM_SPACE, NMEM_SPACE_ID: process.env.NMEM_SPACE_ID,
+              NMEM_SPACE: ctx.get('nowledgeMemScope').spaceId,
             }).filter(([, value]) => typeof value === 'string')),
           } : {
             transport: 'streamable-http', url: url.replace(/\/+$/, ''),
             headers: Object.fromEntries(Object.entries({
+              'X-Nmem-Space-Id': ctx.get('nowledgeMemScope').spaceId,
               APP: 'DeepSeek Harness', 'X-Nmem-Tool-Set': 'external-agent',
               'X-Nowledge-Tool-Schema-Profile': 'slim',
               Authorization: process.env.NMEM_API_KEY ? `Bearer ${process.env.NMEM_API_KEY}` : undefined,

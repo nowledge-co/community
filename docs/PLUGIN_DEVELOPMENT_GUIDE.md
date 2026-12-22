@@ -28,6 +28,25 @@ Choose the smallest honest integration:
    host-specific event mapping, privacy, process launch, and response handling;
    it must not implement another capture scheduler or persistence queue.
 
+### Qualifying streamed-message capture
+
+A stored assistant record is not proof that generation finished. Before
+acknowledging it, verify a host-owned completion signal that remains recoverable
+after a thread switch or restart. Missing events, the same message ID acquiring
+final text, duplicate events and replay need separate coverage. Do not infer
+completion merely from nonempty assistant text or elapsed time.
+
+Ordinary deduplicated append is not a message-revision API. HTTP doubles must
+preserve an already-saved stable ID when its text changes; they must not simulate
+recovery by adding another row. Different IDs with identical text remain distinct
+turns. Alma's `tests/append-fixture-contract.test.mjs` guards this distinction.
+Qualify any actual recovery repair against the real backend as well as the
+double, and read back final text, stable IDs, counts and destination after restart.
+Until completion evidence exists, report the gap explicitly rather than claiming
+lossless streaming capture. The outstanding Alma case is tracked in
+https://github.com/nowledge-co/community/issues/1121; this test hardening does not
+repair already-captured partial replies.
+
 `nmem hook capture` is still release-gated. Do not require it from a published
 plugin until the CLI version containing it is available to users and the
 plugin declares that minimum version or retains an older-CLI fallback.

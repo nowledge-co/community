@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=\"$(command -v python3 || command -v python || true)\"; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-subagent.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; HELPER=\"$ROOT/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"$ROOT/scripts/nmem-hook-subagent.py\" || true",
             "statusMessage": "Preparing Nowledge Mem subagent context...",
             "timeout": 6
           }
@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-read.sh\"; if [ -f \"$SCRIPT\" ]; then sh \"$SCRIPT\" --hook --event UserPromptSubmit; else printf '%s\\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly.'; fi",
+            "command": "[ \"${NMEM_NO_PROMPT_REMINDER:-}\" = 1 ] && exit 0; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-read.sh\"; if [ -f \"$SCRIPT\" ]; then sh \"$SCRIPT\" --hook --event UserPromptSubmit; else printf '%s\\n' '[Nowledge Mem] For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted nmem memory or thread search before concluding. Startup briefing is not a substitute. If retrieval fails, say so briefly. Without Python, answer Memory searches in text and call no graph tool unless the user asks.'; fi",
             "timeout": 3
           }
         ]
@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
+            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; HELPER=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\" || true",
             "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
@@ -64,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=\"$(command -v python3 || command -v python || true)\"; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-save.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" --event pre-compact || true",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; HELPER=\"$ROOT/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"$ROOT/scripts/nmem-hook-save.py\" --event pre-compact || true",
             "statusMessage": "Saving current thread before compaction...",
             "timeout": 35
           }
@@ -76,25 +76,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=\"$(command -v python3 || command -v python || true)\"; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-save.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" --event stop --detach || true",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; sh \"$ROOT/scripts/nmem-python.sh\" --notify-missing \"$ROOT/scripts/nmem-hook-save.py\" --event stop --detach",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
+            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; HELPER=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\" || true",
             "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "PY=\"$(command -v python3 || command -v python || true)\"; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-save.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" --event subagent-stop --detach || true",
-            "timeout": 5
           }
         ]
       }
@@ -104,7 +93,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=\"$(command -v python3 || command -v python || true)\"; ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; SCRIPT=\"$ROOT/scripts/nmem-hook-save.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" --event session-end --detach || true",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; HELPER=\"$ROOT/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"$ROOT/scripts/nmem-hook-save.py\" --event session-end --detach || true",
             "timeout": 5
           }
         ]
@@ -113,7 +102,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/subscriptions.json\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
+            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/subscriptions.json\" ] || exit 0; HELPER=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\" || true",
             "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }
@@ -125,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; PY=\"$(command -v python3 || command -v python || true)\"; SCRIPT=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\"; [ -n \"$PY\" ] && [ -f \"$SCRIPT\" ] && \"$PY\" \"$SCRIPT\" || true",
+            "command": "[ -f \"${NMEM_CLI_CONFIG_DIR:-${HOME:-$USERPROFILE}/.nowledge-mem}/bridge-notices-v1/enabled\" ] || exit 0; HELPER=\"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"${CLAUDE_PLUGIN_ROOT}/scripts/nmem-hook-mailbox.py\" || true",
             "timeout": 5,
             "statusMessage": "Checking cached Nowledge Bridge mail..."
           }

@@ -177,7 +177,11 @@ Caddy.
 
 `cloudflared` is bundled in the image (both the CPU and `:cuda` builds). You no longer install or run a separate Cloudflare Tunnel container. Bundled does not mean enabled by default: configure Access Anywhere once, then the server starts and maintains the tunnel.
 
-For a headless Docker host, run `docker compose exec -it mem nmem tui` and open **Access Anywhere**. A browser or desktop app already connected to this server is a remote client, so it intentionally shows the connection URL/key instead of privileged tunnel controls. Those controls are only available from the server host. After setup, the experience matches Access Anywhere in the desktop app.
+A browser or desktop app connected to the Docker server is a remote client, even when reached through an SSH port forward. It shows the connection URL and key rather than privileged tunnel controls.
+
+**Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. To configure a named tunnel without rotating an existing Mem API key, follow the [maintainer's container-loopback workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7256044442): create the tunnel and public hostname in Cloudflare, configure its HTTPS origin and token from inside the container, then start it with `nmem remote-access start`. The issue reporter confirmed the tunnel running on ARM64.
+
+Dots browser pairing is a separate step. The [host-side pairing workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7268787022) uses container loopback to generate a pairing URL, which must be opened in the same browser profile as Dots. The issue does not yet confirm successful pairing.
 
 Earlier images did not bundle `cloudflared` and asked you to run a sidecar. That step is gone.
 
@@ -409,7 +413,7 @@ For NVIDIA hosts there is a separate GPU build:
 - **You still supply the GGUF model.** The image bundles the local-embedding runtime (GPU-accelerated), not a model file. Point it at your model the same way as the CPU image; with no local model and no remote embedding configured, embeddings fall back to hash mode (see "Embedding status and search quality" below).
 - **The default `:<version>` tag stays CPU.** Use the GPU tag only when you have an NVIDIA GPU to give it.
 
-To pin the GPU image in compose, set `NMEM_IMAGE_TAG=<version>-cuda` in `.env` and add the GPU device reservation (or the `--gpus all` equivalent) to the `mem` service.
+To pin the GPU image in compose, set `NMEM_IMAGE_TAG=<version>-cuda` in `.env` and add the GPU device reservation (or the `--gpus all` equivalent) to the `mem` service. The updater uses the variant already running on that service. For a Compose overlay that appends the variant, keep the overlay inside the mounted Compose project directory so the updater can render it before stopping Mem.
 
 ---
 
@@ -529,7 +533,7 @@ the persisted stack, and brings the stack back up with a small
 Server card in the web UI surfaces "Update available" when a newer image
 lands on Docker Hub, with a Download button (background pull, no downtime)
 and an Install button (≈30 s downtime, takes a pre-stop snapshot to
-`./cache/_pre-upgrade-<ts>.tar.gz`).
+`./cache/_pre-upgrade-<timestamp>.<id>.tar.gz`).
 
 ```bash
 ./nmemctl auto-update status              # current state, last pull, retained snapshots
@@ -619,7 +623,7 @@ volume-level snapshot):
 # Roll back the image first (so the migration order matches):
 ./nmemctl upgrade 0.9.3    # whatever version you were on
 # Then restore the bind-mount directories from the snapshot:
-./nmemctl import ./cache/_pre-upgrade-<ts>.tar.gz --force
+./nmemctl import ./cache/_pre-upgrade-<timestamp>.<id>.tar.gz --force
 ```
 
 Snapshots rotate automatically after each pre-upgrade snapshot is written:

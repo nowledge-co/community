@@ -36,6 +36,7 @@ services:
     environment:
       NOWLEDGE_UPDATER_URL: http://updater:8080
       NOWLEDGE_UPDATER_TOKEN: ${NOWLEDGE_UPDATER_TOKEN:?run `./nmemctl auto-update enable` first}
+      NOWLEDGE_ADMIN_REMOTE_OPS: "${NOWLEDGE_ADMIN_REMOTE_OPS:-0}"
 
   updater:
     # The updater sidecar has its OWN release cadence: it is only rebuilt
@@ -45,7 +46,7 @@ services:
     # matching `mem-updater:<app-version>` was actually published — that
     # phantom-image mistake shipped a broken sidecar default in 0.9.18.
     # (preflight-release.sh verifies this tag points at a real image.)
-    image: docker.io/nowledgelabs/mem-updater:${NMEM_UPDATER_TAG:-0.9.4}
+    image: docker.io/nowledgelabs/mem-updater:${NMEM_UPDATER_TAG:-0.10.137}
     container_name: nowledge-mem-updater
     restart: unless-stopped
 

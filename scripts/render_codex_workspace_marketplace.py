@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_SHA = "e340cef4a1ee976157df633d55e16141e449a6d3"
+LEGACY_SHA = "2c3eac77652fb62f242f5bb4f60753cc3f5d7bf5"
 MARKET = Path(".agents/plugins/marketplace.json")
 
 def render(root):

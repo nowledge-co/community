@@ -308,4 +308,4 @@ uv run --with pytest pytest tests/plugin_e2e -q -k proma
 
 ## Bridge mailbox
 
-Set `NMEM_BRIDGE_INBOX_ON_START=1` and an approved `NMEM_AGENT_CONTEXT` in Proma's environment before starting the host. The startup hook writes a scoped reminder into Proma's managed workspace instructions. Proma verifies the active opt-in before checking the inbox through the configured `nmem bridge` CLI.
+Set an approved `NMEM_AGENT_CONTEXT` in Proma's environment before starting the host (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The startup hook writes a scoped reminder into Proma's managed workspace instructions. Proma verifies the active opt-in before checking the inbox through the configured `nmem bridge` CLI.

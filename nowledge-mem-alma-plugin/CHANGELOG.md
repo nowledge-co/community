@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.20] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on startup/first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+
+## [0.7.19] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.7.18] - 2026-12-12
+
+- Exclude individual Alma conversations from automatic capture, including Heartbeat or cron threads.
+
 ## [0.7.17] - 2026-11-29
 
 - Limit automatic recall queries to the first 256 Unicode code points. The message sent to the model and captured to the thread remains intact.

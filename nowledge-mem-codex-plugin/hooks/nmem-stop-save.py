@@ -23,6 +23,14 @@ SAVE_RETRY_DELAYS_SECONDS = (0.0, 1.0, 3.0, 6.0)
 CAPTURE_LOCK_STALE_SECONDS = 90
 SKILL_OUTCOME_TIMEOUT_SECONDS = 8.0
 CAPTURE_ENQUEUE_TIMEOUT_SECONDS = 5.0
+# Codex stops SessionEnd hooks after three seconds.
+SESSION_END_ENQUEUE_TIMEOUT_SECONDS = 2.5
+# Host conversation boundaries (#13281). Only the capture subprocess of an
+# event that ends the conversation carries one, so a pending automatic review
+# can run soon instead of after the quiet window. Stop runs after every turn
+# and never reports a boundary.
+CAPTURE_BOUNDARY_ENV = "NMEM_CAPTURE_BOUNDARY"
+CAPTURE_BOUNDARY_BY_EVENT = {"session-end": "session_end"}
 SESSION_NOT_FOUND_MARKERS = (
     "No codex sessions found",
     "Codex sessions directory not found",
@@ -321,8 +329,12 @@ def _derive_codex_home(transcript_path: str | None) -> Path | None:
     return None
 
 
-def _build_env(payload: dict[str, Any]) -> dict[str, str]:
+def _build_env(payload: dict[str, Any], boundary: str | None = None) -> dict[str, str]:
     env = os.environ.copy()
+    # Never inherit a boundary from the host process.
+    env.pop(CAPTURE_BOUNDARY_ENV, None)
+    if boundary:
+        env[CAPTURE_BOUNDARY_ENV] = boundary
     if not env.get("CODEX_HOME"):
         derived = _derive_codex_home(_payload_value(payload, "transcript_path", "transcriptPath"))
         if derived:
@@ -394,18 +406,24 @@ def _build_enqueue_command(nmem: str, payload: dict[str, Any]) -> list[str]:
 def _run_enqueue(
     nmem: str,
     payload: dict[str, Any],
+    event: str = "stop",
 ) -> subprocess.CompletedProcess[str]:
     command = _build_enqueue_command(nmem, payload)
-    _log(f"enqueue: {subprocess.list2cmdline(command)}")
+    boundary = CAPTURE_BOUNDARY_BY_EVENT.get(event)
+    _log(f"enqueue: {subprocess.list2cmdline(command)} boundary={boundary or 'none'}")
     return subprocess.run(
         command,
-        env=_build_env(payload),
+        env=_build_env(payload, boundary),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=CAPTURE_ENQUEUE_TIMEOUT_SECONDS,
+        timeout=(
+            SESSION_END_ENQUEUE_TIMEOUT_SECONDS
+            if event == "session-end"
+            else CAPTURE_ENQUEUE_TIMEOUT_SECONDS
+        ),
         check=False,
         **_windows_no_window_kwargs(),
     )
@@ -738,7 +756,7 @@ def main() -> int:
         _log("skip: no transcript or resolved project context")
         return 0
     try:
-        enqueue_proc = _run_enqueue(nmem, payload)
+        enqueue_proc = _run_enqueue(nmem, payload, args.event)
     except (subprocess.TimeoutExpired, OSError) as exc:
         _log(f"enqueue: unavailable; capture skipped: {exc}")
         return 0

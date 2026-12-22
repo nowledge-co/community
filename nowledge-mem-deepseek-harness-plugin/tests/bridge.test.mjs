@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { Session } from '@deepseek-ai/dsh-session'
+import { createSession } from './helpers/session.mjs'
 import { assertV4RowAdmission, assertReleasedV4Relationships } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { apply } from '../src/index.js'
 import { hasContextBundle } from '../src/context.js'
@@ -33,7 +33,7 @@ function fixture(t, config = {}, result = () => ({ exitCode: 1 })) {
       },
     },
   }, { contextOnSessionStart: false, recallOnPrompt: false, syncOnTurnEnd: false, ...config })
-  const session = Session.create('bridge-fixture')
+  const session = createSession('bridge-fixture')
   const prompt = createUserMessage({ content: [{ type: 'text', text: 'review the prior decision' }], source: { kind: 'user' } })
   const decision = { kind: 'enter', startsRequestSeries: true, messages: [prompt] }
   const step = (options = {}) => listeners.get('agent/pre-step')(
@@ -43,13 +43,13 @@ function fixture(t, config = {}, result = () => ({ exitCode: 1 })) {
   return { session, decision, requests, warnings, step }
 }
 
-test('Bridge requires exact opt-in and a nonblank Context without consuming the reminder', async t => {
+test('Bridge is enabled by default with a nonblank Context and respects opt-out without consuming the reminder', async t => {
   const host = fixture(t)
-  for (const enabled of ['', '0', 'true']) {
-    process.env.NMEM_BRIDGE_INBOX_ON_START = enabled
+  for (const disabled of ['0', 'false', 'FALSE', 'no', 'off']) {
+    process.env.NMEM_BRIDGE_INBOX_ON_START = disabled
     assert.equal(await host.step(), host.decision)
   }
-  process.env.NMEM_BRIDGE_INBOX_ON_START = '1'
+  delete process.env.NMEM_BRIDGE_INBOX_ON_START
   for (const context of ['', ' \t\n']) {
     process.env.NMEM_AGENT_CONTEXT = context
     assert.equal(await host.step(), host.decision)
@@ -64,10 +64,12 @@ test('Bridge requires exact opt-in and a nonblank Context without consuming the 
   assert.equal(notice.source.kind, 'plugin:nowledge-mem')
   assert.doesNotThrow(() => assertV4RowAdmission({ type: 'user/message', seq: 1, time: Date.now(), data: notice }))
   assert.match(notice.content[0].text, /--resolved-space-id/u)
+  assert.match(notice.content[0].text, /before completion, even without a notice/u)
+  assert.match(notice.content[0].text, /do not authorize subscriptions/u)
   assert.match(notice.content[0].text, /messages\[\]\.message/u)
   assert.doesNotMatch(notice.content[0].text, /synthetic-private-context/u)
   assert.equal(await host.step(), host.decision)
-  assert.equal((await host.step({ session: Session.create('another-live-session') })).messages.length, 2)
+  assert.equal((await host.step({ session: createSession('another-live-session') })).messages.length, 2)
   assert.deepEqual(host.requests, [])
 })
 

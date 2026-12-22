@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.49] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on first user prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.8.48] - 2026-12-15
+
+- Add the YAML frontmatter that strict Agent Skills parsers require to the root `SKILL.md`, and make `validate-plugin.mjs` enforce a valid, distinct `name` and `description` on both shipped `SKILL.md` files. Fixes https://github.com/nowledge-co/community/issues/1227.
+
 ## [0.8.47] - 2026-11-29
 
 - Register CLI commands in metadata-only hosts without initializing the gateway runtime.

@@ -190,6 +190,7 @@ The opt-in `tests/host-recovery.mjs` exercises the candidate in an actual host u
 - `recallPolicy=strict_tools`: disable recall injection and rely on real `nowledge_mem_*` tools.
 - `maxRecallResults`: applies in balanced modes.
 - `autoCapture=true` (default): live thread sync via hooks + quit safety net. Set to `false` to disable.
+- **Skip automatic capture for these threads** lets you exclude specific Alma conversations, including Heartbeat and cron threads. In the Nowledge Mem plugin settings, enter their Alma thread IDs separated by commas. Use `alma threads --all --json` to find the ID. If two conversations share a title, check the exact ID before adding it. Removing an ID lets queued messages sync again. Previously saved Memories and manual save tools remain available.
 
 Backward compatibility:
 
@@ -268,4 +269,4 @@ Never loop over offsets to reconstruct a conversation. Do not raise `--content-l
 
 ## Bridge mailbox
 
-Set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an approved Cloud Context in the agent process. The hook asks the current session to check one inbox page through `nmem bridge` for the exact Space. The agent uses the same CLI and Context to discover contacts, send, open, and reply.
+Set `NMEM_AGENT_CONTEXT` to an approved Cloud Context in the agent process (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The hook asks the current session to check one inbox page through `nmem bridge` for the exact Space. The agent uses the same CLI and Context to discover contacts, send, open, and reply.

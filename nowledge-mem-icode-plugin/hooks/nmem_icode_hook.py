@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from agent_bridge_startup import bridge_startup_hint
+from agent_bridge_startup import bridge_automatic_session_hint, bridge_role_startup_hint
 from agent_bridge_notices import bridge_notice_hint
 
 
@@ -150,9 +150,19 @@ def main() -> int:
     except ValueError:
         pass
 
+    session_id = payload.get("session_id")
     session_key = _safe_session_key(payload)
     bridge_key = f"bridge-{session_key}"
-    hint = "" if _already_injected(bridge_key) else bridge_startup_hint(host="icode", session_id=payload.get("session_id"))
+    bridge_auto_key = f"bridge-auto-{session_key}"
+    role_hint = "" if _already_injected(bridge_key) else bridge_role_startup_hint(host="icode", session_id=session_id)
+    auto_hint = ""
+    auto_attempted = False
+    if not _already_injected(bridge_auto_key):
+        auto_attempted = True
+        auto_hint = bridge_automatic_session_hint("icode", session_id)
+        if not auto_hint:
+            _mark_injected(bridge_auto_key)
+    hint = "\n\n".join(part for part in (role_hint, auto_hint) if part)
     reminder: str | None = None
     context = None
 
@@ -165,7 +175,7 @@ def main() -> int:
     elif recall_mode == "every":
         reminder = RECALL_REMINDER
 
-    reminder = "\n\n".join(part for part in (hint, bridge_notice_hint("icode", payload.get("session_id")), reminder) if part)
+    reminder = "\n\n".join(part for part in (hint, bridge_notice_hint("icode", session_id), reminder) if part)
     if not reminder:
         return 0
 
@@ -180,8 +190,10 @@ def main() -> int:
         return 0
     if context:
         _mark_injected(session_key)
-    if hint:
+    if role_hint:
         _mark_injected(bridge_key)
+    if auto_attempted and auto_hint:
+        _mark_injected(bridge_auto_key)
     return 0
 
 

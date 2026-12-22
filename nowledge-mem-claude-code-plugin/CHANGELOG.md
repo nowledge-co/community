@@ -1,5 +1,89 @@
 # Changelog
 
+## [0.7.63] - Unreleased
+
+- Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).
+
+## [0.7.62] - Unreleased
+
+- Set `NMEM_NO_PROMPT_REMINDER=1` to stop the `UserPromptSubmit` hook from adding the retrieval reminder to every user message. The `SessionStart` briefing, which carries the same guidance, is unchanged.
+
+## [0.7.61] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
+
+## [0.7.60] - Unreleased
+
+- On Windows, Claude Code hooks prefer Python 3.9+ and retain 3.8 as a fallback for basic capture and context. They try `python`, `py -3` and `python3` in order and skip the WindowsApps `python3` Store stub, which made every hook fail with exit code 49 (#1235).
+- When no working Python 3.8+ is found, the `Stop` save hook reports that the session was not saved instead of failing silently.
+
+## [0.7.59] - Unreleased
+
+- Claude Desktop Code now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.
+
+## [0.7.58] - Unreleased
+
+- On Windows, a compatible Nowledge Mem desktop app can finish saving a Grok Build conversation after Grok closes.
+
+## [0.7.57] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
+## [0.7.56] - Unreleased
+
+- Update the shared graph helper for Codex. Claude and Grok still use the same output as before.
+
+## [0.7.55] - Unreleased
+
+- Create the output folder for a memory graph file when it does not exist yet.
+
+## [0.7.54] - Unreleased
+
+- Tell Mem when a conversation reaches a boundary: `PreCompact` and `SessionEnd` captures report `pre_compact` or `session_end`, and the `save-thread` skill and `/save` command report `explicit_save`, so a pending automatic Thread review can run soon instead of after the quiet window. `Stop` runs after every turn and never reports one.
+- Stop registering `SubagentStop` for Claude Code. It only re-captured the parent session; side chats are captured by their own session hooks. Grok Build keeps its own `SubagentStop` capture.
+
+## [0.7.53] - Unreleased
+
+- Use single-shot `bridge session prepare --cloud-only` at startup, report exact timeout phases with `prepare_args`, and surface verified session contacts.
+
+## [0.7.52] - Unreleased
+
+- Route direct graph skill calls through the Claude host and connector checks, including skill-only installs without hooks.
+
+- Show the memory graph automatically only in Claude Desktop Code. Terminal sessions keep the text answer and call no graph tool unless you ask to see the graph.
+- Move the graph steps into the Claude-only `claude-memory-graph` skill, so Grok Build and the shared `search-memory` skill no longer read them.
+- Send Memory IDs only to a Mem connector configured in Claude Code and paired with the CLI, also when you ask for the graph directly. Account-level claude.ai connectors cannot be paired, so the answer stays in text.
+- Offer a standalone graph page or link at most once per session unless you ask again.
+
+## [0.7.51] - Unreleased
+
+- Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.
+
+## [0.7.50] - Unreleased
+
+- Grok Build on Windows can now launch the conversation capture hooks through PowerShell.
+
+## [0.7.49] - Unreleased
+
+- Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
+
+## [0.7.48] - Unreleased
+
+- New `identity-from-session` skill: when you ask, the agent writes this session's role as an AI Identity, shows it to you, and creates it on Nowledge Mem Cloud after you agree. With local Mem it gives you the text to paste under New AI Identity.
+
+## [0.7.47] - Unreleased
+
+- Claude Code shows a focused graph after a Memory search returns results. It uses your existing Mem connector for the inline card, or offers a standalone view when it can verify the browser's identity and Space.
+
+## [0.7.46] - Unreleased
+
+- Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+- Ask which Space you mean when a name does not match exactly, and say when a requested save did not happen.
+
+## [0.7.45] - Unreleased
+
+- When Bridge declines to register this window, the agent can check its original connection and provide a request ID for support.
+
 ## [0.7.44] - Unreleased
 
 - Allow additional time for local Bridge arrival hooks to finish under host load.

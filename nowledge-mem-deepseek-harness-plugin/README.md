@@ -1,7 +1,5 @@
 # Nowledge Mem for DeepSeek Harness
 
-The default MCP connection starts `nmem mcp` (requires nmem 0.10.126 or later). Start a new DSH session after changing workspaces. An explicit `NMEM_MCP_URL` or `NOWLEDGE_MEM_MCP_URL` still selects the HTTP connector. Both transports request the same external-agent tool set and slim schema.
-
 [![Get Nowledge Mem](https://img.shields.io/badge/Get-Nowledge%20Mem-00A3A3?style=flat&logo=rocket&logoColor=white)](https://mem.nowledge.co/)
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-dsh--plugin-111827?style=flat)](https://github.com/deepseek-ai/deepseek-harness)
@@ -32,22 +30,19 @@ nmem config mcp show --host deepseek-harness
 ```
 
 The adapter supports DSH 0.1.5-rc.2, 0.1.7-rc.1, 0.2.1-alpha.1,
-0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1 through 0.2.2-rc.5. It uses
+0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1 through 0.2.2-rc.5, and 0.3.0-rc.1 through 0.3.0-rc.4. It uses
 `shell.execute(...).result()` on current hosts and retains the legacy
 `shell.run()` fallback. Injected messages use `source.kind: "plugin:nowledge-mem"`,
 matching DSH's v3-to-v4 migration; existing legacy snapshots are still recognized.
 If installation reports an unsupported DSH peer, check `dsh --version` and use the install command above with a plugin revision that lists your host. A version mismatch alone does not indicate lost Mem data. Restart DSH after replacing an installed plugin version.
 
-The bundle connects to the local Mem MCP endpoint by default:
+The default MCP connection starts `nmem mcp` (requires nmem 0.10.126 or later). Start a new DSH session after changing workspaces. An explicit `NMEM_MCP_URL` or `NOWLEDGE_MEM_MCP_URL` still selects the HTTP connector. Both transports request the same external-agent tool set and slim schema.
 
-```text
-http://127.0.0.1:14242/mcp
-```
-
-For Nowledge Cloud or another remote Mem, set:
+If your CLI already connects to Cloud, no extra setup is needed. To override MCP with direct HTTP instead, point the CLI and MCP tools at the same workspace:
 
 ```sh
-export NMEM_MCP_URL="https://<workspace>/mcp"
+export NMEM_API_URL="https://<workspace>"
+export NMEM_MCP_URL="https://<workspace>/mcp?space_protocol=exact-v1"
 export NMEM_API_KEY="<mem-api-key>"
 ```
 
@@ -91,6 +86,15 @@ Ambient variables also work:
 - `NMEM_HOST_AGENT_ID`
 - `NMEM_MCP_URL` or `NOWLEDGE_MEM_MCP_URL`
 - `NMEM_API_KEY`
+
+The selected Space also supplies the default for agent-initiated Mem MCP
+tools. Use the exact ID from `nmem --json spaces list`. The bundled HTTP
+connection accepts printable ASCII IDs without leading or trailing spaces.
+A nonblank `spaceId` in the profile takes precedence over `NMEM_SPACE`, and
+an explicit Space in a tool call takes precedence over both. Keep the
+`nowledge-mem` row enabled for the bundled MCP connection. To use the tools
+without automatic context, recall, or capture, set `contextOnSessionStart`,
+`recallOnPrompt`, and `syncOnTurnEnd` to `false`.
 
 ## Model Experience
 
@@ -162,7 +166,7 @@ used to verify the updated capture without touching old data.
 
 ### Explicit Historical Backfill
 
-On a host with `commands` and `sessionQuery` (qualified on DSH 0.2.2-rc.2 through rc.5),
+On a host with `commands` and `sessionQuery` (qualified on DSH 0.2.2-rc.2 through rc.5 and 0.3.0-rc.1 through rc.4),
 the bundle adds a **human slash command**, not an agent tool:
 
 ```text
@@ -267,13 +271,13 @@ CLI responses and shell execution are deterministic test doubles; a live DSH
 and Mem smoke test is still required to verify an installed release.
 
 The dedicated installed-host CI lane additionally packs the plugin, installs it
-into isolated DSH 0.2.2-rc.2 through rc.5 headless profiles, runs a real bash tool turn
+into isolated DSH 0.2.2-rc.2 through rc.5 and 0.3.0-rc.1 through rc.4 headless profiles, runs a real bash tool turn
 against the official loopback mock model, and checks that clean transcript
 capture completes before host exit. That lane uses a fixture CLI receipt rather
 than a production Mem destination; separate App/Cloud qualification uses actual
 nmem and disposable backend stores. Neither test reads your regular DSH profile.
 
-On DSH 0.2.2-rc.5, the installed-host lane also keeps the bundle's MCP entry
+On DSH 0.2.2-rc.5 and the supported 0.3 previews, the installed-host lane also keeps the bundle's MCP entry
 enabled against an authenticated loopback fixture. It verifies tool discovery,
 tool errors, resource listing and reading, recovery after a dropped HTTP request,
 and an unresponsive startup followed by automatic reconnection in the same host.
@@ -282,7 +286,7 @@ they do not establish production Mem or provider acceptance.
 
 GitHub Actions runs ESLint and tests on every pull request and push to `main`.
 The test matrix covers Ubuntu and Windows with Node.js 24 and DSH 0.1.7-rc.1,
-0.2.1-alpha.1, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1 through 0.2.2-rc.5.
+0.2.1-alpha.1, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.5, 0.2.2-rc.1 through 0.2.2-rc.5, and 0.3.0-rc.1 through 0.3.0-rc.4.
 It also checks the package contents with `npm pack --dry-run`; installation is
 from Git, not an independently published npm release.
 
@@ -291,9 +295,10 @@ Thanks to BBleae (晴猫) for the PowerShell and human-only recall fixes (#19, #
 
 ## Bridge mailbox
 
-Set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an independently
-approved Cloud Context before starting DSH. The plugin adds one model-visible
-Bridge notice per live session, even when Memory is unavailable. It does not
+Set `NMEM_AGENT_CONTEXT` to an independently approved Cloud Context before
+starting DSH (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to
+disable). The plugin adds one model-visible Bridge notice per live session, even
+when Memory is unavailable. It does not
 execute mailbox commands or consume mail itself. A notice does not replace the
 Working Memory snapshot or prevent a failed context load from retrying.
 

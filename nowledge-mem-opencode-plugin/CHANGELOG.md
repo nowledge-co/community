@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.13] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.4.12] - Unreleased
+
+- Keep restored OpenCode messages from being appended twice after compaction, history replacement, or manual capture. Existing saved copies are left untouched. Incomplete SDK snapshots missing message IDs are rejected without advancing the cursor.
+
 ## [0.4.11] - 2026-11-26
 
 - Update Bridge host/session notice adapters and shared local-cache consumer support. Actual notification availability depends on the host hook and a compatible CLI; native sessions and idle wakeup are unchanged.

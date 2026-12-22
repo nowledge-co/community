@@ -4,6 +4,20 @@
 
 Switch between Claude Code, Gemini, Cursor, and Codex without losing context. Decisions you made last week, procedures you discovered yesterday, the architecture rationale from three months ago: it's all there when you need it.
 
+## Inline graph in Codex Desktop
+
+Ask about a saved decision with `nmem` connected to local Mem or Cloud. When a search finds memories, the desktop plugin shows one inline MiniGraph. Local Mem expands direct neighbors. Cloud shows up to 15 ranked hits, updates between those hits and labels that fit within the 15-node view. Each Space keeps its own links. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer.
+
+For a project that only needs search and the graph, install the search skill by itself.
+This option requires Python 3, a working local `nmem` CLI and the host's inline widget
+capability. It adds no Mem MCP server or plugin hooks. Run this command from the project:
+
+```sh
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-codex-plugin/skills/search-memory --agent codex -y
+```
+
+Start a new desktop conversation in the project and ask about a saved decision.
+
 ## What you get
 
 - **Pick up where you left off.** A native SessionStart hook injects your Context Bundle automatically, with Working Memory as fallback, while SubagentStart selectively gives context-heavy roles a bounded context snapshot.
@@ -215,6 +229,7 @@ exist. Normal hook setup and trust decisions remain unchanged.
 | `distill-memory` | Decisions, learnings emerge | Saves durable insights to memory, preferring MCP writes when present |
 | `explore-graph` | Memory search result or explicit graph request | Renders the exact retrieved Memory subgraph inline when possible, with a focused standalone fallback |
 | `status` | "Is Mem working?", errors | Checks connectivity |
+| `identity-from-session` | "Make an AI Identity from this session" | Writes the session's role as an `nmem-identity v1` block; after you agree, creates it on Nowledge Mem Cloud, or gives you the text to paste in Mem |
 
 The Agent retrieval policy is intentionally bounded: Normal is the default for
 simple recall, Deep is selected for conceptual or historical questions or when
@@ -272,7 +287,7 @@ Then verify with `nmem status`.
 
 ### Home-level (all projects)
 
-Once the workspace-following marketplace is published, use it with nmem 0.10.126 or later and a working `nmem mcp --help`. The ordinary marketplace stays on 0.1.61 for older CLIs. Update the plugin through Codex. Keep any custom marketplace pins and MCP settings; do not unregister a working marketplace to try an unpublished release.
+Once the workspace-following marketplace is published, use it with nmem 0.10.126 or later and a working `nmem mcp --help`. The ordinary marketplace stays on 0.1.79 for older CLIs. Update the plugin through Codex. Keep any custom marketplace pins and MCP settings; do not unregister a working marketplace to try an unpublished release.
 
 
 ```bash
@@ -599,6 +614,13 @@ to see its full capabilities.
 - [Documentation](https://mem.nowledge.co/docs)
 - [Discord](https://nowled.ge/discord)
 - [GitHub](https://github.com/nowledge-co/community)
+
+### CLI graphs in Codex Desktop
+
+The `search-memory` skill uses the chat's writable visualization directory.
+The helper writes a new MiniGraph file and returns a native Codex reference.
+You do not need a separate visualization skill or a Mem connector for this
+path. Terminal sessions keep the text answer.
 
 ### Shared graph skill source
 

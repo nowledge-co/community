@@ -52,6 +52,10 @@ if ($null -eq $nmem) {
     exit 127
 }
 
+# The user asked for this save; let a pending automatic review run soon
+# instead of after the quiet window (#13281).
+$env:NMEM_CAPTURE_BOUNDARY = "explicit_save"
+
 try {
     & $nmem @args
     exit $LASTEXITCODE

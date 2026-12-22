@@ -1,8 +1,20 @@
 # Changelog
 
-## [0.2.9] - Unreleased
+## [0.2.12] - Unreleased
 
 - MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.
+
+## [0.2.11] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on startup/first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+
+## [0.2.10] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.2.9] - Unreleased
+
+- Show the memory graph in the chat after a Memory search, when Cursor can render it and Mem offers the graph tool. Otherwise the answer stays text.
 
 ## [0.2.8] - Unreleased
 

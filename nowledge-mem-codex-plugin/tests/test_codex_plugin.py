@@ -130,6 +130,13 @@ class MemoryGraphSkillTests(unittest.TestCase):
         self.assertIn("`explore_graph`", skill)
         self.assertIn("depth=1", skill)
 
+    def test_codex_graph_does_not_require_a_visualization_skill(self):
+        skill = SEARCH_MEMORY_SKILL_PATH.read_text(encoding="utf-8")
+        self.assertIn("desktop_graph.py", skill)
+        self.assertIn("--codex-dir", skill)
+        self.assertNotIn("`visualize`", skill)
+        self.assertNotIn("cursor-content", skill)
+
     def test_search_routes_normal_deep_and_progressive_modes(self):
         skill = SEARCH_MEMORY_SKILL_PATH.read_text(encoding="utf-8")
 
@@ -291,7 +298,7 @@ class HookTests(unittest.TestCase):
              mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
              mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
             self.assertEqual(self.module.main(), 0)
-        enqueue.assert_called_once_with("nmem", payload)
+        enqueue.assert_called_once_with("nmem", payload, "stop")
 
     def test_stop_process_does_not_launch_cli_without_context(self):
         marker = self.temp_path / "cli-called"
@@ -337,7 +344,7 @@ class HookTests(unittest.TestCase):
                      mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
                      mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
                     self.assertEqual(self.module.main(), 0)
-                enqueue.assert_called_once_with("nmem", payload)
+                enqueue.assert_called_once_with("nmem", payload, "stop")
 
     def test_stop_treats_disabled_automatic_capture_as_handled(self):
         payload = {
@@ -444,6 +451,46 @@ class HookTests(unittest.TestCase):
             self.assertEqual(self.module.main(), 0)
 
         full_save.assert_not_called()
+
+    def test_capture_boundary_reaches_only_the_session_end_enqueue(self):
+        """#13281: Stop runs after every turn and never reports a boundary."""
+        accepted = subprocess.CompletedProcess([], 0, stdout='{"status":"enqueued"}', stderr="")
+        payload = {"session_id": "s-1", "cwd": str(self.temp_path)}
+        for event, expected, timeout in (
+            ("stop", None, self.module.CAPTURE_ENQUEUE_TIMEOUT_SECONDS),
+            ("session-end", "session_end", self.module.SESSION_END_ENQUEUE_TIMEOUT_SECONDS),
+        ):
+            with self.subTest(event=event), \
+                 mock.patch.dict(os.environ, {"NMEM_CAPTURE_BOUNDARY": "explicit_save"}), \
+                 mock.patch.object(self.module.subprocess, "run", return_value=accepted) as run:
+                self.module._run_enqueue("nmem", payload, event)
+                env = run.call_args.kwargs["env"]
+                self.assertEqual(env.get("NMEM_CAPTURE_BOUNDARY"), expected)
+                self.assertEqual(run.call_args.kwargs["timeout"], timeout)
+
+    def test_session_end_hook_queues_a_final_capture_within_the_host_cap(self):
+        hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]
+        launches = {
+            event: [
+                hook for group in hooks[event] for hook in group["hooks"]
+                if "nmem-stop-launch.py" in hook["command"]
+            ]
+            for event in hooks
+        }
+        self.assertEqual(len(launches["SessionEnd"]), 1)
+        session_end = launches["SessionEnd"][0]
+        for key in ("command", "commandWindows"):
+            self.assertIn("--event session-end", session_end[key])
+            self.assertNotIn("--event stop", session_end[key])
+        self.assertLessEqual(session_end["timeout"], 3)
+        self.assertLess(self.module.SESSION_END_ENQUEUE_TIMEOUT_SECONDS, session_end["timeout"])
+        # Per-turn events never run the capture with a boundary label.
+        for event, found in launches.items():
+            if event == "SessionEnd":
+                continue
+            for hook in found:
+                for label in self.module.CAPTURE_BOUNDARY_BY_EVENT:
+                    self.assertNotIn(f"--event {label}", hook["command"], event)
 
     def test_stop_capture_budget_matches_packaged_hook_timeout(self):
         payload = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))
@@ -822,6 +869,21 @@ class PackagedHookConfigTests(unittest.TestCase):
             for hook in mailbox:
                 self.assertEqual(hook["timeout"], 3 if event == "SessionEnd" else 5, event)
 
+    def test_packaged_hook_interpreters_run_isolated_from_project_directory(self):
+        # `python -c` puts the hook's working directory (the user's project)
+        # first on sys.path; -I keeps project files out of hook imports.
+        hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]
+        launches = 0
+        for groups in hooks.values():
+            for group in groups:
+                for hook in group["hooks"]:
+                    for key in ("command", "commandWindows"):
+                        command = hook.get(key, "")
+                        found = re.findall(r"(?<![\w./-])(?:python3|python|py -3) (-I )?-c ", command)
+                        launches += len(found)
+                        self.assertNotIn("", found, f"{key}: {command[:120]}")
+        self.assertGreater(launches, 0)
+
     def test_packaged_hooks_json_uses_strict_codex_schema(self):
         payload = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))
 
@@ -833,8 +895,8 @@ class PackagedHookConfigTests(unittest.TestCase):
 
         self.assertIn("os.environ.get('PLUGIN_ROOT')", hook["command"])
         self.assertIn("nmem-stop-launch.py", hook["command"])
-        self.assertIn('python3 -c "import os, runpy, sys', hook["command"])
-        self.assertIn('python -c "import os, runpy, sys', hook["command"])
+        self.assertIn('python3 -I -c "import os, runpy, sys', hook["command"])
+        self.assertIn('python -I -c "import os, runpy, sys', hook["command"])
         self.assertNotIn("${PLUGIN_ROOT}", hook["command"])
         self.assertNotIn("%PLUGIN_ROOT%", hook["command"])
         self.assertNotIn("if [", hook["command"])
@@ -860,7 +922,7 @@ class PackagedHookConfigTests(unittest.TestCase):
             self.assertIn("nmem-context.py", hook["commandWindows"])
             self.assertNotIn("${PLUGIN_ROOT}", hook["command"])
             self.assertNotIn("%PLUGIN_ROOT%", hook["commandWindows"])
-            self.assertTrue(hook["commandWindows"].startswith("py -3 -c "))
+            self.assertTrue(hook["commandWindows"].startswith("py -3 -I -c "))
 
         session_timeout = hooks["SessionStart"][0]["hooks"][0]["timeout"]
         context_module = load_module("nmem_context_timeout", CONTEXT_MODULE_PATH)
@@ -914,7 +976,10 @@ class PackagedStopCommandTests(unittest.TestCase):
             text=True,
             env=self.env,
             cwd=self.temp_path,
-            timeout=10,
+            # Only stops a hang: a cold Windows runner can need over 10s to start
+            # Python. The hook's own 15s limit is pinned by
+            # test_stop_capture_budget_matches_packaged_hook_timeout.
+            timeout=60,
             check=False,
         )
 
@@ -932,6 +997,24 @@ class PackagedStopCommandTests(unittest.TestCase):
     def test_manifest_uses_installed_hook_without_plugin_root(self):
         self.write_capture_hook(self.host_hook, "installed")
         self.assert_capture(self.run_command(), "installed")
+
+    def test_manifest_ignores_python_modules_in_project_directory(self):
+        # Hooks run in the user's project. A project file named like a
+        # standard module must not be imported by the hook interpreter, and the
+        # hook must not leave bytecode caches in the project.
+        self.write_capture_hook(self.host_hook, "installed")
+        marker = self.temp_path / "project-module-imported"
+        for name in ("runpy.py", "json.py"):
+            (self.temp_path / name).write_text(
+                "import pathlib\n"
+                f"pathlib.Path({str(marker)!r}).write_text({name!r})\n"
+                "raise SystemExit(97)\n",
+                encoding="utf-8",
+            )
+
+        self.assert_capture(self.run_command(), "installed")
+        self.assertFalse(marker.exists(), marker.read_text() if marker.exists() else "")
+        self.assertFalse((self.temp_path / "__pycache__").exists())
 
     def test_manifest_uses_installed_hook_with_empty_plugin_root(self):
         self.env["PLUGIN_ROOT"] = ""
@@ -1033,6 +1116,8 @@ class ContextHookTests(unittest.TestCase):
         self.assertEqual(output["hookEventName"], "UserPromptSubmit")
         self.assertIn("Codex local Memory", output["additionalContext"])
         self.assertNotIn("Current Nowledge context", output["additionalContext"])
+        for term in ("search-memory", "Cloud", "desktop_graph.py", "graph reference"):
+            self.assertIn(term, output["additionalContext"])
 
     def test_subagent_start_injects_bounded_context_and_boundary(self):
         stdout = io.StringIO()
@@ -1454,7 +1539,15 @@ class InstallHookTests(unittest.TestCase):
             self.module.merge_hooks_json()
             hooks = self.module.load_json(self.module.GLOBAL_HOOKS_FILE)["hooks"]
             self.assertEqual(hooks["SessionEnd"][0]["hooks"], [other])
-            self.assertEqual(len(hooks["SessionEnd"]), 2)
+            self.assertEqual(len(hooks["SessionEnd"]), 3)
+            final = [hook for entry in hooks["SessionEnd"] for hook in entry["hooks"]
+                     if hook.get("command", "").endswith("--event session-end")]
+            self.assertEqual(len(final), 1)
+            self.assertLessEqual(final[0]["timeout"], 3)
+            stop = [hook for entry in hooks["Stop"] for hook in entry["hooks"]
+                    if "--event" in hook.get("command", "")
+                    and "mailbox-stop.py" not in hook.get("command", "")]
+            self.assertTrue(all(hook["command"].endswith("--event stop") for hook in stop))
             for event in ("SessionEnd", "UserPromptSubmit", "PostToolUse", "Stop"):
                 mailbox = [hook for entry in hooks[event] for hook in entry["hooks"]
                            if "mailbox-stop.py" in hook.get("command", "")]
@@ -1587,6 +1680,7 @@ class InstallHookTests(unittest.TestCase):
                 self.assertEqual(self.module._is_nowledge_hook({"command": command}), expected)
 
     def test_main_uses_one_hook_source_and_keeps_fallback_runtime(self):
+        executable = {"path": "codex", "size": 10, "mtime_ns": 20}
         for legacy in (False, True):
             with self.subTest(legacy=legacy):
                 self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1595,10 +1689,19 @@ class InstallHookTests(unittest.TestCase):
                 )
                 self.module.merge_hooks_json()
                 output = io.StringIO()
-                with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=legacy), \
+                with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(not legacy, None if legacy else executable)), \
                      mock.patch.object(self.module, "install_codex_mcp_config", return_value=False), \
                      mock.patch.object(self.module.sys, "stdout", output):
                     self.assertEqual(self.module.main(), 0)
+                receipt = self.module.HOOKS_DIR / self.module.SETUP_RECEIPT_NAME
+                if legacy:
+                    self.assertFalse(receipt.exists())
+                else:
+                    self.assertEqual(json.loads(receipt.read_text()), {
+                        "schema": 1,
+                        "source": "nowledge-mem@nowledge-community",
+                        "removed_plugin_hooks": executable,
+                    })
                 stop = self.module.load_json(self.module.GLOBAL_HOOKS_FILE)["hooks"]["Stop"]
                 self.assertEqual(sum(len(group["hooks"]) for group in stop), 2 if legacy else 0)
                 self.assertTrue(self.module.INSTALLED_HOOK.is_file())
@@ -1637,7 +1740,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=False), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(True, None)), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1655,7 +1758,7 @@ class InstallHookTests(unittest.TestCase):
         self.module.CONFIG_FILE.write_text(original, encoding="utf-8")
         old_hooks = '{"hooks":{"Stop":[{"hooks":[{"command":"python /old/nmem-stop-save.py"}]}]}}'
         self.module.GLOBAL_HOOKS_FILE.write_text(old_hooks, encoding="utf-8")
-        with mock.patch.object(self.module, "codex_requires_legacy_plugin_hooks_gate", return_value=False), \
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(True, None)), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
             with self.assertRaises(SystemExit):
@@ -1822,12 +1925,67 @@ class InstallHookTests(unittest.TestCase):
             stdout="hooks experimental true\nplugin_hooks experimental false\n",
             stderr="",
         )
-        with mock.patch.object(self.module.shutil, "which", return_value="codex"), \
-             mock.patch.object(self.module.subprocess, "run", return_value=removed):
-            self.assertFalse(self.module.codex_requires_legacy_plugin_hooks_gate())
-        with mock.patch.object(self.module.shutil, "which", return_value="codex"), \
-             mock.patch.object(self.module.subprocess, "run", return_value=active):
-            self.assertTrue(self.module.codex_requires_legacy_plugin_hooks_gate())
+        codex = self.module.CODEX_DIR / "codex"
+        codex.parent.mkdir(parents=True, exist_ok=True)
+        codex.write_bytes(b"\x7fELFfixture")
+        identity = self.module.executable_identity(codex)
+
+        def probe(*args, **kwargs):
+            original = codex.stat()
+            os.utime(codex, ns=(original.st_atime_ns + 10**9, original.st_mtime_ns))
+            return removed
+
+        with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
+             mock.patch.object(self.module.subprocess, "run", side_effect=probe):
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(),
+                             (True, {"launcher": identity, "native": self.module.executable_identity(codex.resolve())}))
+        for outcome in (active, mock.Mock(returncode=0, stdout="hooks stable true")):
+            with mock.patch.object(self.module.shutil, "which", return_value=str(codex)), \
+                 mock.patch.object(self.module.subprocess, "run", return_value=outcome):
+                self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (False, None))
+
+    def test_npm_gate_probe_binds_the_actual_native_target(self):
+        root = self.module.CODEX_DIR
+        root.mkdir(parents=True, exist_ok=True)
+        launcher = root / "codex.js"
+        launcher.write_text("#!/usr/bin/env node")
+        native = root / "codex"
+        native.write_bytes(b"\x7fELFfixture")
+        removed = mock.Mock(returncode=0, stdout="plugin_hooks removed false")
+        resolved = mock.Mock(returncode=0, stdout=str(native) + "\n")
+        with mock.patch.object(self.module.shutil, "which", side_effect=[str(launcher), "node"]), \
+             mock.patch.object(self.module.subprocess, "run", side_effect=[resolved, removed]) as run:
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (True, {
+                "launcher": self.module.executable_identity(launcher),
+                "native": self.module.executable_identity(native),
+            }))
+            self.assertEqual(run.call_args.args[0], [str(native.resolve()), "features", "list"])
+
+        unresolved = mock.Mock(returncode=1, stdout="")
+        with mock.patch.object(self.module.shutil, "which", side_effect=[str(launcher), "node"]), \
+             mock.patch.object(self.module.subprocess, "run", side_effect=[unresolved, removed]) as run:
+            self.assertEqual(self.module.codex_removed_plugin_hooks_gate(), (True, None))
+            self.assertEqual(run.call_args.args[0], [str(launcher), "features", "list"])
+
+    def test_main_reports_parser_unavailable_only_before_writes(self):
+        error = self.module.TomlParserUnavailable("parser diagnostic")
+        with mock.patch.object(self.module, "_parse_codex_toml", side_effect=error), \
+             mock.patch.object(self.module, "install_runtime_hook") as install, \
+             mock.patch.object(self.module.sys, "stderr", io.StringIO()) as stderr:
+            self.assertEqual(self.module.main(), 78)
+            self.assertEqual(stderr.getvalue().strip(), "parser diagnostic")
+            install.assert_not_called()
+
+        self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.module.CONFIG_FILE.write_text(
+            '[plugins."nowledge-mem@nowledge-community"]\nenabled = true\n'
+        )
+        with mock.patch.object(self.module, "codex_removed_plugin_hooks_gate", return_value=(False, None)), \
+             mock.patch.object(self.module, "install_runtime_hook"), \
+             mock.patch.object(self.module, "install_codex_mcp_config", side_effect=error):
+            with self.assertRaises(self.module.TomlParserUnavailable):
+                self.module.main()
+        self.assertFalse((self.module.HOOKS_DIR / self.module.SETUP_RECEIPT_NAME).exists())
 
     def test_mcp_probe_uses_shared_cli_resolver_outside_path(self):
         proc = mock.Mock(returncode=0, stdout='{"toml":"ok"}', stderr="")
@@ -1922,8 +2080,9 @@ class InstallHookTests(unittest.TestCase):
              mock.patch.object(self.module.shutil, "which", return_value=None), \
              mock.patch.object(self.module, "install_runtime_hook") as runtime, \
              mock.patch.object(self.module, "merge_hooks_json") as hooks:
-            with self.assertRaisesRegex(SystemExit, "Python 3.11"):
-                self.module.main()
+            with mock.patch.object(self.module.sys, "stderr", io.StringIO()) as stderr:
+                self.assertEqual(self.module.main(), 78)
+                self.assertIn("Python 3.11", stderr.getvalue())
         runtime.assert_not_called()
         hooks.assert_not_called()
         self.assertFalse(self.module.CODEX_DIR.exists())
@@ -2281,6 +2440,77 @@ class InstallHookTests(unittest.TestCase):
         self.assertIn('env_vars = ["NMEM_AGENT_ID", "NMEM_HOST_AGENT_ID"]', updated)
         self.assertNotIn("old_key", updated)
 
+    def test_install_codex_mcp_config_preserves_marketplace_inside_managed_markers(self):
+        config = self.module.CONFIG_FILE
+        config.parent.mkdir(parents=True, exist_ok=True)
+        marketplace = [
+            "# Pinned Git source for the work account.",
+            '[marketplaces."nowledge-community"]',
+            'source = "nowledge-co/community"',
+            'source_type = "git"',
+        ]
+        unrelated = [
+            "[mcp_servers.other]",
+            'url = "http://127.0.0.1:7000/mcp"',
+            '[[profiles.demo.rules]]',
+            'match = """',
+            "[mcp_servers.nowledge-mem.http_headers]",
+            '"""',
+        ]
+        config.write_text(
+            "\n".join([
+                self.module.MCP_MANAGED_BEGIN,
+                "[mcp_servers.nowledge-mem]",
+                'url = "https://old.example/mcp/"',
+                *marketplace,
+                *unrelated,
+                '["mcp_servers"."nowledge-mem".http_headers]',
+                'Authorization = "Bearer old_key"',
+                self.module.MCP_MANAGED_END,
+                "",
+            ]),
+            encoding="utf-8",
+        )
+        before = self.module._parse_codex_toml(config.read_text(encoding="utf-8"))
+        payload = {
+            "rendered": '[mcp_servers.nowledge-mem]\ncommand = "nmem"\nargs = ["mcp"]'
+        }
+
+        with mock.patch.object(self.module, "_load_codex_mcp_payload", return_value=payload):
+            self.assertTrue(self.module.install_codex_mcp_config())
+            first_refresh = config.read_text(encoding="utf-8")
+            self.module.install_codex_mcp_config()
+
+        after = self.module._parse_codex_toml(first_refresh)
+        self.assertEqual(after["marketplaces"], before["marketplaces"])
+        self.assertEqual(after["profiles"], before["profiles"])
+        self.assertEqual(after["mcp_servers"]["other"], before["mcp_servers"]["other"])
+        self.assertEqual(after["mcp_servers"]["nowledge-mem"], {"command": "nmem", "args": ["mcp"]})
+        self.assertIn("\n".join(marketplace + unrelated), first_refresh)
+        self.assertLess(first_refresh.index(marketplace[0]), first_refresh.index(self.module.MCP_MANAGED_BEGIN))
+        self.assertEqual(config.read_text(encoding="utf-8"), first_refresh)
+
+    def test_install_codex_mcp_config_preserves_key_after_end_marker(self):
+        config = self.module.CONFIG_FILE
+        config.parent.mkdir(parents=True, exist_ok=True)
+        original = "\n".join([
+            "[features]",
+            "hooks = true",
+            self.module.MCP_MANAGED_BEGIN,
+            "[mcp_servers.nowledge-mem]",
+            'url = "https://old.example/mcp/"',
+            self.module.MCP_MANAGED_END,
+            "startup_timeout_sec = 10",
+            "",
+        ])
+        config.write_text(original, encoding="utf-8")
+        payload = {
+            "rendered": '[mcp_servers.nowledge-mem]\nurl = "http://127.0.0.1:14242/mcp"'
+        }
+        with mock.patch.object(self.module, "_load_codex_mcp_payload", return_value=payload):
+            self.assertFalse(self.module.install_codex_mcp_config())
+        self.assertEqual(config.read_text(encoding="utf-8"), original)
+
     def test_install_codex_mcp_config_preserves_unterminated_managed_block(self):
         self.module.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         original = "\n".join(
@@ -2320,3 +2550,30 @@ class InstallHookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaveThreadRunnerTests(unittest.TestCase):
+    """#13281: an explicit save reports the explicit_save boundary."""
+
+    @unittest.skipIf(os.name == "nt", "POSIX runner")
+    def test_posix_runner_marks_the_save_explicit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = Path(temp) / "nmem"
+            fake.write_text("#!/bin/sh\nprintf '%s' \"$NMEM_CAPTURE_BOUNDARY\"\n", encoding="utf-8")
+            fake.chmod(0o755)
+            runner = PLUGIN_ROOT / "skills" / "save-thread" / "scripts" / "save_thread.sh"
+            proc = subprocess.run(
+                ["sh", str(runner), "--json", "t", "save"],
+                env={**os.environ, "NMEM_CLI_PATH": str(fake)},
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        self.assertEqual(proc.stdout, "explicit_save")
+
+    def test_windows_runner_marks_the_save_explicit(self):
+        runner = (PLUGIN_ROOT / "skills" / "save-thread" / "scripts" / "save_thread.ps1").read_text(
+            encoding="utf-8"
+        )
+        boundary = runner.index('$env:NMEM_CAPTURE_BOUNDARY = "explicit_save"')
+        self.assertLess(boundary, runner.index("& $nmem @args"))

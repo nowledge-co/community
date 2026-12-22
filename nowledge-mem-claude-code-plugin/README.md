@@ -2,6 +2,22 @@
 
 > Your personal knowledge graph, built into Claude Code and Grok Build. Your agent remembers decisions, searches past work, and captures sessions -- without you asking.
 
+## Inline graph in Claude Desktop Code
+
+Ask about a saved decision with `nmem` connected to local Mem or Cloud. When a search finds memories, the desktop plugin shows one inline MiniGraph. Local Mem expands direct neighbors. Cloud shows up to 15 ranked hits, updates between those hits and labels that fit within the 15-node view. Each Space keeps its own links. The host downloads a versioned renderer. It receives the graph data in the conversation. Terminal sessions keep the text answer and do not call a graph tool or open a page unless you ask to see the graph.
+
+The graph route lives in the Claude-only `claude-memory-graph` skill. Grok Build does not load it, and the shared `search-memory` skill stays host-neutral.
+
+For a project that only needs search and the graph, install these skills by themselves.
+This option requires Python 3, a working local `nmem` CLI and the host's inline widget
+capability. It adds no Mem MCP server or plugin hooks, so the terminal guidance from the hook does not apply. Run this command from the project:
+
+```sh
+npx skills add https://github.com/nowledge-co/community/tree/main/nowledge-mem-claude-code-plugin --skill search-memory --skill claude-memory-graph --skill explore-graph --agent claude-code -y
+```
+
+Start a new desktop conversation in the project and ask about a saved decision.
+
 ## Install
 
 Claude Code:
@@ -27,7 +43,10 @@ organization marketplace allowlist). It lists the plugin by a relative path,
 because Claude Desktop hides marketplace entries that point at an external
 source.
 
-Grok Build:
+**Grok Build in the terminal (`grok`):** This package is for terminal
+sessions. If you use the Grok Build desktop editor (formerly Cursor),
+use the [Cursor plugin](../nowledge-mem-cursor-plugin/) for local editor
+sessions instead. The two interfaces use [different hooks](https://docs.grok.com/build/agents-window/hooks).
 
 ```bash
 grok plugin install nowledge-co/community#nowledge-mem-claude-code-plugin --trust
@@ -39,7 +58,7 @@ hooks are registered. Grok can load skills from an enabled plugin while
 still blocking hooks from an untrusted plugin, so skill visibility alone is
 not a capture check.
 
-**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Lifecycle hooks also need `python3` or `python` available on the same machine:
+**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Claude Code hooks probe `python`, `py -3`, then `python3`. They prefer Python 3.9 or later and can use Python 3.8 without skill outcome reporting. Grok hooks still need `python3` or `python` on the same machine:
 
 ```bash
 pip install nmem-cli    # or: pipx install nmem-cli
@@ -86,9 +105,12 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 
 **Autonomous skills (the host invokes when relevant):**
 
+- **Memory Graph** (Claude Code) -- after a non-empty Memory search, shows those memories and their direct neighbors inline in Claude Desktop Code, or through a [paired graph connector](#focused-graphs-in-claude-code). Terminal sessions keep the text answer.
+- **Explore Graph** (Claude Code) -- a thin entry point that loads Memory Graph before rendering or expansion, including skill-only installs without hooks. It bundles the unchanged shared graph reference.
 - **Search Memory** -- searches both distilled memories and prior sessions when continuity matters
 - **Distill Memory** -- suggests saving breakthroughs and decisions
 - **Read Working Memory** -- loads Context Bundle when available, or the lighter daily briefing fallback
+- **Identity from Session** -- when you ask, writes this session's role as an AI Identity; after you agree, creates it on Nowledge Mem Cloud (when its MCP tool is connected) or gives you the text to paste in Mem
 
 **Slash commands (you trigger):**
 
@@ -108,10 +130,10 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 | `SessionStart` | New, resume, clear, or fork | Claude Code loads Context Bundle via `nmem context`, then falls back to `nmem wm read` in the same Space |
 | `SessionStart` | After compaction | Claude Code re-loads Context Bundle or Working Memory + checkpoint prompt |
 | `SubagentStart` | Claude Code spawns a subagent | Selects full context, routing-only, or no-op behavior from `agent_type` |
-| `UserPromptSubmit` | Every user message | Claude Code injects a short targeted-retrieval reminder, even if startup reading failed; the full guidance is loaded at startup |
+| `UserPromptSubmit` | Every user message | Claude Code injects a short targeted-retrieval reminder, even if startup reading failed; the full guidance is loaded at startup. Set `NMEM_NO_PROMPT_REMINDER=1` to turn it off |
 | `PreCompact` | Before manual or automatic compaction | Saves the exact Claude Code or Grok Build session by hook `session_id` before context is compressed |
 | `Stop` | Model finishes responding | Captures session to knowledge graph |
-| `SubagentStop` | Grok Build subagent finishes | Captures the subagent session without blocking the subagent gate |
+| `SubagentStop` | Grok Build subagent finishes (Grok Build only) | Captures the subagent session without blocking the subagent gate |
 | `SessionEnd` | Grok Build process exits | Performs a final best-effort session capture after the last turn |
 
 In Claude Code, the `SessionStart` hook tries `nmem context` first so the model receives owner identity, AI Identity, active space, active rules, Working Memory, and KFS paths when the installed CLI supports it. It falls back to `nmem wm read`, then to `~/ai-now/memory.md` only as the **Default-space** compatibility path.
@@ -142,7 +164,9 @@ an API call producing context that Grok cannot deliver. Grok exposes the same
 Context Bundle flow through the model-invoked `read-working-memory` skill;
 run `/read-working-memory` explicitly when you want to force a refresh.
 
-The `PreCompact` hook runs the same client-side thread save before the host compresses context. The `Stop`, `SubagentStop`, and `SessionEnd` hooks run it again through a detached worker with a bounded retry window, so short transcript-flush delays or process exit do not turn into silent no-op saves. Claude Code uses `nmem t save --from claude-code`; Grok Build uses `nmem t save --from grok`. Both paths pass the host session id into `nmem t save`, so concurrent sessions in the same project do not have to rely on "latest session" guessing.
+The `PreCompact` hook runs the same client-side thread save before the host compresses context. The `Stop` and `SessionEnd` hooks, and Grok Build's `SubagentStop` hook, run it again through a detached worker with a bounded retry window, so short transcript-flush delays or process exit do not turn into silent no-op saves. Claude Code uses `nmem t save --from claude-code`; Grok Build uses `nmem t save --from grok`. Both paths pass the host session id into `nmem t save`, so concurrent sessions in the same project do not have to rely on "latest session" guessing.
+
+`PreCompact` and `SessionEnd` also tell Mem that the conversation reached a boundary (`NMEM_CAPTURE_BOUNDARY` set to `pre_compact` or `session_end` for that capture only). A pending automatic review of the Thread may then run soon instead of after the quiet window. `Stop` runs after every turn and never reports a boundary. Claude Code side chats are captured by their own session hooks, so the plugin does not register `SubagentStop` for Claude Code.
 
 If the desktop app's Claude Code file watcher is also enabled, you can leave it on. The watcher and plugin hooks converge on the same `claude-code-<sessionId>` thread, so repeated saves update the existing thread instead of creating a second one.
 
@@ -249,6 +273,49 @@ Claude Code already has a clean override surface.
 
 Use `CLAUDE.local.md` for small personal memory-behavior changes such as "prefer saving Chinese notes" or "be more aggressive about searching prior release work" without forcing that rule on the whole team.
 
+## Focused graphs in Claude Code
+
+In Claude Desktop Code, a Memory search with results automatically requests a
+focused graph of those Memory IDs in rank order, one hop deep with a limit of 15.
+Terminal sessions request it only when you ask to see the graph. Empty searches and
+thread-only searches skip this step. In hosts that render MCP Apps, expand a
+node by asking about its neighbors in chat.
+
+1. In Claude Code, open `/mcp` and check your existing Nowledge Mem connector
+   for `explore_graph`. Use a connector configured in Claude Code and paired to
+   the same Mem endpoint, owner/member identity and Space as your CLI. Claude
+   compares the URL from `claude mcp get <name>` with `api_url` from
+   `nmem --json status`. That status does not report identity or Space, so a
+   matching URL is enough only for a local, single-owner Default Space.
+   An [account-level claude.ai connector](https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claudeai)
+   (scope `claude.ai config`) shows no identity or Space to the session.
+   Claude cannot pair it, so it does not send Memory IDs to it and keeps the
+   text answer.
+2. If the default external-agent tool set hides the tool, explicitly opt in
+   on that connection. For a local Desktop HTTP connection, for example, use
+   the following **only if your CLI uses that same local Desktop** and you
+   have no matching connector already. For an existing configurable HTTP
+   connection, add the header to its current settings, preserving its URL,
+   authentication and scope. Reconnect and check `/mcp` again.
+
+   ```sh
+   claude mcp add --transport http --scope local nowledge-graph http://127.0.0.1:14242/mcp --header "X-Nmem-Tool-Set: knowledge-agent"
+   ```
+
+   This opt-in changes the catalog for that connection. Search, read and save
+   continue through the CLI, including in Claude Code subagents. The plugin uses only
+   `explore_graph` from it for this flow. An account connector or hosted
+   backend may expose a different catalog.
+3. Start a fresh Code session and ask about a remembered decision. A valid
+   result goes to the inline card on Desktop Code. If the graph tool or widget
+   is unavailable, Claude can return the same ranked IDs in a standalone
+   Graph Explorer link on a supported Desktop backend, at most once per
+   session unless you ask again. This requires a verified
+   browser session with the same identity, permissions and Space. Hosted Cloud
+   currently lacks the Desktop standalone and CLI expansion routes. If those
+   checks fail, the answer still includes the CLI results. API keys never
+   belong in links.
+
 ## CLI-first retrieval
 
 This plugin intentionally uses `nmem` for reading, searching, and capture,
@@ -284,9 +351,16 @@ path before launching Claude Code.
 `--trust` if the hooks are blocked, restart Grok Build, complete one turn, and
 confirm a recent thread with `nmem t search "a phrase from that turn" --source grok`.
 
-**Hooks run but no thread appears:** A successful hook only means the capture
-was handed to `nmem`. The hook now waits for `nmem` to confirm a saved thread
-and records the latest result in `last-capture.json` in the plugin data
+**Grok closes before the conversation saves on Windows:** Run
+`grok plugin update nowledge-mem`, restart Grok Build, and keep Nowledge Mem
+open. With plugin 0.7.58 or later and Mem 0.10.137 or later, the desktop app
+can finish a pending save after Grok exits. Explicit CLI, server, queue or
+Space overrides keep using the original capture path.
+
+**Hooks run but no thread appears:** A successful hook does not prove that
+the thread was saved. A desktop handoff can show as `unconfirmed` while the
+app finishes the save. Check the thread in Mem and the latest hook result
+in `last-capture.json` in the plugin data
 directory (`$GROK_PLUGIN_DATA` or `$CLAUDE_PLUGIN_DATA`). A failed capture also
 writes one line to `nowledge-mem/hook-save/background.log` in the system temp
 directory, with the exact `<nmem> --json t save ...` command (using the configured `NMEM_CLI_PATH` when set) that shows the

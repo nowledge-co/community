@@ -10,6 +10,7 @@ PACKAGES = {
     "bub": ("nowledge-mem-bub-plugin", "pyproject.toml"),
     "cherry-studio": ("nowledge-mem-cherry-studio", "pyproject.toml"),
     "claude-code": ("nowledge-mem-claude-code-plugin", ".claude-plugin/plugin.json"),
+    "codebuddy": ("nowledge-mem-codebuddy-plugin", ".codebuddy-plugin/plugin.json"),
     "codex-cli": ("nowledge-mem-codex-plugin", ".codex-plugin/plugin.json"),
     "copilot-cli": ("nowledge-mem-copilot-cli-plugin", ".claude-plugin/plugin.json"),
     "cursor": ("nowledge-mem-cursor-plugin", ".cursor-plugin/plugin.json"),
@@ -27,6 +28,8 @@ PACKAGES = {
 
 # Additional release-bearing surfaces, excluding dependency/compatibility versions.
 EXTRA_SURFACES = {
+    "codebuddy": [(".codebuddy-plugin/marketplace.json", ("plugins", 0, "version"))],
+    "copilot-cli": [(".github/plugin/marketplace.json", ("plugins", 0, "version"))],
     "workbuddy": [(".workbuddy-plugin/marketplace.json", ("plugins", 0, "version"))],
     "alma": [("nowledge-mem-alma-plugin/package.json", ("version",))],
     "openclaw": [
@@ -52,7 +55,7 @@ class ReleaseVersions(unittest.TestCase):
             with self.subTest(plugin=identifier):
                 version = registry[identifier]["version"]
                 if identifier == "codex-cli":
-                    self.assertEqual(version, "0.1.61", "legacy Codex updaters must retain their compatible offer")
+                    self.assertEqual(version, "0.1.79", "legacy Codex updaters must retain their compatible offer")
                     version = registry[identifier]["followWorkspaceRelease"]["version"]
                 if manifest:
                     text = (ROOT / directory / manifest).read_text(encoding="utf-8")

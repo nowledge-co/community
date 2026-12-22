@@ -31,4 +31,8 @@ nmem_bin="$(find_nmem)" || {
   exit 127
 }
 
+# The user asked for this save; let a pending automatic review run soon
+# instead of after the quiet window (#13281).
+NMEM_CAPTURE_BOUNDARY=explicit_save
+export NMEM_CAPTURE_BOUNDARY
 exec "$nmem_bin" "$@"

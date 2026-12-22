@@ -223,8 +223,8 @@ def render_bridge_startup(base: str, hint: str) -> str:
     return (
         f"{base.rstrip()}\n\n{BRIDGE_START_MARKER}\n"
         "On the first user-driven turn, verify that the active agent environment still has "
-        "NMEM_BRIDGE_INBOX_ON_START=1 and an approved NMEM_AGENT_CONTEXT. "
-        "If Proma has disabled Nowledge Mem or the current opt-in is missing, skip this check.\n\n"
+        "an approved NMEM_AGENT_CONTEXT and is not disabled via NMEM_BRIDGE_INBOX_ON_START=0. "
+        "If Proma has disabled Nowledge Mem or the context is missing/disabled, skip this check.\n\n"
         f"{hint}\n{BRIDGE_END_MARKER}\n"
     )
 

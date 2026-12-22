@@ -383,7 +383,8 @@ class TestHookScripts:
         assert not module.update_claude_md("", "Check the Bridge inbox")
         updated = instructions.read_text(encoding="utf-8")
         assert updated.startswith(original)
-        assert "NMEM_BRIDGE_INBOX_ON_START=1" in updated
+        assert "NMEM_AGENT_CONTEXT" in updated
+        assert "NMEM_BRIDGE_INBOX_ON_START=0" in updated
         assert updated.count(module.BRIDGE_START_MARKER) == 1
         assert module.update_claude_md("")
         assert instructions.read_text(encoding="utf-8") == original

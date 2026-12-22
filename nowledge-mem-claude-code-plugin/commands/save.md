@@ -8,12 +8,12 @@ Save the current Claude Code or Grok Build session to Nowledge Mem using the nme
 
 ## Usage
 
-Run the command for your current host:
+Run the command for your current host. Keep the `NMEM_CAPTURE_BOUNDARY=explicit_save` prefix so Mem knows the user asked for this save (in Windows PowerShell, set `$env:NMEM_CAPTURE_BOUNDARY = 'explicit_save'` first and drop the prefix):
 
 ```bash
-nmem t save --from claude-code
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code
 # In Grok Build:
-nmem t save --from grok
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok
 ```
 
 ## Options
@@ -21,17 +21,17 @@ nmem t save --from grok
 Add a summary describing what was accomplished:
 
 ```bash
-nmem t save --from claude-code -s "Brief summary of the session"
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code -s "Brief summary of the session"
 # In Grok Build:
-nmem t save --from grok -s "Brief summary of the session"
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok -s "Brief summary of the session"
 ```
 
 Save all sessions for the current project:
 
 ```bash
-nmem t save --from claude-code -m all
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from claude-code -m all
 # In Grok Build:
-nmem t save --from grok -m all
+NMEM_CAPTURE_BOUNDARY=explicit_save nmem t save --from grok -m all
 ```
 
 ## Output

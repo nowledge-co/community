@@ -38,6 +38,19 @@ CAPTURE_STATUS_TIMEOUT_SECONDS = 5.0
 CAPTURE_STATUS_TERMINAL = frozenset(
     {"acknowledged", "failed", "skipped", "disabled", "stalled"}
 )
+# Host conversation boundaries (#13281). The capture subprocess carries one in
+# NMEM_CAPTURE_BOUNDARY so a pending automatic review can run soon after the
+# conversation ends instead of waiting out the quiet window. Only events that
+# end or compact a conversation set one; per-turn events (Stop) never do.
+CAPTURE_BOUNDARY_ENV = "NMEM_CAPTURE_BOUNDARY"
+CAPTURE_BOUNDARY_BY_EVENT = {
+    "pre-compact": "pre_compact",
+    "session-end": "session_end",
+}
+# A detached worker drains payloads queued by several events, so each queued
+# payload records its own boundary under this private key.
+PAYLOAD_BOUNDARY_KEY = "_nmem_capture_boundary"
+DESKTOP_RECEIPT_KEY = "_nmem_desktop_receipt"
 _SCRIPT_DIR = Path(__file__).resolve().parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
@@ -104,6 +117,9 @@ def _background_session_key(payload: dict[str, Any]) -> str:
     else:
         identity = {"cwd": cwd}
     basis = {"runtime": _host_runtime(), **identity}
+    if DESKTOP_RECEIPT_KEY in payload:
+        # Confirmation jobs must not supersede a capture for the same session.
+        basis["receipt_only"] = True
     encoded = json.dumps(basis, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -290,14 +306,24 @@ def _take_latest_background_payload(key: str) -> dict[str, Any] | None:
         return None
 
     payload: dict[str, Any] | None = None
+    boundary: str | None = None
     for job in reversed(jobs):
         try:
             candidate = json.loads(job.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if isinstance(candidate, dict):
+        if not isinstance(candidate, dict):
+            continue
+        if payload is None:
             payload = candidate
+        if boundary is None:
+            boundary = _payload_capture_boundary(candidate)
+        if payload is not None and boundary is not None:
             break
+    # A later Stop must not discard a SessionEnd or PreCompact boundary that
+    # an older queued payload reported.
+    if payload is not None and boundary is not None:
+        payload[PAYLOAD_BOUNDARY_KEY] = boundary
 
     # Every queued Stop points at the same session transcript. Processing the
     # newest payload subsumes older ones because `nmem t save` reads the latest
@@ -356,6 +382,7 @@ def _host_runtime() -> str:
         or os.environ.get("GROK_HOOK_EVENT")
         or os.environ.get("GROK_WORKSPACE_ROOT")
         or os.environ.get("GROK_PLUGIN_ROOT")
+        or os.environ.get("GROK_PLUGIN_DATA")
         or _looks_like_grok_path(os.environ.get("CLAUDE_PLUGIN_ROOT"))
     ):
         return "grok"
@@ -506,6 +533,145 @@ def _parse_json_object(stdout: str) -> dict[str, Any] | None:
     return payload if isinstance(payload, dict) else None
 
 
+_DESKTOP_GROK_EVENTS = {"stop": "stop", "session-end": "session_end"}
+_DESKTOP_ROUTING_OVERRIDES = (
+    "NMEM_CLI_PATH", "NMEM_API_URL", "NMEM_API_KEY", "NMEM_CLI_CONFIG_DIR",
+    "NMEM_SESSION_CAPTURE_QUEUE_DIR", "NMEM_SPACE", "NMEM_SPACE_ID",
+)
+_DESKTOP_HANDOFF_TIMEOUT_SECONDS = 1.15
+
+
+def _windows_desktop_nmem() -> Path | None:
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if not local_app_data:
+        return None
+
+    # Read the generated App shim as data. Launch its binary directly without
+    # another shell, and never pick a standalone nmem from PATH for this queue.
+    wrapper = Path(local_app_data) / "Nowledge Mem CLI" / "bin" / "nmem.cmd"
+    try:
+        with wrapper.open(encoding="utf-8") as handle:
+            content = handle.read(4097)
+        if len(content) > 4096:
+            return None
+        header = content.splitlines()
+        if len(header) != 3 or header[:2] != [
+            "@echo off", "REM nmem - Nowledge Mem CLI (Rust backend)",
+        ]:
+            return None
+        launch = header[2]
+        if not launch.startswith('"') or not launch.endswith('" %*'):
+            return None
+        binary = Path(launch[1:-4])
+        if (
+            binary.is_absolute()
+            and binary.name.casefold() == "nmem.exe"
+            and binary.is_file()
+            and binary.with_name("nmem-server.exe").is_file()
+        ):
+            return binary
+    except (OSError, UnicodeError, ValueError):
+        pass
+    return None
+
+
+def _try_grok_desktop_capture(payload: dict[str, Any], event: str) -> bool:
+    canonical_event = _DESKTOP_GROK_EVENTS.get(event)
+    if (
+        sys.platform != "win32"
+        or canonical_event is None
+        or _host_runtime() != "grok"
+        or any(key in os.environ for key in _DESKTOP_ROUTING_OVERRIDES)
+    ):
+        return False
+    session = _session_id(payload)
+    binary = _windows_desktop_nmem()
+    if not session or binary is None:
+        return False
+
+    observation = {
+        "version": 1, "event": canonical_event, "source_app": "grok",
+        "session_id": session,
+    }
+    if cwd := _project_dir(payload):
+        try:
+            observation["project"] = str(Path(cwd).expanduser().resolve())
+        except (OSError, RuntimeError, ValueError):
+            return False
+    transcript = _payload_value(payload, "transcript_path", "transcriptPath")
+    if transcript:
+        try:
+            observation["transcript_path"] = str(Path(transcript).expanduser())
+        except (OSError, RuntimeError, ValueError):
+            return False
+    try:
+        child = subprocess.Popen(
+            [str(binary), "--json", "hook", "capture", "--defer-to-desktop"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, encoding="utf-8", env=_capture_env(None),
+            **_windows_no_window_kwargs(),
+        )
+    except OSError:
+        # The start failed before the CLI could enqueue.
+        return False
+    try:
+        stdout, _ = child.communicate(json.dumps(observation), timeout=_DESKTOP_HANDOFF_TIMEOUT_SECONDS)
+    except (subprocess.TimeoutExpired, OSError, UnicodeError):
+        try:
+            child.kill()
+            child.wait(timeout=.05)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        _record_capture_outcome(event, session, "unconfirmed", detail="Desktop capture was not confirmed")
+        return True
+
+    receipt = _parse_json_object(stdout) or {}
+    status, reason = receipt.get("status"), receipt.get("reason")
+    if (
+        child.returncode == 0
+        and status == "skipped"
+        and reason == "desktop_capture_consumer_unavailable"
+    ) or (
+        child.returncode == 2
+        and status == "rejected"
+        and reason == "error: unexpected argument '--defer-to-desktop' found"
+    ) or (
+        child.returncode == 2
+        and receipt.get("error") == "bad_arguments"
+        and (
+            receipt.get("invalid_arg") in ("hook", "--defer-to-desktop")
+            or (
+                isinstance(receipt.get("message"), str)
+                and "unrecognized subcommand 'hook'" in receipt["message"]
+            )
+        )
+    ):
+        return False
+    if child.returncode == 0 and status == "skipped" and reason == "automatic_capture_disabled":
+        _record_capture_outcome(event, session, "disabled", detail="automatic capture is disabled")
+    elif (
+        child.returncode == 0
+        and status == "enqueued"
+        and isinstance(queue_key := receipt.get("queue_key"), str)
+        and queue_key.startswith("desktop-")
+    ):
+        _record_capture_outcome(
+            event, session, "unconfirmed", queue_key=queue_key,
+            detail="Desktop accepted the pending capture",
+        )
+        if transcript and extract_skill_outcomes_from_file is not None and build_outcome_args is not None:
+            pending = {**payload, DESKTOP_RECEIPT_KEY: {"queue_key": queue_key, "binary": str(binary)}}
+            try:
+                _dispatch_background_capture(pending, event)
+            except OSError:
+                # Capture is already durable. The optional receipt reader can fail independently.
+                pass
+    else:
+        # A launch can fail after enqueue. Keep one owner for uncertain results.
+        _record_capture_outcome(event, session, "unconfirmed", detail="Desktop capture was not confirmed")
+    return True
+
+
 def _capture_has_result(stdout: str) -> bool:
     payload = _parse_json_object(stdout)
     return payload is not None and payload.get("status") == "enqueued"
@@ -520,9 +686,41 @@ def _capture_disabled(stdout: str) -> bool:
     )
 
 
-def _run_command(command: list[str] | str, timeout: float) -> subprocess.CompletedProcess[str]:
+def _payload_capture_boundary(payload: dict[str, Any]) -> str | None:
+    boundary = payload.get(PAYLOAD_BOUNDARY_KEY)
+    if boundary in CAPTURE_BOUNDARY_BY_EVENT.values():
+        return boundary
+    return None
+
+
+def _with_capture_boundary(payload: dict[str, Any], event: str) -> dict[str, Any]:
+    """Record the boundary this hook event reports, and only that one."""
+    marked = dict(payload)
+    marked.pop(PAYLOAD_BOUNDARY_KEY, None)
+    marked.pop(DESKTOP_RECEIPT_KEY, None)
+    boundary = CAPTURE_BOUNDARY_BY_EVENT.get(event)
+    if boundary:
+        marked[PAYLOAD_BOUNDARY_KEY] = boundary
+    return marked
+
+
+def _capture_env(boundary: str | None) -> dict[str, str]:
+    # Never inherit a boundary: a per-turn capture must not claim one.
+    env = os.environ.copy()
+    env.pop(CAPTURE_BOUNDARY_ENV, None)
+    if boundary:
+        env[CAPTURE_BOUNDARY_ENV] = boundary
+    return env
+
+
+def _run_command(
+    command: list[str] | str,
+    timeout: float,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -649,6 +847,7 @@ def _report_skill_outcomes(nmem: str, payload: dict[str, Any], heartbeat=None) -
 
 def _run_capture_with_retries(
     command: list[str] | str,
+    env: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, int, str]:
     """Run ``nmem t capture`` until it acknowledges the enqueue.
 
@@ -672,7 +871,7 @@ def _run_capture_with_retries(
         attempt_timeout = min(PER_ATTEMPT_TIMEOUT_SECONDS, remaining)
 
         try:
-            proc = _run_command(command, attempt_timeout)
+            proc = _run_command(command, attempt_timeout, env)
         except subprocess.TimeoutExpired:
             last_returncode = 124
             last_stderr = (
@@ -829,6 +1028,18 @@ def _capture_payload(
     confirm_seconds: float | None = None,
 ) -> int:
     session_id = _session_id(payload)
+    if DESKTOP_RECEIPT_KEY in payload:
+        receipt = payload[DESKTOP_RECEIPT_KEY]
+        binary = _windows_desktop_nmem()
+        if (
+            isinstance(receipt, dict)
+            and binary is not None
+            and receipt.get("binary") == str(binary)
+            and isinstance(queue_key := receipt.get("queue_key"), str)
+            and queue_key.startswith("desktop-")
+        ):
+            _complete_capture(event, payload, str(binary), queue_key, heartbeat, confirm_seconds)
+        return 0
     nmem = _nmem_command()
     if not nmem:
         detail = "nmem was not found on PATH (set NMEM_CLI_PATH to the nmem executable)"
@@ -845,7 +1056,9 @@ def _capture_payload(
         return 0
 
     try:
-        enqueued, returncode, stderr = _run_capture_with_retries(command)
+        enqueued, returncode, stderr = _run_capture_with_retries(
+            command, _capture_env(_payload_capture_boundary(payload))
+        )
     except Exception as exc:
         print(f"nowledge-mem: {event} capture failed: {exc}", file=sys.stderr)
         _record_capture_outcome(event, session_id, "failed", detail=str(exc))
@@ -879,8 +1092,20 @@ def _capture_payload(
         )
         return 0
 
-    label = _runtime_label(_host_runtime())
     queue_key = enqueued.get("queue_key")
+    return _complete_capture(event, payload, nmem, queue_key, heartbeat, confirm_seconds)
+
+
+def _complete_capture(
+    event: str,
+    payload: dict[str, Any],
+    nmem: str,
+    queue_key: str | None,
+    heartbeat: Any,
+    confirm_seconds: float | None,
+) -> int:
+    label = _runtime_label(_host_runtime())
+    session_id = _session_id(payload)
     if isinstance(queue_key, str) and queue_key:
         budget = FOREGROUND_CONFIRM_SECONDS if confirm_seconds is None else confirm_seconds
         status, state, detail = _wait_for_capture(nmem, queue_key, budget, heartbeat)
@@ -1000,6 +1225,9 @@ def main() -> int:
     parser.add_argument("--background-worker", help=argparse.SUPPRESS)
     parser.add_argument("--lease-token", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    # A boundary reaches nmem only through _capture_env for the event that
+    # reported it, never from the host's environment.
+    os.environ.pop(CAPTURE_BOUNDARY_ENV, None)
 
     if args.background_worker:
         if not args.lease_token:
@@ -1008,8 +1236,10 @@ def main() -> int:
             args.background_worker, args.event, args.lease_token
         )
 
-    payload = _read_hook_input()
+    payload = _with_capture_boundary(_read_hook_input(), args.event)
     if args.detach:
+        if _try_grok_desktop_capture(payload, args.event):
+            return 0
         try:
             _dispatch_background_capture(payload, args.event)
         except Exception as exc:

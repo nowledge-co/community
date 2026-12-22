@@ -9,7 +9,7 @@ test("declares the Step-loadable Pi compatibility manifest", async () => {
 	assert.equal(pkg.name, "nowledge-mem-step-code");
 	assert.deepEqual(pkg.pi.extensions, ["./extensions/nowledge-mem.ts"]);
 	assert.deepEqual(pkg.pi.skills, ["./skills"]);
-	assert.equal(pkg.dependencies["nowledge-mem-pi"], "^0.8.23");
+	assert.equal(pkg.dependencies["nowledge-mem-pi"], "^0.8.26");
 });
 
 test("pins Step source identity and waits for the settled lifecycle event", async () => {
@@ -20,7 +20,7 @@ test("pins Step source identity and waits for the settled lifecycle event", asyn
 });
 
 test("ships all declared skill entry points", async () => {
-	for (const skill of ["read-working-memory", "search-memory", "distill-memory", "save-thread", "status"]) {
+	for (const skill of ["read-working-memory", "search-memory", "distill-memory", "save-thread", "status", "bridge"]) {
 		const text = await readFile(new URL(`skills/${skill}/SKILL.md`, root), "utf8");
 		assert.match(text, /^---\r?\n/);
 		assert.match(text, /https:\/\/mem\.nowledge\.co\/docs\/integrations\/step-code/);

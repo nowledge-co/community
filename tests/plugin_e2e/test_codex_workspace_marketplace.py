@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_old_update_offer_stays_compatible_and_qualified_ref_loads_current_package():
     registry = json.loads((ROOT / "integrations.json").read_text())
     [row] = [item for item in registry["integrations"] if item["id"] == "codex-cli"]
-    assert row["version"] == "0.1.61"
+    assert row["version"] == "0.1.79"
     offer = row["followWorkspaceRelease"]
     assert offer["minimumNmemVersion"] == "0.10.126"
     render = runpy.run_path(str(ROOT / "scripts/render_codex_workspace_marketplace.py"))["render"]
@@ -16,7 +16,7 @@ def test_old_update_offer_stays_compatible_and_qualified_ref_loads_current_packa
     following = json.loads(render(ROOT))
     old = next(item for item in legacy["plugins"] if item["name"] == "nowledge-mem")
     new = next(item for item in following["plugins"] if item["name"] == "nowledge-mem")
-    assert old["source"]["sha"] == "e340cef4a1ee976157df633d55e16141e449a6d3"
+    assert old["source"]["sha"] == "2c3eac77652fb62f242f5bb4f60753cc3f5d7bf5"
     assert following["name"] == legacy["name"] and new["source"] == {"source":"local", "path":"./nowledge-mem-codex-plugin"}
     new["source"] = old["source"]
     assert legacy == following

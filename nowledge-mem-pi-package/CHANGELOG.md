@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.26] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.8.25] - Unreleased
+
+- Tell Mem when a conversation reaches a boundary (compaction, shutdown, or leaving the session), so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn capture never reports one. Threads continued through a selected-Thread binding keep the quiet window.
+
 ## [0.8.24] - Unreleased
 
 - Find Bridge contacts across accessible Spaces before asking for a Space, preserving the approved sender and communication scope.

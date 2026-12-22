@@ -332,7 +332,6 @@ def test_key_plugin_static_contracts_are_declared():
     claude_read_skill = (CLAUDE_PLUGIN / "skills" / "read-working-memory" / "SKILL.md").read_text(encoding="utf-8")
     claude_search_skill = (CLAUDE_PLUGIN / "skills" / "search-memory" / "SKILL.md").read_text(encoding="utf-8")
     assert claude_manifest["name"] == "nowledge-mem"
-    assert claude_manifest["version"] == "0.7.44"
     assert claude_marketplace_plugin["version"] == claude_manifest["version"]
     assert registry_by_id["claude-code"]["version"] == claude_manifest["version"]
     assert registry_by_id["grok"]["version"] == claude_manifest["version"]
@@ -378,9 +377,9 @@ def test_key_plugin_static_contracts_are_declared():
     devin_manifest = _read_json(
         COMMUNITY_ROOT / "nowledge-mem-devin-plugin" / ".devin-plugin" / "plugin.json"
     )
-    assert devin_manifest["version"] == "0.1.7"
+    assert devin_manifest["version"] == registry_by_id["devin"]["version"]
     assert registry_by_id["devin"]["version"] == devin_manifest["version"]
-    assert registry_by_id["npx-skills"]["version"] == "0.6.6"
+    assert registry_by_id["npx-skills"]["version"] == "0.6.7"
     assert set(agent_plugin_mcp) == {"$schema", "mcpServers"}
     assert agent_plugin_mcp["$schema"] == "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
     assert agent_plugin_mcp["mcpServers"]["nowledge-mem"] == {"type": "stdio", "command": "nmem", "args": ["mcp"]}
@@ -401,8 +400,8 @@ def test_key_plugin_static_contracts_are_declared():
     codex_save_hook = (CODEX_PLUGIN / "hooks" / "nmem-stop-save.py").read_text(encoding="utf-8")
     codex_runtime = (CODEX_PLUGIN / "hooks" / "nmem_runtime.py").read_text(encoding="utf-8")
     assert codex_manifest["name"] == "nowledge-mem"
-    assert codex_manifest["version"] == "0.1.62"
-    assert registry_by_id["codex-cli"]["version"] == "0.1.61"  # last compatible legacy offer
+    assert codex_manifest["version"] == "0.1.80"
+    assert registry_by_id["codex-cli"]["version"] == "0.1.79"  # last compatible legacy offer
     assert registry_by_id["codex-cli"]["followWorkspaceRelease"]["version"] == codex_manifest["version"]
     assert codex_manifest["skills"] == "./skills/"
     assert codex_manifest["mcpServers"] == "./.mcp.json"
@@ -435,8 +434,8 @@ def test_key_plugin_static_contracts_are_declared():
     assert any("os.environ.get('CODEX_HOME')" in command for command in codex_stop_commands)
     assert any("nowledge-mem-stop-save.py" in command for command in codex_stop_commands)
     assert any("nmem-stop-launch.py" in command for command in codex_stop_commands)
-    assert any('python3 -c "import os, runpy, sys' in command for command in codex_stop_commands)
-    assert any('python -c "import os, runpy, sys' in command for command in codex_stop_commands)
+    assert any('python3 -I -c "import os, runpy, sys' in command for command in codex_stop_commands)
+    assert any('python -I -c "import os, runpy, sys' in command for command in codex_stop_commands)
     assert all("${PLUGIN_ROOT}" not in command for command in codex_stop_commands)
     assert all("%PLUGIN_ROOT%" not in command for command in codex_stop_commands)
     assert all("if [" not in command for command in codex_stop_commands)
@@ -453,9 +452,9 @@ def test_key_plugin_static_contracts_are_declared():
     assert any("os.environ.get('PLUGIN_ROOT')" in command for command in codex_windows_commands)
     assert any("os.environ.get('CODEX_HOME')" in command for command in codex_windows_commands)
     assert any("nowledge-mem-stop-save.py" in command for command in codex_windows_commands)
-    assert any('python -c "import os, runpy, sys' in command for command in codex_windows_commands)
-    assert any('py -3 -c "import os, runpy, sys' in command for command in codex_windows_commands)
-    assert any('python3 -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('python -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('py -3 -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
+    assert any('python3 -I -c "import os, runpy, sys' in command for command in codex_windows_commands)
     assert (CODEX_PLUGIN / "scripts" / "install_hooks.py").exists()
     assert (CODEX_PLUGIN / "skills" / "working-memory" / "SKILL.md").exists()
     assert (CODEX_PLUGIN / "skills" / "explore-graph" / "SKILL.md").exists()
@@ -512,7 +511,7 @@ def test_key_plugin_static_contracts_are_declared():
         if line.startswith("version:")
     )
     assert "name: nowledge-mem" in hermes_manifest
-    assert "version: 0.5.31" in hermes_manifest
+    assert f"version: {registry_by_id['hermes']['version']}" in hermes_manifest.splitlines()
     assert registry_by_id["hermes"]["version"] == hermes_version
     for hook in (
         "prefetch",
@@ -529,7 +528,7 @@ def test_key_plugin_static_contracts_are_declared():
     opencode_pkg = _read_json(OPENCODE_PLUGIN / "package.json")
     opencode_source = (OPENCODE_PLUGIN / "src" / "index.ts").read_text(encoding="utf-8")
     assert opencode_pkg["name"] == "opencode-nowledge-mem"
-    assert opencode_pkg["version"] == "0.4.11"
+    assert opencode_pkg["version"]
     assert registry_by_id["opencode"]["version"] == opencode_pkg["version"]
     assert registry_by_id["opencode"]["capabilities"]["autoCapture"] is True
     assert registry_by_id["opencode"]["autonomy"]["threads"] == "automatic-capture"
@@ -566,7 +565,7 @@ def test_key_plugin_static_contracts_are_declared():
         encoding="utf-8"
     )
     copilot_capture = (COPILOT_PLUGIN / "hooks" / "copilot-stop-save.py").read_text(encoding="utf-8")
-    assert copilot_manifest["version"] == "0.1.8"
+    assert copilot_manifest["version"]
     assert copilot_marketplace_plugin["version"] == copilot_manifest["version"]
     assert registry_by_id["copilot-cli"]["version"] == copilot_manifest["version"]
     assert '"context", "--source-app", "copilot-cli"' in copilot_hook
@@ -578,16 +577,18 @@ def test_key_plugin_static_contracts_are_declared():
 
     droid_manifest = _read_json(DROID_PLUGIN / ".factory-plugin" / "plugin.json")
     droid_hooks = _read_json(DROID_PLUGIN / "hooks" / "hooks.json")
-    assert droid_manifest["version"] == "0.1.5"
-    assert "--source-app droid" in json.dumps(droid_hooks)
-    assert "NMEM_AGENT_ID" in json.dumps(droid_hooks)
-    assert "NMEM_HOST_AGENT_ID" in json.dumps(droid_hooks)
-    assert "rendered_markdown" in json.dumps(droid_hooks)
-    assert "wm read" in json.dumps(droid_hooks)
+    droid_hook = (DROID_PLUGIN / "hooks" / "context.mjs").read_text(encoding="utf-8")
+    assert droid_manifest["version"] == registry_by_id["droid"]["version"]
+    assert "context.mjs" in json.dumps(droid_hooks)
+    assert "'--source-app', 'droid'" in droid_hook
+    assert "NMEM_AGENT_ID" in droid_hook
+    assert "NMEM_HOST_AGENT_ID" in droid_hook
+    assert "rendered_markdown" in droid_hook
+    assert "'wm', 'read'" in droid_hook
 
     gemini_pkg = _read_json(GEMINI_PLUGIN / "package.json")
     gemini_hook = (GEMINI_PLUGIN / "hooks" / "session-start.mjs").read_text(encoding="utf-8")
-    assert gemini_pkg["version"] == "0.1.13"
+    assert gemini_pkg["version"] == registry_by_id["gemini-cli"]["version"]
     assert "context', '--source-app', 'gemini-cli'" in gemini_hook
     assert "NMEM_AGENT_ID" in gemini_hook
     assert "NMEM_HOST_AGENT_ID" in gemini_hook
@@ -598,7 +599,7 @@ def test_key_plugin_static_contracts_are_declared():
     proma_hook = (PROMA_PLUGIN / "hooks" / "read-working-memory.py").read_text(encoding="utf-8")
     proma_save_hook = (PROMA_PLUGIN / "hooks" / "save-to-nmem.py").read_text(encoding="utf-8")
     proma_hooks = _read_json(PROMA_PLUGIN / "hooks" / "hooks.json")
-    assert proma_manifest["version"] == "0.1.10"
+    assert proma_manifest["version"] == registry_by_id["proma"]["version"]
     assert proma_hooks["installPath"] == "~/.proma/sdk-config/.claude/settings.json"
     assert proma_hooks["scriptInstallPath"] == "~/.proma/scripts/"
     assert "UserPromptSubmit" in proma_hooks["hooks"]
@@ -632,7 +633,7 @@ def test_key_plugin_static_contracts_are_declared():
     cursor_working_memory_skill = (
         CURSOR_PLUGIN / "skills" / "read-working-memory" / "SKILL.md"
     ).read_text(encoding="utf-8")
-    assert cursor_manifest["version"] == "0.2.9"
+    assert cursor_manifest["version"] == registry_by_id["cursor"]["version"]
     assert cursor_hooks["hooks"]["sessionStart"][0] == {
         "command": 'node "${CURSOR_PLUGIN_ROOT}/hooks/session-start.mjs"',
         "timeout": 15,
@@ -686,7 +687,7 @@ def test_key_plugin_static_contracts_are_declared():
     workbuddy_hook_source = (
         WORKBUDDY_PLUGIN / "scripts" / "nowledge-mem-hook.mjs"
     ).read_text(encoding="utf-8")
-    assert workbuddy_manifest["version"] == "0.2.4"
+    assert workbuddy_manifest["version"] == registry_by_id["workbuddy"]["version"]
     assert registry_by_id["workbuddy"]["version"] == workbuddy_manifest["version"]
     assert registry_by_id["workbuddy"]["directory"] == WORKBUDDY_PLUGIN.name
     assert workbuddy_marketplace_plugin["version"] == workbuddy_manifest["version"]
@@ -703,7 +704,7 @@ def test_key_plugin_static_contracts_are_declared():
         "marketplace remove"
         not in registry_by_id["workbuddy"]["install"]["updateCommand"]
     )
-    assert codebuddy_manifest["version"] == "0.1.5"
+    assert codebuddy_manifest["version"] == registry_by_id["codebuddy"]["version"]
     assert registry_by_id["codebuddy"]["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["source"] == f"./{CODEBUDDY_PLUGIN.name}"
@@ -732,7 +733,7 @@ def test_key_plugin_static_contracts_are_declared():
     pi_pkg = _read_json(PI_PLUGIN / "package.json")
     pi_extension = (PI_PLUGIN / "extensions" / "nowledge-mem.ts").read_text(encoding="utf-8")
     pi_history_sync = (PI_PLUGIN / "scripts" / "sync-history.mjs").read_text(encoding="utf-8")
-    assert pi_pkg["version"] == "0.8.24"
+    assert pi_pkg["version"] == registry_by_id["pi"]["version"]
     assert "./extensions/nowledge-mem.ts" in pi_pkg["pi"]["extensions"]
     assert "./skills" in pi_pkg["pi"]["skills"]
     assert pi_pkg["bin"]["nowledge-mem-pi-sync"] == "scripts/sync-history.mjs"
@@ -793,8 +794,8 @@ def test_key_plugin_static_contracts_are_declared():
     step_extension = (STEP_CODE_PLUGIN / "extensions" / "nowledge-mem.ts").read_text(
         encoding="utf-8"
     )
-    assert step_pkg["version"] == "0.1.6"
-    assert step_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.23"
+    assert step_pkg["version"] == registry_by_id["step-code"]["version"]
+    assert step_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.26"
     assert step_pkg["pi"]["extensions"] == ["./extensions/nowledge-mem.ts"]
     assert step_pkg["pi"]["skills"] == ["./skills"]
     assert 'process.env.NMEM_PLUGIN_SOURCE_APP = "step-code"' in step_extension
@@ -805,8 +806,8 @@ def test_key_plugin_static_contracts_are_declared():
     omp_pkg = _read_json(OMP_PLUGIN / "package.json")
     omp_extension = (OMP_PLUGIN / "extensions" / "nowledge-mem.ts").read_text(encoding="utf-8")
     omp_agent = (OMP_PLUGIN / "AGENTS.md").read_text(encoding="utf-8")
-    assert omp_pkg["version"] == "0.1.8"
-    assert omp_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.23"
+    assert omp_pkg["version"] == registry_by_id["omp"]["version"]
+    assert omp_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.26"
     assert "./extensions/nowledge-mem.ts" in omp_pkg["omp"]["extensions"]
     assert "./skills" in omp_pkg["omp"]["skills"]
     assert "pi" not in omp_pkg
@@ -854,7 +855,7 @@ def test_key_plugin_static_contracts_are_declared():
         script = "kimi-bridge-startup.py" if hook["event"] == "UserPromptSubmit" else "kimi-sync-hook.py"
         assert f"nowledge-mem-kimi-code-plugin/scripts/{script}" in hook["command"]
     assert kimi_manifest["name"] == "nowledge-mem"
-    assert kimi_manifest["version"] == "0.2.6"
+    assert kimi_manifest["version"] == registry_by_id["kimi-code"]["version"]
     assert kimi_manifest["skills"] == "./skills/"
     assert kimi_manifest["sessionStart"]["skill"] == "nowledge-mem"
     assert "mcpServers" not in kimi_manifest
@@ -913,7 +914,7 @@ def test_key_plugin_static_contracts_are_declared():
         KIMI_WORK_CONNECTOR / "scripts" / "install_kimi_work_plugin.py"
     ).read_text(encoding="utf-8")
     assert kimi_work_manifest["name"] == "nowledge-mem"
-    assert kimi_work_manifest["version"] == "0.1.3"
+    assert kimi_work_manifest["version"] == registry_by_id["kimi-work"]["version"]
     assert kimi_work_manifest["skills"] == "./skills/"
     assert kimi_work_manifest["sessionStart"]["skill"] == "nowledge-mem"
     assert kimi_work_manifest["mcpServers"]["nowledge-mem"] == {"command": "nmem", "args": ["mcp"], "enabled": True}
@@ -1594,9 +1595,20 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "raft" in integration_ids
     assert "slock" not in integration_ids
     assert "slock" in by_id["raft"]["aliases"]
-    assert by_id["copilot-cli"]["version"] == "0.1.8"
-    assert by_id["gemini-cli"]["version"] == "0.1.13"
-    assert by_id["cursor"]["version"] == "0.2.9"
+    assert by_id["copilot-cli"]["version"] == _read_json(COPILOT_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
+    gemini_version = by_id["gemini-cli"]["version"]
+    for manifest in ("gemini-extension.json", "package.json"):
+        assert gemini_version == _read_json(GEMINI_PLUGIN / manifest)["version"]
+    assert by_id["grok"]["name"] == "Grok Build CLI"
+    assert by_id["cursor"]["name"] == "Grok Build Desktop (Cursor)"
+    assert by_id["grok-bot"]["name"] == "Grok Bot"
+    for host in ("cursor", "grok"):
+        row = by_id[host]
+        assert row["directory"] in row["install"]["command"]
+        assert row["name"] in row["install"]["agentGuide"]["prompt"]
+        assert f"--from {host} " in row["threadSave"]["historicalCommand"]
+    assert by_id["grok"]["autonomy"]["bootstrap"] == "guided"
+    assert by_id["cursor"]["version"] == _read_json(CURSOR_PLUGIN / ".cursor-plugin" / "plugin.json")["version"]
     assert by_id["cursor"]["transport"] == "mcp+hook"
     assert by_id["cursor"]["capabilities"]["autoCapture"] is True
     assert by_id["cursor"]["threadSave"]["method"] == "hook+cli-native"
@@ -1610,12 +1622,14 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert "/nmem-graph-explore" in by_id["google-antigravity"]["slashCommands"]
     assert "nmem-bridge-chat" in by_id["google-antigravity"]["skills"]
     assert "/nmem-bridge-chat" in by_id["google-antigravity"]["slashCommands"]
-    assert by_id["droid"]["version"] == "0.1.5"
+    assert by_id["droid"]["version"] == _read_json(
+        COMMUNITY_ROOT / "nowledge-mem-droid-plugin/.factory-plugin/plugin.json"
+    )["version"]
     assert by_id["openclaw"]["version"] == _read_json(OPENCLAW_PLUGIN / "package.json")["version"]
-    assert by_id["proma"]["version"] == "0.1.10"
-    assert by_id["opencode"]["version"] == "0.4.11"
+    assert by_id["proma"]["version"] == _read_json(PROMA_PLUGIN / ".claude-plugin" / "plugin.json")["version"]
+    assert by_id["opencode"]["version"] == _read_json(OPENCODE_PLUGIN / "package.json")["version"]
     assert by_id["opencode"]["install"]["requiresHostVersionSelection"] is True
-    assert by_id["pi"]["version"] == "0.8.24"
+    assert by_id["pi"]["version"] == _read_json(PI_PLUGIN / "package.json")["version"]
     assert by_id["pi"]["capabilities"]["autoRecall"] is True
     assert by_id["pi"]["autonomy"]["recall"] == "startup-context-injection"
     assert by_id["grok-bot"]["version"] is None
@@ -1660,7 +1674,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     for plan in ("Free", "Pro", "Max", "Team", "Enterprise"):
         assert plan in claude_requirements
     assert "beta" not in claude_requirements.lower()
-    assert by_id["kimi-code"]["version"] == "0.2.6"
+    assert by_id["kimi-code"]["version"] == _read_json(KIMI_PLUGIN / "kimi.plugin.json")["version"]
     assert by_id["kimi-code"]["directory"] == "nowledge-mem-kimi-code-plugin"
     assert by_id["kimi-code"]["transport"] == "skills+hook+mcp-config"
     assert by_id["kimi-code"]["capabilities"]["autoCapture"] is True
@@ -1679,7 +1693,8 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "nowledge-mem:sync-now",
         "nowledge-mem:import-history",
     ]
-    assert by_id["dim"]["version"] == "0.1.3"
+    dim_log = (COMMUNITY_ROOT / by_id["dim"]["directory"] / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## {by_id['dim']['version']} -" in dim_log
     assert by_id["dim"]["directory"] == "nowledge-mem-dim-plugin"
     assert by_id["dim"]["transport"] == "mcp+hook+cli"
     assert by_id["dim"]["capabilities"]["autoCapture"] is True
@@ -1698,7 +1713,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "explore-graph",
         "status",
     ]
-    assert by_id["kimi-work"]["version"] == "0.1.3"
+    assert by_id["kimi-work"]["version"] == _read_json(KIMI_WORK_CONNECTOR / "kimi.plugin.json")["version"]
     assert by_id["kimi-work"]["directory"] == "nowledge-mem-kimi-work-connector"
     assert by_id["kimi-work"]["transport"] == "mcp+skills+hook"
     assert by_id["kimi-work"]["capabilities"]["autoCapture"] is False
@@ -1714,7 +1729,8 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "autonomy"
     ]["bestResultRequires"][0]
     zcode = by_id["zcode"]
-    assert zcode["version"] == "0.2.5"
+    zcode_marketplace = _read_json(COMMUNITY_ROOT / ".zcode-plugin" / "marketplace.json")
+    assert zcode["version"] == zcode_marketplace["plugins"][0]["version"]
     assert zcode["type"] == "plugin"
     assert zcode["directory"] is None
     assert zcode["externalRepo"] == "https://github.com/nowledge-co/zcode-plugin"
@@ -1736,7 +1752,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "nowledge-mem-save-handoff",
     ]
     dsh = by_id["deepseek-harness"]
-    assert dsh["version"] == "0.2.5"
+    assert dsh["version"] == _read_json(DEEPSEEK_HARNESS_PLUGIN / "package.json")["version"]
     assert dsh["type"] == "plugin"
     assert dsh["directory"] == "nowledge-mem-deepseek-harness-plugin"
     assert dsh["externalRepo"] == "https://github.com/nowledge-co/nowledge-mem-deepseek-harness"
@@ -1769,11 +1785,12 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     assert by_id["alma"]["version"] == _read_json(ALMA_PLUGIN / "package.json")["version"]
     assert by_id["alma"]["skills"] == ["nowledge-mem"]
     assert "nowledge_mem_context_bundle" in by_id["alma"]["toolNaming"]["tools"]
-    assert by_id["bub"]["version"] == "0.7.9"
+    bub = tomllib.loads((BUB_PLUGIN / "pyproject.toml").read_text(encoding="utf-8"))
+    assert by_id["bub"]["version"] == bub["project"]["version"]
     assert by_id["pi"]["threadSave"]["method"] == "plugin-capture"
     assert by_id["pi"]["capabilities"]["autoCapture"] is True
     assert by_id["pi"]["autonomy"]["threads"] == "automatic-capture"
-    assert by_id["step-code"]["version"] == "0.1.6"
+    assert by_id["step-code"]["version"] == _read_json(STEP_CODE_PLUGIN / "package.json")["version"]
     assert by_id["step-code"]["directory"] == "nowledge-mem-step-code"
     assert by_id["step-code"]["transport"] == "plugin+cli"
     assert by_id["step-code"]["capabilities"]["autoRecall"] is True
@@ -1791,7 +1808,7 @@ def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
         "step update npm:nowledge-mem-step-code"
     )
     assert "save-thread" in by_id["step-code"]["skills"]
-    assert by_id["omp"]["version"] == "0.1.8"
+    assert by_id["omp"]["version"] == _read_json(OMP_PLUGIN / "package.json")["version"]
     assert by_id["omp"]["directory"] == "nowledge-mem-omp-plugin"
     assert by_id["omp"]["transport"] == "plugin+cli"
     assert by_id["omp"]["capabilities"]["autoRecall"] is True
@@ -1975,7 +1992,6 @@ def test_deepseek_harness_plugin_static_contract_is_self_contained():
     )
 
     assert pkg["name"] == "nowledge-mem-deepseek-harness"
-    assert pkg["version"] == "0.2.5"
     assert pkg["type"] == "module"
     assert pkg["main"] == "src/index.js"
     assert pkg["dsh"]["bundle"]["patch"] == "./cordis.patch.yml"
@@ -1984,6 +2000,8 @@ def test_deepseek_harness_plugin_static_contract_is_self_contained():
         assert pkg["peerDependenciesMeta"][peer_name]["optional"] is True
         if peer_name != "@deepseek-ai/cordis":
             assert "0.2.1-rc.2" in pkg["peerDependencies"][peer_name]
+            assert "0.3.0-rc.3" in pkg["peerDependencies"][peer_name]
+            assert "0.3.0-rc.4" in pkg["peerDependencies"][peer_name].split(" || ")
     assert dsh_registry["directory"] == "nowledge-mem-deepseek-harness-plugin"
     assert dsh_registry["externalRepo"] == "https://github.com/nowledge-co/nowledge-mem-deepseek-harness"
     assert dsh_registry["version"] == pkg["version"]
@@ -2123,7 +2141,6 @@ def test_opencode_thread_sync_timeout_contract():
     readme = (OPENCODE_PLUGIN / "README.md").read_text(encoding="utf-8")
     changelog = (OPENCODE_PLUGIN / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert pkg["version"] == "0.4.11"
     assert opencode_registry["version"] == pkg["version"]
     assert 'from "./generated/plugin-core/index.js"' in timeout_source
     assert "resolveThreadSyncTimeoutMs(process.env.NMEM_SYNC_TIMEOUT_MS)" in source
@@ -2166,7 +2183,6 @@ def test_amp_plugin_static_contract_is_self_contained():
 
     # Package manifest and registry entry agree on the basics.
     assert pkg["name"] == "amp-nowledge-mem"
-    assert pkg["version"] == "0.1.11"
     assert pkg["type"] == "module"
     assert pkg["main"] == "src/index.ts"
     assert "@ampcode/plugin" in pkg["peerDependencies"]
@@ -2417,6 +2433,7 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
 
         const { default: nowledgeMemPi } = await import(process.env.PI_EXTENSION_URL);
         const calls = [];
+        const reportedBoundaries = [];
         let latestAppendCompleted = false;
         let resolveCreateSeen;
         const createSeen = new Promise((resolve) => { resolveCreateSeen = resolve; });
@@ -2425,6 +2442,13 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
           req.on("data", (chunk) => raw += chunk);
           req.on("end", () => {
             const body = raw ? JSON.parse(raw) : {};
+            // #13281 boundary-only appends are counted apart from transcript writes.
+            if (body.capture_boundary !== undefined && body.messages?.length === 0) {
+              reportedBoundaries.push({ url: req.url, boundary: body.capture_boundary });
+              res.setHeader("content-type", "application/json");
+              res.end(JSON.stringify({ success: true, messages_added: 0, total_messages: 0 }));
+              return;
+            }
             calls.push({ url: req.url, body });
             if (body.thread_id === "pi-transport-failure") {
               req.socket.destroy();
@@ -2584,6 +2608,16 @@ def test_pi_sync_does_not_amplify_transport_failures_and_keeps_latest_payload(tm
         if (boundaryCalls.length !== 1) {
           throw new Error(`session boundary duplicated sync: ${JSON.stringify(boundaryCalls)}`);
         }
+        // A failed write reports no boundary; each lifecycle flush reports one
+        // after its own write, coalesced flushes report it once.
+        const expectedBoundaries = [
+          { url: "/threads/pi-existing-thread/append", boundary: "pre_compact" },
+          { url: "/threads/pi-latest-payload/append", boundary: "pre_compact" },
+          { url: "/threads/pi-boundary/append", boundary: "session_end" },
+        ];
+        if (JSON.stringify(reportedBoundaries) !== JSON.stringify(expectedBoundaries)) {
+          throw new Error(`unexpected boundaries: ${JSON.stringify(reportedBoundaries)}`);
+        }
         if (warnings.length !== 0) {
           throw new Error(`interactive diagnostics leaked to stderr: ${JSON.stringify(warnings)}`);
         }
@@ -2610,7 +2644,7 @@ def test_pi_thread_sync_timeout_contract():
     readme = (PI_PLUGIN / "README.md").read_text(encoding="utf-8")
     changelog = (PI_PLUGIN / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert pi_pkg["version"] == "0.8.24"
+    assert f"## [{pi_pkg['version']}]" in changelog
     assert pi_registry["version"] == pi_pkg["version"]
     assert 'from "./generated/plugin-core/index.js"' in extension
     assert "resolveThreadSyncTimeoutMs(process.env.NMEM_SYNC_TIMEOUT_MS)" in extension

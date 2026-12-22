@@ -50,13 +50,21 @@ source_thread, or thread search finds the likely conversation, inspect one small
 targeted range for the specific messages needed:
 
 ```bash
-nmem --json m get <memory_id>
+nmem --json m show <memory_id>
 nmem --json t show <thread_id> --limit 8 --offset 0 --content-limit 1200
 ```
 
 Use a known target `--offset` once; do not advance through pages.
 Use label, importance, or time filters only when they narrow this question. For code-backed knowledge,
 verify the finding against the current repository before treating it as current.
+
+## Show the retrieved memories
+
+Answer from the text results. A host may also load its own graph skill for
+this step. Only when one already appears in your available skills, load it
+before the Memory search and follow it; it may run that search for you. Do not
+look for one in plugin files. Do not open a browser or return a graph link
+unless the user asks to see the graph.
 
 ## Respond Honestly
 
@@ -79,7 +87,7 @@ nmem config client set url and nmem config client set api-key.
 
 ### Bounded thread reads
 
-Search memories or threads first, then choose the specific conversation and message range needed. Call `thread_fetch_messages`, a host thread-fetch tool, or `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
+Search memories or threads first, then choose the specific conversation and message range needed. Use `nmem --json t show` at most once per question, using a small message limit (for example 8) and a content limit of 1200 where supported. A known target range may use a nonzero offset once.
 
 Never loop over offsets to reconstruct a conversation. Do not raise `--content-limit` to compensate for a slow or incomplete read. Small output limits do not guarantee cheap server-side work on every deployed backend. If a read is slow, incomplete, fails or times out, stop, report the evidence gap, and refine the search rather than retrying pages. A later explicit user request for another range is a new bounded read; a routine “continue” is not permission to drain the thread.
 

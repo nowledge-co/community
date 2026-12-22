@@ -1,13 +1,21 @@
 import { bridgeSessionHint, closeLocalBridgeSession, readBridgeHookInput, bridgeNoticeHint } from './agent-bridge-notices.mjs';
+import { bridgeAutomaticSessionHint, bridgeStartupEnabled } from './agent-bridge-startup.mjs';
 
 const input = readBridgeHookInput();
 const session = input.conversation_id || input.session_id;
 let hint = '';
 if (input.hook_event_name === 'sessionEnd') {
   closeLocalBridgeSession('cursor', session);
-} else if (input.hook_event_name === 'sessionStart' && process.env.NMEM_BRIDGE_INBOX_ON_START === '1' && process.env.NMEM_AGENT_CONTEXT?.trim()) {
-  hint = bridgeSessionHint('cursor', session);
- } else if (input.hook_event_name === 'postToolUse') {
+} else if (input.hook_event_name === 'sessionStart') {
+  const parts = [];
+  if (bridgeStartupEnabled(process.env)) {
+    const sessionHint = bridgeSessionHint('cursor', session);
+    if (sessionHint) parts.push(sessionHint);
+  }
+  const autoHint = bridgeAutomaticSessionHint('cursor', session, process.env);
+  if (autoHint) parts.push(autoHint);
+  hint = parts.join('\n\n');
+} else if (input.hook_event_name === 'postToolUse') {
   hint = bridgeNoticeHint('cursor', session, process.env, undefined, 'tool');
 }
 

@@ -1,8 +1,83 @@
 # Changelog
 
-## [0.1.62] - Unreleased
+## [0.1.80] - Unreleased
 
 - MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.
+
+## [0.1.79] - Unreleased
+
+- Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).
+
+## [0.1.78] - Unreleased
+
+- Hook setup reports a distinct exit code if no TOML parser is available before setup writes files. On hosts that removed the legacy plugin hook flag, successful setup records evidence desktop can check after a manual repair.
+
+## [0.1.77] - Unreleased
+
+- Clarify Bridge push subscriptions, delivery evidence, bounded boundary checks and original-operation recovery. Require an approved communication Space for first native preparation and explain follow-up scope conflicts.
+
+## [0.1.76] - Unreleased
+
+- Codex Desktop now shows a MiniGraph after a Cloud CLI memory search finds results. The graph shows the top hits, shared labels and updates between hits in the same Space.
+
+## [0.1.75] - Unreleased
+
+- Startup guidance calls `read_context_bundle` first, which already includes Working Memory. `read_working_memory` is only a fallback when the bundle tool is not listed, because the bounded Mem tool list does not offer it.
+
+## [0.1.74] - Unreleased
+
+- Run hook Python in isolated mode so a project file named like a standard-library module (`re.py`, `json.py`) is never executed by hooks, and no `__pycache__/` is written into the project.
+
+## [0.1.73] - Unreleased
+
+- Emit concise guidance only for fresh Bridge arrival and reply notices. Ask for one inspection at the next safe boundary in the current turn, preserving mailbox scope, untrusted-content checks and no-polling behavior.
+
+## [0.1.72] - Unreleased
+
+- Test-only: give the Stop command test more time to start Python on slow Windows machines. Nothing changes for users.
+
+## [0.1.71] - Unreleased
+
+- Show the local memory graph in Codex Desktop without a separate visualization skill or plugin.
+
+## [0.1.70] - Unreleased
+
+- Show the memory graph when the chat's visualization folder does not exist yet; the helper now creates it.
+- On Codex Desktop, search memories first so the graph can appear, and add a thread search only when the memories do not answer. Terminal sessions keep their direct thread search.
+
+## [0.1.69] - Unreleased
+
+- Queue a final thread capture at `SessionEnd` and tell Mem the conversation ended, so a pending automatic Thread review can run soon instead of after the quiet window. The per-turn `Stop` capture never reports a boundary.
+- The `save-thread` runners report an explicit save to Mem the same way.
+
+## [0.1.68] - Unreleased
+
+- Use single-shot `bridge session prepare --cloud-only` at startup (keeping the 3s startup budget unchanged), report exact timeout phases with `prepare_args`, and surface verified session contacts.
+
+## [0.1.67] - Unreleased
+
+- Preserve safe Bridge startup failure reasons and distinguish unknown readiness from false.
+
+## [0.1.66] - Unreleased
+
+- Show the Nowledge Mem graph after a local desktop memory search when the host can display a widget.
+
+## [0.1.65] - Unreleased
+
+- Preserve configured Codex marketplaces when refreshing Nowledge Mem setup.
+
+## [0.1.64] - Unreleased
+
+- New `identity-from-session` skill: when you ask, the agent writes this session's role as an AI Identity, shows it to you, and creates it on Nowledge Mem Cloud after you agree. With local Mem it gives you the text to paste under New AI Identity.
+
+## [0.1.63] - Unreleased
+
+- Save or move the current conversation to a Space you name, then read it back. Ask before a move to a shared Space.
+- Ask which Space you mean when a name does not match exactly, and say when a requested save did not happen.
+
+## [0.1.62] - Unreleased
+
+- When Bridge declines to register this window, the agent can check its original connection and provide a request ID for support.
 
 ## [0.1.61] - Unreleased
 

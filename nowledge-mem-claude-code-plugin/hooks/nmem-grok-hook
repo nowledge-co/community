@@ -1,0 +1,5 @@
+#!/bin/sh
+
+# Grok resolves the executable beside its hook manifest.
+python_path=$(command -v python3 || command -v python) || exit 0
+exec "$python_path" "${0%/*}/../scripts/nmem-hook-save.py" "$@"

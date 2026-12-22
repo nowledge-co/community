@@ -1,12 +1,29 @@
 # Changelog
 
-## [0.2.5] - Unreleased
+## [0.2.9] - Unreleased
 
 - The default MCP connection follows the CLI workspace when a session starts (nmem 0.10.126+). Explicit MCP URL overrides still use HTTP, with the existing external-agent tool profile.
 
-## [0.2.4] - Unreleased
+## [0.2.8] - Unreleased
+
+- Support DSH 0.3.0-rc.4 for normal plugin installation, headless capture and MCP recovery.
+
+## [0.2.7] - 2026-12-21
+
+- Automatically prepare Cloud Bridge sessions on startup/first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).
+
+## [0.2.6] - Unreleased
+
+- Clarify when to check approved Bridge mail without a notice and how to avoid repeating work after duplicate hints.
+
+## [0.2.5] - Unreleased
+
+- Support DSH 0.3.0-rc.1 through rc.3, including native session capture and history backfill. Thanks to @Zephinel for the initial compatibility fix.
+
+## [0.2.4]
 
 - Allow extra time for local Bridge notice checks under host load.
+- Use the profile's selected Space when agents save or search memories through MCP.
 
 ## 0.2.3 - 2026-11-26
 

@@ -1,0 +1,10 @@
+{
+  "name": "agent-compat",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.353",
+    "@openai/codex": "0.179.0",
+    "@opencode/cli": "2.5.1",
+    "@opencode/plugin": "2.5.1"
+  }
+}

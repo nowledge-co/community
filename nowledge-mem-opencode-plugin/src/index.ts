@@ -103,7 +103,7 @@ type SessionSyncState = {
     directory: string
   }
   created?: boolean
-  acknowledged?: AcknowledgedCursor
+  acknowledged?: AcknowledgedCursor & { canCheckpoint: boolean }
 }
 
 type V2EventLike = {
@@ -456,6 +456,15 @@ export default Plugin.define({
         return { skipped: true, reason: "no_messages", session_id: session.sessionID }
       }
 
+      // The v2 SDK requires an ID for each turn. A shared placeholder can
+      // swallow later messages, and invented IDs can duplicate older saves.
+      if (sdkMessages.some((item) => {
+        const message = item as { type?: string; id?: unknown } | null
+        return (message?.type === "user" || message?.type === "assistant") &&
+          (typeof message.id !== "string" || !message.id.trim())
+      })) {
+        return { error: "Missing OpenCode message ID. Retry with a complete session snapshot." }
+      }
       const threadMessages = toThreadMessages(sdkMessages, captureToolDetails)
       if (threadMessages.length === 0) {
         return { skipped: true, reason: "no_extractable_messages", session_id: session.sessionID }
@@ -467,9 +476,10 @@ export default Plugin.define({
       }
 
       const state = syncStateFor(session.sessionID, options.spaceId ?? ambientSpaceId)
+      const cursor = options.force ? undefined : state.acknowledged
       const delta = selectAcknowledgedDelta(
         threadMessages,
-        options.force ? undefined : state.acknowledged,
+        cursor,
         (message) => String(message?.metadata?.external_id ?? ""),
         threadMessageFingerprint,
       )
@@ -501,25 +511,27 @@ export default Plugin.define({
         : await nmemApi("/threads", createBody, timeoutMs)
       let action = state.created ? "appended" : "created"
       let checkpointed = false
-      let persistedMessages = delta.messages.length
 
       if (!res.ok && isThreadAlreadyExistsResponse(res.status, res.data)) {
         state.created = true
         await mergeThreadMetadata(threadId, metadata, timeoutMs).catch(() => undefined)
+        // A checkpoint skips server-side ID deduplication. A reset or a manual
+        // replay must never borrow the previous snapshot's remote count.
+        const expected = cursor?.canCheckpoint && !delta.reset ? cursor.remoteCount : undefined
         res = await nmemApi(
           `/threads/${encodeURIComponent(threadId)}/append`,
           {
             messages: delta.messages,
             deduplicate: true,
             idempotency_key: `opencode:live:${session.sessionID}:${delta.start}-${delta.end}:${delta.next.prefixFingerprint}`,
-            ...(state.acknowledged && !delta.reset
-              ? { expected_message_count: state.acknowledged.remoteCount }
+            ...(expected !== undefined
+              ? { expected_message_count: expected }
               : {}),
             ...(options.spaceId !== undefined ? { space_id: options.spaceId } : {}),
           },
           timeoutMs,
         )
-        checkpointed = Boolean(state.acknowledged && !delta.reset)
+        checkpointed = expected !== undefined
         action = "appended"
       }
 
@@ -535,7 +547,6 @@ export default Plugin.define({
           timeoutMs,
         )
         checkpointed = false
-        persistedMessages = threadMessages.length
         action = "reconciled"
       }
 
@@ -547,7 +558,6 @@ export default Plugin.define({
         res = recovered.response
         action = "created"
         checkpointed = false
-        persistedMessages = threadMessages.length
       }
 
       if (!res.ok) {
@@ -576,12 +586,19 @@ export default Plugin.define({
       }
 
       state.created = true
-      state.acknowledged = { ...delta.next, remoteCount }
+      // A deduplicated append acknowledges this local snapshot, but its total
+      // can include other messages, even when the two counts happen to match.
+      // Keep sending small deltas, with ID deduplication, after reconciliation.
+      state.acknowledged = {
+        ...delta.next,
+        remoteCount,
+        canCheckpoint: (action === "created" || checkpointed) && remoteCount === delta.next.count,
+      }
       return {
         success: true,
         action,
         thread_id: threadId,
-        messages_saved: persistedMessages,
+        messages_saved: action === "created" ? remoteCount : res.data.messages_added,
         checkpoint_reset: delta.reset,
         title,
         sync_reason: options.reason,

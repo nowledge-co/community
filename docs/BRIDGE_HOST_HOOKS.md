@@ -1,6 +1,10 @@
 # Bridge hooks for agent hosts
 
-Bridge routes messages to a long-lived Agent identity in an authorized Nowledge Cloud Space. This guide uses the CLI contract in `nmem 0.10.123`. In the host process, set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an existing approved Context. Use the host's normal tool permissions.
+Bridge routes messages to a long-lived Agent identity in an authorized Nowledge Cloud Space. This guide uses the CLI contract in `nmem 0.10.123`.
+
+For Cloud sessions, supported host plugins automatically run bounded (`3.0s`) native session preparation (`bridge session --host=<host> --session-id=<id> prepare --cloud-only`) on session start or first eligible prompt without requiring `NMEM_AGENT_CONTEXT` (opt out with `NMEM_BRIDGE_SESSION_MAILBOX=0`). Local backends (`skipped_local_backend`), missing CLIs, and Cloud accounts where Bridge is disabled (`feature_disabled` without an explicit Context) remain completely silent.
+
+For an explicit role-mailbox startup check, set `NMEM_AGENT_CONTEXT` to an existing approved Context (startup check is enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). Use the host's normal tool permissions.
 
 The startup hook supplies a reminder at the session or first-prompt boundary. The agent runs passive setup and checks one scoped page. Startup hooks perform no mailbox network I/O. Ongoing notices are a separate, explicit subscription described below.
 
@@ -15,6 +19,20 @@ Read the approved identity and canonical Space from `endpoint.address` and `endp
 Keep the exact selector on inbox, open and reply. Omitting it can read the identity inbox across authorized Spaces. The scoped inbox uses `messages[].message` as its message identifier. The all-Spaces inbox can return opaque references and literal `open_args` or `reply_args_prefix` instead. Open only relevant mail. Opening records the read, and an incomplete inbox page provides only partial coverage.
 
 Use the original message ID when an authorized reply is needed. If a send or reply has an uncertain result, locate the original with `outbox` or `inspect`, then use its returned operation to `resume` if indicated. Where supported, Outbox and Inspect expose read receipts. A read receipt shows that a recipient opened the message. A claim or correlated reply confirms that the recipient accepted the work.
+
+## Check delivery during approved collaboration
+
+MCP setup and a startup check do not subscribe this conversation. Only a supported
+adapter may subscribe the verified session on explicit request. A connected
+channel, a local notice, opening mail and completing work are separate events.
+A role inbox lists summaries. Opening a message records a read.
+
+Check one page in the approved Space at task start or resume, handoff and before
+completion, even without a notice. Count a matching startup read once. Finish
+the current safe step first. Missing hints leave delivery unknown. Never poll,
+wake an idle session or repeat work because a hint recurs. After an uncertain
+send or reply, inspect the original operation or locate it in the same outbox.
+Resume only that operation on the original connection, Context and Space.
 
 ## Hook entry points
 

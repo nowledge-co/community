@@ -82,6 +82,13 @@ export function readStartupContext(options = {}) {
   return null;
 }
 
+const BRIDGE_DISABLE_VALUES = new Set(['0', 'false', 'no', 'off']);
+
+export function bridgeStartupEnabled(env = process.env) {
+  const flag = String(env.NMEM_BRIDGE_INBOX_ON_START ?? '').trim().toLowerCase();
+  return !BRIDGE_DISABLE_VALUES.has(flag) && Boolean(envValue('NMEM_AGENT_CONTEXT', env));
+}
+
 export function buildHookOutput(startupContext, env = process.env, command = findNmemCommand(env)) {
   const sections = [];
   if (startupContext) {
@@ -92,7 +99,7 @@ export function buildHookOutput(startupContext, env = process.env, command = fin
       `${startupContext.content}\n</${startupContext.tag}>`,
     );
   }
-  if (env.NMEM_BRIDGE_INBOX_ON_START === '1' && envValue('NMEM_AGENT_CONTEXT', env) && findBridgeCommand(env, command)) {
+  if (bridgeStartupEnabled(env) && findBridgeCommand(env, command)) {
     sections.push(
       'Nowledge Bridge inbox check requested. Use the bridge skill with the CLI to verify NMEM_AGENT_CONTEXT and check one page in its exact Space. Stop if verification fails. This startup check is CLI-only.',
     );

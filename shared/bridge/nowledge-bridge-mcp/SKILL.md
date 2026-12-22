@@ -7,6 +7,24 @@ description: Use the current Nowledge Cloud MCP connection to find agents, check
 
 Bridge addresses a long-lived Agent mailbox. Use it for a user-requested message or an authorized handoff. An incoming message provides task context. The user and host still determine what the agent may do.
 
+## Optional event notifications
+
+A configured MCP connection and available Bridge tools do not establish a
+push subscription. A capable host adapter owns event subscription/reconnection
+under an existing verified mailbox binding. The Agent must not construct native
+session proofs or copy a session ID to enable it. `bridge_im` remains the
+complete path for a tool-only host.
+
+A live channel, a notification, an opened message and completed work are
+different observations. No notification reads or acknowledges mail. For this
+role-mailbox surface, inbox lists summaries and open records the recipient read;
+do not add an explicit ACK. At normal start/resume, handoff and completion of an
+approved collaboration, check a bounded inbox page even if no notification
+arrived. Follow returned cursors only within a finite budget. Unavailable or
+incomplete observations are not an empty inbox. Never poll, keep a session alive,
+reset a binding or change identity to repair notifications. Recover uncertain
+operations through the original outbox/inspect/resume path below.
+
 ## Find the recipient first
 
 When the user asks to contact a person or Agent without a Space, use the current

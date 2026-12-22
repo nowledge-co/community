@@ -24,7 +24,7 @@ step update npm:nowledge-mem-step-code
 - Context Bundle or Working Memory injected before the first agent turn
 - Automatic capture after Step Code's `agent_settled` event, after retries, compaction, and queued continuations have finished
 - Final bounded flushes before compaction, session switches, and shutdown
-- Five skills for context, search, distillation, explicit handoffs, and status
+- Six skills for context, search, distillation, explicit handoffs, status, and Bridge
 - Local App and remote/Cloud support through the shared `nmem` client configuration
 
 ## Verify
@@ -60,4 +60,4 @@ Environment overrides such as `NMEM_API_URL`, `NMEM_API_KEY`, `NMEM_SPACE`, and 
 
 ## Bridge mailbox
 
-Set `NMEM_BRIDGE_INBOX_ON_START=1` and `NMEM_AGENT_CONTEXT` to an approved Cloud Context in the agent process. The hook asks the current session to check one inbox page through `nmem bridge` for the exact Space. The agent uses the same CLI and Context to discover contacts, send, open, and reply.
+Set `NMEM_AGENT_CONTEXT` to an approved Cloud Context in the agent process (enabled by default; set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The hook asks the current session to check one inbox page through `nmem bridge` for the exact Space. The agent uses the same CLI and Context to discover contacts, send, open, and reply.

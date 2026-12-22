@@ -14,6 +14,7 @@ on:
       - shared/plugin-core/**
       - .github/workflows/shared-plugin-core.yml
       - nowledge-mem-*/package.json
+      - nowledge-mem-langgraph/tests/**
       - nowledge-mem-*/pyproject.toml
       - nowledge-mem-*/CHANGELOG.md
 permissions:

@@ -15,7 +15,7 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
 import { DEFAULT_PROMPT_RECALL_PATTERN, shouldRecallForPrompt } from './recall.js'
 import { hasContextBundle } from './context.js'
-import { bridgeStartupHint } from './agent-bridge-startup.mjs'
+import { bridgeAutomaticSessionHint, bridgeStartupHint } from './agent-bridge-startup.mjs'
 import { bridgeNoticeWithRunner, bridgeSessionHint, hasBridgeNoticeCache } from './agent-bridge-notices.mjs'
 import { isHumanInput } from './transcript.js'
 import { shellCommand, shellQuote } from './shell-quote.js'
@@ -88,6 +88,12 @@ function resolveConfig(config = {}) {
   let invalidRecallPattern = false
   try { promptRecallPattern = new RegExp(config.promptRecallPattern ?? DEFAULT_PROMPT_RECALL_PATTERN, 'iu') }
   catch { promptRecallPattern = new RegExp(DEFAULT_PROMPT_RECALL_PATTERN, 'iu'); invalidRecallPattern = true }
+  const ambientSpace = process.env.NMEM_SPACE ?? process.env.NMEM_SPACE_ID
+  const configuredSpace = typeof config.spaceId === 'string' && config.spaceId.trim() ? config.spaceId : ambientSpace
+  const spaceId = configuredSpace?.trim() ? configuredSpace : undefined
+  if (spaceId !== undefined && (spaceId.trim() !== spaceId || !/^[ -~]+$/u.test(spaceId))) {
+    throw new TypeError('nowledge-mem: This Space ID cannot be sent unchanged over the bundled HTTP connection.')
+  }
   const resolved = {
     cliPath: optionalString(config.cliPath) ?? optionalString(process.env.NMEM_CLI_PATH) ?? DEFAULT_CLI_PATH,
     sourceApp: optionalString(config.sourceApp) ?? DEFAULT_SOURCE_APP,
@@ -105,7 +111,7 @@ function resolveConfig(config = {}) {
     maxThreadMessageChars: config.maxThreadMessageChars ?? DEFAULT_THREAD_MESSAGE_MAX_CHARS,
     commandTimeoutMs: config.commandTimeoutMs ?? DEFAULT_TIMEOUT_MS,
     stdoutMaxBytes: config.stdoutMaxBytes ?? DEFAULT_STDOUT_MAX_BYTES,
-    spaceId: optionalString(config.spaceId ?? process.env.NMEM_SPACE),
+    spaceId,
     agentId: optionalString(config.agentId ?? process.env.NMEM_AGENT_ID),
     hostAgentId: optionalString(config.hostAgentId ?? process.env.NMEM_HOST_AGENT_ID),
   }
@@ -459,6 +465,7 @@ async function performImport(ctx, config, session, cursor, signal) {
 
 export function apply(ctx, config = {}) {
   const resolved = resolveConfig(config)
+  ctx.provide?.('nowledgeMemScope', { spaceId: resolved.spaceId })
   // Optional capabilities: older hosts retain automatic capture and recall.
   ctx.inject?.(['commands', 'sessionQuery'], child => {
     child.commands.register(historyCommand(child, resolved, async (signal, spaceId) => {
@@ -486,6 +493,7 @@ export function apply(ctx, config = {}) {
   })
   const contextFailures = new WeakMap()
   const bridgeHintedSessions = new WeakSet()
+  const bridgePreparedSessions = new WeakSet()
   if (resolved.invalidRecallPattern) warn(ctx, 'nowledge-mem: invalid promptRecallPattern; using the default recall pattern')
 
   ctx.on('agent/pre-step', async ({ agent, signal }, next) => {
@@ -523,6 +531,14 @@ export function apply(ctx, config = {}) {
     const sessionId = agent.session.header?.id
     const startup = bridgeStartupHint(process.env, resolved.cliPath)
     const hint = startup ? [startup, bridgeSessionHint('deepseek-harness', sessionId)].filter(Boolean).join('\n') : ''
+    let autoHint = ''
+    if (!startup && sessionId && !bridgePreparedSessions.has(agent.session)) {
+      bridgePreparedSessions.add(agent.session)
+      const bridgeEnv = resolved.cliPath && !process.env.NMEM_CLI_PATH
+        ? { ...process.env, NMEM_CLI_PATH: resolved.cliPath }
+        : process.env
+      autoHint = bridgeAutomaticSessionHint('deepseek-harness', sessionId, bridgeEnv)
+    }
     if (hasBridgeNoticeCache()) {
       const notice = await bridgeNoticeWithRunner('deepseek-harness', sessionId, async args => {
         const result = await runNmem(ctx, {...resolved, commandTimeoutMs: BRIDGE_NOTICE_TIMEOUT_MS, stdoutMaxBytes: 65536, allowDangerFullAccessRetry: false}, ['--json', ...args, '--event=tool'], signal, false, undefined, agent.session)
@@ -534,13 +550,17 @@ export function apply(ctx, config = {}) {
         source: { kind: `plugin:${name}`, form: 'notice', summary: 'Check the approved Bridge Agent inbox.' },
       }))
     }
-    if (hint && !bridgeHintedSessions.has(agent.session)) {
+    const combinedBridge = [
+      hint && !bridgeHintedSessions.has(agent.session) ? hint : '',
+      autoHint,
+    ].filter(Boolean).join('\n\n')
+    if (combinedBridge) {
       // A Bridge reminder must not supersede or count as a Working Memory snapshot.
       additions.push(createUserMessage({
-        content: [{ type: 'text', text: hint }],
+        content: [{ type: 'text', text: combinedBridge }],
         source: { kind: `plugin:${name}`, form: 'notice', summary: 'Check the approved Bridge Agent inbox.' },
       }))
-      bridgeHintedSessions.add(agent.session)
+      if (hint) bridgeHintedSessions.add(agent.session)
     }
     if (additions.length === 0) return decision
     return { ...decision, messages: [...decision.messages, ...additions] }

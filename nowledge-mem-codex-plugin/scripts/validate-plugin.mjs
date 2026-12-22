@@ -167,15 +167,15 @@ if (hooks) {
   const promptHooks = hooks.hooks?.UserPromptSubmit;
   if (!Array.isArray(sessionStartHooks)) fail("hooks/hooks.json must declare SessionStart hooks");
   else if (!JSON.stringify(sessionStartHooks).includes("nmem-context.py")) fail("SessionStart must load Nowledge context");
-  else if (!sessionStartHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -c ")) fail("SessionStart Windows hook must prefer py -3");
+  else if (!sessionStartHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -I -c ")) fail("SessionStart Windows hook must prefer py -3");
   else ok("SessionStart context injection");
   if (!Array.isArray(subagentStartHooks)) fail("hooks/hooks.json must declare SubagentStart hooks");
   else if (!JSON.stringify(subagentStartHooks).includes("nmem-context.py")) fail("SubagentStart must run selective Nowledge bootstrap");
-  else if (!subagentStartHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -c ")) fail("SubagentStart Windows hook must prefer py -3");
+  else if (!subagentStartHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -I -c ")) fail("SubagentStart Windows hook must prefer py -3");
   else ok("SubagentStart selective bootstrap");
   if (!Array.isArray(promptHooks)) fail("hooks/hooks.json must declare UserPromptSubmit hooks");
   else if (!JSON.stringify(promptHooks).includes("nmem-context.py")) fail("UserPromptSubmit must inject memory routing");
-  else if (!promptHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -c ")) fail("UserPromptSubmit Windows hook must prefer py -3");
+  else if (!promptHooks[0]?.hooks?.[0]?.commandWindows?.startsWith("py -3 -I -c ")) fail("UserPromptSubmit Windows hook must prefer py -3");
   else ok("UserPromptSubmit memory routing");
   if (!Array.isArray(stopHooks)) fail("hooks/hooks.json must declare Stop hooks");
   else {
@@ -208,10 +208,10 @@ if (hooks) {
     if (commands.some((command) => command.includes("%PLUGIN_ROOT%"))) {
       fail("Stop hook commands must not rely on %PLUGIN_ROOT% shell expansion");
     } else ok("Stop hook command avoids Windows shell env expansion");
-    if (!commands.some((command) => command.includes("python3 -c \"import os, runpy, sys"))) {
+    if (!commands.some((command) => command.includes("python3 -I -c \"import os, runpy, sys"))) {
       fail("Stop hook generic command must keep the POSIX python3 launcher first");
     } else ok("Stop hook POSIX Python launcher");
-    if (!commands.some((command) => command.includes("python -c \"import os, runpy, sys"))) {
+    if (!commands.some((command) => command.includes("python -I -c \"import os, runpy, sys"))) {
       fail("Stop hook generic command must include a python fallback");
     } else ok("Stop hook generic python fallback");
     if (commands.some((command) => command.includes("if ["))) {
@@ -220,16 +220,16 @@ if (hooks) {
     if (commands.some((command) => command.includes("$HOME/.codex/hooks/nowledge-mem-stop-save.py"))) {
       fail("Stop hook command must not branch on $HOME in shell");
     } else ok("Stop hook stable fallback lives in launcher");
-    if (!windowsCommands.some((command) => command.includes("python -c \"import os, runpy, sys"))) {
+    if (!windowsCommands.some((command) => command.includes("python -I -c \"import os, runpy, sys"))) {
       fail("Stop hook must declare a Windows command using python");
     } else ok("Stop hook Windows Python launcher");
-    if (!windowsCommands.some((command) => command.includes("py -3 -c \"import os, runpy, sys"))) {
+    if (!windowsCommands.some((command) => command.includes("py -3 -I -c \"import os, runpy, sys"))) {
       fail("Stop hook must declare a Windows py launcher fallback");
     } else ok("Stop hook Windows py fallback");
-    if (!windowsCommands.some((command) => command.startsWith("py -3 -c "))) {
+    if (!windowsCommands.some((command) => command.startsWith("py -3 -I -c "))) {
       fail("Stop hook Windows command must prefer the Python launcher over Store aliases");
     } else ok("Stop hook Windows launcher order");
-    if (!windowsCommands.some((command) => command.includes("python3 -c \"import os, runpy, sys"))) {
+    if (!windowsCommands.some((command) => command.includes("python3 -I -c \"import os, runpy, sys"))) {
       fail("Stop hook must declare a Windows python3 fallback");
     } else ok("Stop hook Windows python3 fallback");
   }
@@ -268,7 +268,7 @@ if (integrationsDoc) {
   if (!codexEntry) fail("integrations.json missing codex-cli entry");
   else {
     ok("integrations.json codex-cli entry");
-    if (codexEntry.followWorkspaceRelease?.version !== expectedVersion || codexEntry.version !== "0.1.61") fail(`qualified release must be ${expectedVersion}, independent from the legacy offer`);
+    if (codexEntry.followWorkspaceRelease?.version !== expectedVersion || codexEntry.version !== "0.1.79") fail(`qualified release must be ${expectedVersion}, independent from the legacy offer`);
     else ok("integrations.json codex-cli version");
     if (codexEntry.capabilities?.autoCapture !== true) fail("codex-cli autoCapture must be true");
     else ok("codex-cli autoCapture");

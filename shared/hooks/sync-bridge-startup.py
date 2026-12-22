@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import runpy
 import shlex
 from pathlib import Path
@@ -12,6 +13,8 @@ TARGETS = {
     "bridge-host-hook.py": ("nowledge-mem-codebuddy-plugin/hooks",),
     "bridge-host-hook.sh": ("nowledge-mem-codebuddy-plugin/hooks",),
     "agent-bridge-startup.mjs": (
+        "nowledge-mem-cursor-plugin/hooks",
+        "nowledge-mem-droid-plugin/hooks",
         "nowledge-mem-opencode-plugin/src",
         "nowledge-mem-amp-plugin/src",
         "nowledge-mem-alma-plugin",
@@ -58,6 +61,7 @@ TARGETS = {
         "nowledge-mem-pi-package/extensions",
     ),
     "agent_bridge_startup.py": (
+        "nowledge-mem-codebuddy-plugin/hooks",
         "nowledge-mem-copilot-cli-plugin/hooks",
         "nowledge-mem-dim-plugin/scripts",
         "nowledge-mem-openhands-plugin/hooks",
@@ -100,7 +104,6 @@ TARGETS = {
 
 SHELL_HOSTS = (
     "nowledge-mem-codebuddy-plugin/hooks/hooks.json",
-    "nowledge-mem-droid-plugin/hooks/hooks.json",
 )
 DEVIN_LOCAL_CONFIG = "nowledge-mem-devin-plugin/hooks/bridge-local.json"
 
@@ -111,6 +114,22 @@ def main():
     args = parser.parse_args()
 
     valid = True
+    # These packages load the Pi extension but discover skills in their own roots.
+    pi_skill = (ROOT / "nowledge-mem-pi-package/skills/bridge/SKILL.md").read_text(encoding="utf-8")
+    for directory, host, slug in (
+        ("nowledge-mem-omp-plugin", "OMP", "omp"),
+        ("nowledge-mem-step-code", "Step Code", "step-code"),
+    ):
+        target = ROOT / directory / "skills/bridge/SKILL.md"
+        text = re.sub(r"\bPi\b", host, pi_skill)
+        text += f"\n[Host setup](https://mem.nowledge.co/docs/integrations/{slug})\n"
+        if args.write:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            print(f"Stale Bridge skill: {target.relative_to(ROOT)}")
+            valid = False
+
     for name, directories in TARGETS.items():
         content = Path(__file__).with_name(name).read_bytes()
         for directory in directories:
@@ -121,8 +140,15 @@ def main():
                 print(f"Stale Bridge startup helper: {target.relative_to(ROOT)}")
                 valid = False
     guidance = runpy.run_path(str(Path(__file__).with_name("agent_bridge_startup.py")))["_GUIDANCE"]
+    droid_guidance = ROOT / "nowledge-mem-droid-plugin/hooks/bridge-startup.txt"
+    if args.write:
+        droid_guidance.write_text(guidance + "\n", encoding="utf-8")
+    if not droid_guidance.is_file() or droid_guidance.read_text(encoding="utf-8") != guidance + "\n":
+        print(f"Stale Bridge startup guidance: {droid_guidance.relative_to(ROOT)}")
+        valid = False
     command = (
-        '[ "${NMEM_BRIDGE_INBOX_ON_START:-}" = 1 ] || exit 0; '
+        'case "${NMEM_BRIDGE_INBOX_ON_START:-}" in '
+        '0|[Ff][Aa][Ll][Ss][Ee]|[Nn][Oo]|[Oo][Ff][Ff]) exit 0 ;; esac; '
         'case "${NMEM_AGENT_CONTEXT:-}" in *[![:space:]]*) '
         f"printf '%s\\n' {shlex.quote(guidance)} ;; esac"
     )
@@ -169,8 +195,8 @@ def main():
         valid = False
     # MiniMax strips custom environment variables before it runs command hooks.
     minimax_context = (
-        "Check the agent shell for NMEM_BRIDGE_INBOX_ON_START=1 and a nonblank, approved "
-        "NMEM_AGENT_CONTEXT before performing any Bridge operation. Skip the inbox if either is missing.\n"
+        "Check the agent shell for a nonblank, approved NMEM_AGENT_CONTEXT (unless disabled with "
+        "NMEM_BRIDGE_INBOX_ON_START=0) before performing any Bridge operation. Skip the inbox if missing or disabled.\n"
         + guidance
     )
     minimax_payload = json.dumps({

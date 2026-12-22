@@ -413,7 +413,9 @@ def test_session_end_detach_reads_stdin_before_dispatch():
         stdin.read.return_value = json.dumps(payload)
         assert nmem_hook_save.main() == 0
 
-    dispatch.assert_called_once_with(payload, "session-end")
+    dispatch.assert_called_once_with(
+        {**payload, nmem_hook_save.PAYLOAD_BOUNDARY_KEY: "session_end"}, "session-end"
+    )
 
 
 def test_subagent_stop_detach_reads_stdin_before_dispatch():
@@ -750,6 +752,9 @@ from pathlib import Path
 args = sys.argv[1:]
 with open(os.environ["FAKE_NMEM_LOG"], "a", encoding="utf-8") as log:
     log.write(json.dumps(args) + "\n")
+if os.environ.get("FAKE_NMEM_BOUNDARY_LOG"):
+    with open(os.environ["FAKE_NMEM_BOUNDARY_LOG"], "a", encoding="utf-8") as log:
+        log.write(json.dumps([args[:3], os.environ.get("NMEM_CAPTURE_BOUNDARY")]) + "\n")
 plan = json.loads(Path(os.environ["FAKE_NMEM_PLAN"]).read_text(encoding="utf-8"))
 if args[:3] == ["--json", "t", "capture"]:
     print(json.dumps(plan.get("enqueue", {"status": "enqueued", "queue_key": "queue-1"})))
@@ -1000,3 +1005,321 @@ def test_unacknowledged_terminal_status_does_not_claim_absence_or_success(
         assert "t list" in err
         assert "t capture-status --queue-key queue-1" in err
         assert _last_capture(tmp)["status"] == "failed"
+
+
+# #13281: only events that end or compact a conversation report a boundary,
+# and only to the capture subprocess. A per-turn event never reports one, even
+# when the host process environment already carries a stale value.
+@pytest.mark.parametrize(
+    ("event", "expected"),
+    [
+        ("stop", None),
+        ("hook", None),
+        ("subagent-stop", None),
+        ("pre-compact", "pre_compact"),
+        ("session-end", "session_end"),
+    ],
+)
+def test_capture_boundary_reaches_only_conversation_end_captures(
+    tmp_path, capsys, event, expected
+):
+    plan = {"statuses": [_status("acknowledged")]}
+    boundary_log = tmp_path / "boundary.jsonl"
+    _repo, session_cwd, grok_env = _grok_git_subdirectory_session(tmp_path)
+    env, _log = _fake_nmem(tmp_path, plan)
+    payload = {"sessionId": "grok-subdir-session", "cwd": str(session_cwd)}
+    argv = ["nmem-hook-save.py", "--event", event]
+    with patch.dict(
+        os.environ,
+        {
+            **grok_env,
+            **env,
+            "FAKE_NMEM_BOUNDARY_LOG": str(boundary_log),
+            # A stale inherited value must never reach a per-turn capture.
+            "NMEM_CAPTURE_BOUNDARY": "explicit_save",
+        },
+    ), patch.object(nmem_hook_save, "CAPTURE_STATUS_POLL_SECONDS", 0.0), \
+        patch.object(nmem_hook_save.sys, "argv", argv), \
+        patch.object(nmem_hook_save.sys, "stdin") as stdin:
+        stdin.read.return_value = json.dumps(payload)
+        assert nmem_hook_save.main() == 0
+    capsys.readouterr()
+
+    observed = [
+        json.loads(line) for line in boundary_log.read_text(encoding="utf-8").splitlines()
+    ]
+    captures = [boundary for args, boundary in observed if args == ["--json", "t", "capture"]]
+    assert captures == [expected]
+    # Status polls and other CLI calls never carry the boundary.
+    assert all(
+        boundary is None or args == ["--json", "t", "capture"]
+        for args, boundary in observed
+    )
+
+
+def test_background_worker_keeps_an_older_session_end_boundary(tmp_path):
+    state_root = tmp_path / "hook-state"
+    ended = nmem_hook_save._with_capture_boundary(
+        {"session_id": "session-1", "transcript_path": "/tmp/one.jsonl"}, "session-end"
+    )
+    later_stop = nmem_hook_save._with_capture_boundary(
+        {"session_id": "session-1", "transcript_path": "/tmp/one.jsonl", "turn": "late"},
+        "stop",
+    )
+    key = nmem_hook_save._background_session_key(ended)
+
+    with patch.object(nmem_hook_save, "_background_state_root", return_value=state_root), \
+        patch.object(nmem_hook_save.subprocess, "Popen"), \
+        patch.object(nmem_hook_save, "_capture_payload", return_value=0) as capture:
+        nmem_hook_save._dispatch_background_capture(ended, "session-end")
+        nmem_hook_save._enqueue_background_payload(key, later_stop)
+        lease_token = nmem_hook_save._background_lease_path(key).read_text().split()[0]
+        assert nmem_hook_save._drain_background_capture(key, "session-end", lease_token) == 0
+
+    capture.assert_called_once()
+    drained = capture.call_args.args[1]
+    assert drained["turn"] == "late"
+    assert drained[nmem_hook_save.PAYLOAD_BOUNDARY_KEY] == "session_end"
+
+
+def test_claude_code_hooks_report_boundaries_only_on_conversation_end():
+    hooks = json.loads(
+        (Path(__file__).parent.parent / "hooks" / "hooks.json").read_text(encoding="utf-8")
+    )["hooks"]
+    # Claude Code side chats run as their own sessions; SubagentStop only
+    # re-captured the parent session (see the test below).
+    assert "SubagentStop" not in hooks
+
+    def save_events(event):
+        commands = [
+            hook["command"]
+            for group in hooks.get(event, [])
+            for hook in group["hooks"]
+            if "nmem-hook-save.py" in hook["command"]
+        ]
+        return [command.split("--event ", 1)[1].split()[0] for command in commands]
+
+    assert save_events("PreCompact") == ["pre-compact"]
+    assert save_events("SessionEnd") == ["session-end"]
+    assert save_events("Stop") == ["stop"]
+    for event in hooks:
+        if event not in ("PreCompact", "SessionEnd"):
+            for label in save_events(event):
+                assert label not in nmem_hook_save.CAPTURE_BOUNDARY_BY_EVENT
+
+
+def test_subagent_stop_payload_only_recaptures_the_parent_session(tmp_path):
+    """#11890 evidence: dropping SubagentStop loses no side chat capture.
+
+    Claude Code's SubagentStop input names the parent session and transcript;
+    the subagent's own transcript arrives as agent_transcript_path, which the
+    capture command never reads. The command is the same one the parent's next
+    Stop builds. A side chat (fork) is its own session and is captured by its
+    own Stop and SessionEnd hooks, where the CLI decides parent-Thread placement.
+    """
+    parent = {
+        "session_id": "parent-session",
+        "transcript_path": str(tmp_path / "parent.jsonl"),
+        "cwd": str(tmp_path),
+    }
+    subagent_stop = {
+        **parent,
+        "hook_event_name": "SubagentStop",
+        "agent_id": "agent-1",
+        "agent_transcript_path": str(tmp_path / "subagents" / "agent-1.jsonl"),
+    }
+    side_chat_stop = {
+        "session_id": "side-chat-session",
+        "transcript_path": str(tmp_path / "side-chat.jsonl"),
+        "cwd": str(tmp_path),
+        "hook_event_name": "Stop",
+    }
+    with patch.dict(os.environ, {}, clear=False):
+        for name in ("CLAUDE_PROJECT_DIR", "GROK_SESSION_ID", "GROK_HOOK_EVENT",
+                     "GROK_WORKSPACE_ROOT", "GROK_PLUGIN_ROOT", "GROK_PLUGIN_DATA",
+                     "CLAUDE_PLUGIN_ROOT", "NMEM_SPACE"):
+            os.environ.pop(name, None)
+        subagent_command = nmem_hook_save._build_command("/usr/local/bin/nmem", subagent_stop)
+        parent_command = nmem_hook_save._build_command("/usr/local/bin/nmem", parent)
+        side_chat_command = nmem_hook_save._build_command("/usr/local/bin/nmem", side_chat_stop)
+
+    assert subagent_command == parent_command
+    assert "agent-1" not in " ".join(subagent_command)
+    assert side_chat_command[side_chat_command.index("--session-id") + 1] == "side-chat-session"
+    assert side_chat_command[side_chat_command.index("--transcript-path") + 1] == str(
+        tmp_path / "side-chat.jsonl"
+    )
+
+
+def test_windows_grok_handoff_uses_generated_desktop_shim_target(tmp_path, monkeypatch):
+    local_data = tmp_path / "Local"
+    wrapper = local_data / "Nowledge Mem CLI" / "bin" / "nmem.cmd"
+    wrapper.parent.mkdir(parents=True)
+    binary = tmp_path / "Nowledge Mem" / "_up_" / "rust-backend" / "nmem.exe"
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    (binary.parent / "nmem-server.exe").touch()
+    wrapper.write_text(
+        f'@echo off\nREM nmem - Nowledge Mem CLI (Rust backend)\n"{binary}" %*\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("LOCALAPPDATA", str(local_data))
+    assert nmem_hook_save._windows_desktop_nmem() == binary
+    wrapper.write_text(wrapper.read_text() + "echo replaced\n")
+    assert nmem_hook_save._windows_desktop_nmem() is None
+    wrapper.write_text(f'@echo off\nREM nmem - Nowledge Mem CLI (Rust backend)\n"{binary}" %*\n')
+    binary.unlink()
+    assert nmem_hook_save._windows_desktop_nmem() is None
+
+
+@pytest.mark.parametrize("event,expected", [("stop", "stop"), ("session-end", "session_end")])
+def test_windows_grok_default_handoff_records_pending_native_receipt(tmp_path, event, expected):
+    binary = tmp_path / "nmem.exe"
+    observation = {"input": {"sessionId": "test-session", "cwd": str(tmp_path)}}
+    with patch.object(nmem_hook_save.subprocess, "Popen") as run:
+        child = run.return_value
+        child.communicate.return_value = ('{"status":"enqueued","queue_key":"desktop-fixture"}', None)
+        child.returncode = 0
+        with patch.dict(os.environ, {"GROK_SESSION_ID": "ignored-fallback"}, clear=True), \
+             patch.object(nmem_hook_save.sys, "platform", "win32"), \
+             patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=binary), \
+             patch.object(nmem_hook_save, "_record_capture_outcome") as receipt, \
+             patch.object(nmem_hook_save, "_dispatch_background_capture") as dispatch:
+            assert nmem_hook_save._try_grok_desktop_capture(observation, event) is True
+        dispatch.assert_not_called()
+    command = run.call_args.args[0]
+    assert command == [str(binary), "--json", "hook", "capture", "--defer-to-desktop"]
+    payload = json.loads(child.communicate.call_args.args[0])
+    assert payload == {
+        "version": 1, "event": expected, "source_app": "grok",
+        "session_id": "test-session", "project": str(tmp_path.resolve()),
+    }
+    receipt.assert_called_once_with(
+        event, "test-session", "unconfirmed", queue_key="desktop-fixture",
+        detail="Desktop accepted the pending capture",
+    )
+
+
+def test_grok_runtime_recognized_from_grok_plugin_data(tmp_path):
+    with patch.dict(os.environ, {"GROK_PLUGIN_DATA": str(tmp_path)}, clear=True):
+        assert nmem_hook_save._host_runtime() == "grok"
+
+
+@pytest.mark.parametrize("override", [
+    "NMEM_CLI_PATH", "NMEM_API_URL", "NMEM_API_KEY", "NMEM_CLI_CONFIG_DIR",
+    "NMEM_SESSION_CAPTURE_QUEUE_DIR", "NMEM_SPACE", "NMEM_SPACE_ID",
+])
+def test_windows_grok_handoff_preserves_explicit_legacy_routing(override):
+    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok", override: ""}, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem") as resolve:
+        assert nmem_hook_save._try_grok_desktop_capture({}, "stop") is False
+    resolve.assert_not_called()
+
+
+def test_windows_grok_handoff_rejects_unresolvable_transcript_home(tmp_path):
+    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok"}, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=tmp_path / "nmem.exe"), \
+         patch.object(nmem_hook_save.Path, "expanduser", side_effect=RuntimeError("unknown home")), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as run:
+        assert nmem_hook_save._try_grok_desktop_capture({"transcriptPath": "~missing/test.jsonl"}, "stop") is False
+    run.assert_not_called()
+
+
+def test_windows_grok_handoff_excludes_other_lifecycle_boundaries():
+    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok"}, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem") as resolve:
+        assert nmem_hook_save._try_grok_desktop_capture({}, "subagent-stop") is False
+        assert nmem_hook_save._try_grok_desktop_capture({}, "pre-compact") is False
+    resolve.assert_not_called()
+
+
+@pytest.mark.parametrize("returncode,payload,fall_back,receipt_status", [
+    (0, {"status": "skipped", "reason": "desktop_capture_consumer_unavailable"}, True, None),
+    (2, {"status": "rejected", "reason": "error: unexpected argument '--defer-to-desktop' found"}, True, None),
+    (2, {"error": "bad_arguments", "invalid_arg": "hook", "message": "error: unrecognized subcommand 'hook'"}, True, None),
+    (2, {"error": "bad_arguments", "invalid_arg": "--defer-to-desktop", "message": "error: unexpected argument '--defer-to-desktop' found"}, True, None),
+    (0, {"status": "skipped", "reason": "automatic_capture_disabled"}, False, "disabled"),
+    (1, {"status": "rejected", "reason": "unexpected runtime failure"}, False, "unconfirmed"),
+    (0, None, False, "unconfirmed"),
+])
+def test_windows_grok_handoff_falls_back_only_before_possible_enqueue(
+    tmp_path, returncode, payload, fall_back, receipt_status
+):
+    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok"}, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=tmp_path / "nmem.exe"), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as run, \
+         patch.object(nmem_hook_save, "_record_capture_outcome") as record:
+        run.return_value.returncode = returncode
+        run.return_value.communicate.return_value = (json.dumps(payload), None)
+        assert nmem_hook_save._try_grok_desktop_capture({}, "stop") is not fall_back
+    if receipt_status is None:
+        record.assert_not_called()
+    else:
+        assert record.call_args.args[2] == receipt_status
+
+
+@pytest.mark.parametrize("error", [subprocess.TimeoutExpired("nmem", 1), OSError("post-launch pipe")])
+def test_windows_grok_handoff_does_not_duplicate_an_unconfirmed_launch(tmp_path, error):
+    with patch.dict(os.environ, {"GROK_SESSION_ID": "grok"}, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=tmp_path / "nmem.exe"), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as run, \
+         patch.object(nmem_hook_save, "_record_capture_outcome") as record:
+        run.return_value.communicate.side_effect = error
+        assert nmem_hook_save._try_grok_desktop_capture({}, "session-end") is True
+        run.return_value.kill.assert_called_once()
+    assert record.call_args.args[2] == "unconfirmed"
+
+
+def test_windows_grok_native_ack_reports_skills_without_a_second_capture(tmp_path):
+    binary = tmp_path / "nmem.exe"
+    original = {"sessionId": "test-session", "transcriptPath": "explicit.jsonl"}
+    env = {"GROK_SESSION_ID": "grok", "GROK_PLUGIN_DATA": str(tmp_path)}
+    with patch.dict(os.environ, env, clear=True), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=binary), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as spawn, \
+         patch.object(nmem_hook_save, "_record_capture_outcome") as record, \
+         patch.object(nmem_hook_save, "_dispatch_background_capture") as dispatch, \
+         patch.object(nmem_hook_save, "_build_command") as legacy, \
+         patch.object(nmem_hook_save, "_wait_for_capture") as wait, \
+         patch.object(nmem_hook_save, "_report_skill_outcomes") as report:
+        spawn.return_value.returncode = 0
+        spawn.return_value.communicate.return_value = (
+            '{"status":"enqueued","queue_key":"desktop-fixture"}', None,
+        )
+        assert nmem_hook_save._try_grok_desktop_capture(original, "session-end") is True
+        assert json.loads(spawn.return_value.communicate.call_args.args[0])["transcript_path"] == "explicit.jsonl"
+        report.assert_not_called()
+        receipt_only, event = dispatch.call_args.args
+        assert nmem_hook_save._background_session_key(original) != nmem_hook_save._background_session_key(receipt_only)
+        assert nmem_hook_save._skill_outcome_lock_path(
+            original, "test-skill", "v1"
+        ) == nmem_hook_save._skill_outcome_lock_path(receipt_only, "test-skill", "v1")
+        assert nmem_hook_save.DESKTOP_RECEIPT_KEY not in nmem_hook_save._with_capture_boundary(receipt_only, event)
+        wait.return_value = ("acknowledged", {"acknowledgments": [{"thread_id": "grok-test"}]}, None)
+        assert nmem_hook_save._capture_payload(event, receipt_only) == 0
+        assert wait.call_args.args[0:2] == (str(binary), "desktop-fixture")
+        assert record.call_args.args[2] == "saved"
+        report.assert_called_once()
+        legacy.assert_not_called()
+        assert spawn.call_count == 1
+
+
+def test_windows_grok_pending_ack_never_relaunches_capture_or_reports_skills(tmp_path):
+    binary = tmp_path / "nmem.exe"
+    receipt_only = {"sessionId": "test-session", nmem_hook_save.DESKTOP_RECEIPT_KEY: {
+        "binary": str(binary), "queue_key": "desktop-fixture",
+    }}
+    with patch.object(nmem_hook_save, "_windows_desktop_nmem", return_value=binary), \
+         patch.object(nmem_hook_save, "_wait_for_capture", return_value=("unconfirmed", None, "pending")), \
+         patch.object(nmem_hook_save, "_record_capture_outcome"), \
+         patch.object(nmem_hook_save, "_build_command") as legacy, \
+         patch.object(nmem_hook_save, "_report_skill_outcomes") as report:
+        assert nmem_hook_save._capture_payload("session-end", receipt_only) == 0
+    legacy.assert_not_called()
+    report.assert_not_called()
