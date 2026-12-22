@@ -17,9 +17,9 @@ class HookInputTest(unittest.TestCase):
         cls.read_hook = staticmethod(mod["_read_hook_input"])
         cls.limit = mod["MAX_HOOK_INPUT_BYTES"]
 
-    def read_pipe(self, data):
+    def read_pipe(self, data, encoding="cp1252"):
         self.log = Mock()
-        with io.TextIOWrapper(io.BytesIO(data), encoding="cp1252") as stream:
+        with io.TextIOWrapper(io.BytesIO(data), encoding=encoding) as stream:
             with patch.object(sys, "stdin", stream):
                 with patch.dict(self.read_hook.__globals__, {"_log": self.log}):
                     return self.read_hook()
@@ -29,6 +29,16 @@ class HookInputTest(unittest.TestCase):
                  "transcript_path": "C:/中文工作区/会话.jsonl"}
         raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
         self.assertEqual(self.read_pipe(raw), event)
+
+    def test_windows_dbcs_does_not_consume_json_path_escape(self):
+        # A legacy decoder can pair the last UTF-8 byte of 中 with the
+        # first backslash, leaving an invalid JSON escape before project.
+        event = {"session_id": "abc", "cwd": r"C:\中\project",
+                 "transcript_path": r"C:\logs\a.jsonl"}
+        raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
+        for encoding in ("cp936", "cp950"):
+            with self.subTest(encoding=encoding):
+                self.assertEqual(self.read_pipe(raw, encoding), event)
 
     def test_multibyte_input_is_limited_in_wire_bytes(self):
         event = {"session_id": "abc", "last_assistant_message": "中" * 50000}
