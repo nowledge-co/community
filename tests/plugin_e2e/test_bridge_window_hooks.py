@@ -73,6 +73,8 @@ def test_minimax_scoped_notice_and_end(window, tmp_path):
     hook = MINIMAX / "window.mjs"
     startup = run(MINIMAX / "session-start.mjs", "SessionStart")
     assert sid in startup["hookSpecificOutput"]["additionalContext"]
+    assert "--agent-context=<approved-context> bridge session --host=minimax" in startup["hookSpecificOutput"]["additionalContext"]
+    assert "minimax-notices" in startup["hookSpecificOutput"]["additionalContext"]
     assert not run(hook)
     cache = tmp_path / "bridge-notices-v1"
     cache.mkdir()

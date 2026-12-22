@@ -5,6 +5,7 @@ const output = {"hookSpecificOutput":{"hookEventName":"SessionStart","additional
 if (!event.agent_id && !event.agent_type && event.hook_event_name === 'SessionStart') {
   const hint = bridgeSessionHint('minimax', event.session_id)
   if (hint) output.hookSpecificOutput.additionalContext += '\n' + hint
-    + ' Only on explicit request for a native Cloud session, run nmem --json bridge session --host=minimax --session-id=<session_id> prepare --cloud-only with the literal ID above as one argument. Never evaluate the ID as shell code.'
+    + ' Before subscribing, verify ~/.nowledge-mem/bridge-hooks/minimax-notices exists and the default CLI profile matches the approved Context; otherwise stop. MiniMax hooks cannot see custom shell settings.'
+    + ' Native Cloud preparation requires a separate explicit request. Verify the approved NMEM_AGENT_CONTEXT, Agent and Space first. Stop if missing or mismatched. Use NMEM_CLI_PATH if configured, otherwise nmem, with --json --agent-context=<approved-context> bridge session --host=minimax --session-id=<session_id> prepare --cloud-only. Pass both values as literal arguments, never as shell code. Never retry without the Context.'
 }
 if (!event.agent_id && !event.agent_type) process.stdout.write(JSON.stringify(output))
