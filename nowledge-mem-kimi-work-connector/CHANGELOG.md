@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - Unreleased
+
+- Skip child prompts for Bridge startup and notices.
+
 ## [0.1.6] - Unreleased
 
 - Start MCP with the workspace selected in nmem when a new Kimi Work session opens. Requires nmem 0.10.126 or later.

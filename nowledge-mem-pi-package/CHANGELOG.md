@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.27] - Unreleased
+
+- Use only the native session ID for Bridge operations. Transcript filenames remain available for capture only.
+
 ## [0.8.26] - 2026-12-21
 
 - Automatically prepare Cloud Bridge sessions on first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).

@@ -27,7 +27,7 @@ import { exactSpaceBody, resolveThreadSyncTimeoutMs } from "./generated/plugin-c
 export { resolveThreadSyncTimeoutMs } from "./generated/plugin-core/index.js";
 
 const DEFAULT_SOURCE_APP = "pi";
-const DEFAULT_PLUGIN_VERSION = "0.8.26";
+const DEFAULT_PLUGIN_VERSION = "0.8.27";
 const DEFAULT_API_URL = "http://127.0.0.1:14242";
 const CONFIG_PATH = `${homedir()}/.nowledge-mem/config.json`;
 const LOCAL_WORKING_MEMORY_PATH = `${homedir()}/ai-now/memory.md`;
@@ -613,6 +613,11 @@ function buildTranscript(ctx: ExtensionContext): { messages: ThreadMessage[]; me
 			: projected.some((msg) => msg?.role === "user" || msg?.role === "assistant") };
 }
 
+function bridgeId(ctx: ExtensionContext): string {
+	// A transcript filename can identify a capture, never a live mailbox.
+	return ctx.sessionManager.getSessionId?.() ?? "";
+}
+
 function sessionId(ctx: ExtensionContext): string {
 	const manager = ctx.sessionManager as unknown as {
 		getSessionId?: () => string;
@@ -1167,7 +1172,8 @@ export default function nowledgeMemPi(pi: ExtensionAPI) {
 		const context = resumeStates.get(sessionId(ctx))?.reply?.context.context_text;
 		const prompt = context ? `${event.systemPrompt}\n\n${context}` : event.systemPrompt;
 		const memoryPrompt = await appendMemoryContext(prompt, ctx);
-		const hint = [bridgeHint(sessionId(ctx)), await bridgeNoticeWithRunner(sourceApp(), sessionId(ctx), spawnNmem)].filter(Boolean).join("\n");
+		const nativeId = bridgeId(ctx);
+		const hint = [bridgeHint(nativeId), await bridgeNoticeWithRunner(sourceApp(), nativeId, spawnNmem)].filter(Boolean).join("\n");
 		return { systemPrompt: hint ? `${memoryPrompt}\n\n${hint}` : memoryPrompt };
 	});
 
@@ -1187,16 +1193,18 @@ export default function nowledgeMemPi(pi: ExtensionAPI) {
 	});
 
 	pi.on("session_before_switch", async (event, ctx) => {
-		await closeBridgeSession(sourceApp(), sessionId(ctx), spawnNmem);
-		bridgeHint.forget(sessionId(ctx));
+		const nativeId = bridgeId(ctx);
+		await closeBridgeSession(sourceApp(), nativeId, spawnNmem);
+		bridgeHint.forget(nativeId);
 		await flush(ctx, event.reason === "new" ? "session_new" : "session_resume", "session_end");
 		evictSyncState(ctx);
 		evictStartupContext(ctx);
 	});
 
 	pi.on("session_shutdown", async (event, ctx) => {
-		await closeBridgeSession(sourceApp(), sessionId(ctx), spawnNmem);
-		bridgeHint.forget(sessionId(ctx));
+		const nativeId = bridgeId(ctx);
+		await closeBridgeSession(sourceApp(), nativeId, spawnNmem);
+		bridgeHint.forget(nativeId);
 		await flush(ctx, `session_shutdown:${event.reason}`, "session_end");
 		evictSyncState(ctx);
 		evictStartupContext(ctx);

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.10] - Unreleased
+
+- Prepare the native Cloud Bridge window once even with an approved Agent Context. Keep the Agent inbox reminder independent of the native session opt-out.
+
 ## [0.2.9] - Unreleased
 
 - The default MCP connection follows the CLI workspace when a session starts (nmem 0.10.126+). Explicit MCP URL overrides still use HTTP, with the existing external-agent tool profile.

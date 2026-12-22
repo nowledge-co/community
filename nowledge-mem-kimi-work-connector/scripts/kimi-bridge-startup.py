@@ -41,6 +41,8 @@ def main():
         return
     if not isinstance(payload, dict) or payload.get("hook_event_name") != "UserPromptSubmit":
         return
+    if payload.get("agent_id") or payload.get("agent_type"):
+        return
     session_id = payload.get("session_id")
     if not valid_bridge_session(session_id):
         return

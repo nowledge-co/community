@@ -50,7 +50,9 @@ test('installed DSH exposes the Bridge notice and drains clean capture before ex
       assert.match(messages, /Synthetic recalled decision/u)
       assert.doesNotMatch(messages, /synthetic-private-context|synthetic-required-key/u)
     }
-    assert.deepEqual((await readFile(commands, 'utf8')).trim().split('\n').map(JSON.parse).map(args => args[1]), ['context', 'm', 't'])
+    const calls = (await readFile(commands, 'utf8')).trim().split('\n').map(JSON.parse)
+    assert.deepEqual(calls.map(args => args[1]), ['context', 'm', 'agents', 't'])
+    assert.deepEqual(calls[2], ['--json', 'agents', 'context', 'show', '--name', 'synthetic-private-context'])
     const payloads = (await readFile(receipt, 'utf8')).trim().split('\n').map(JSON.parse)
     assert.equal(payloads.length, 1)
     assert.deepEqual(payloads[0].messages.map(row => [row.role, row.content]), [['user', 'Recall the prior decision for this project.'], ['assistant', 'Synthetic final reply.']])

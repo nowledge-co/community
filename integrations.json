@@ -1975,7 +1975,7 @@
       "name": "Pi",
       "category": "coding",
       "type": "plugin",
-      "version": "0.8.26",
+      "version": "0.8.27",
       "directory": "nowledge-mem-pi-package",
       "transport": "plugin+cli",
       "capabilities": {
@@ -2051,7 +2051,7 @@
       "name": "Step Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "directory": "nowledge-mem-step-code",
       "transport": "plugin+cli",
       "capabilities": {
@@ -2468,7 +2468,7 @@
       "name": "Kimi Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.9",
+      "version": "0.2.10",
       "directory": "nowledge-mem-kimi-code-plugin",
       "transport": "skills+hook+mcp-config",
       "capabilities": {
@@ -2548,7 +2548,7 @@
       "name": "Kimi Work",
       "category": "coding",
       "type": "connector",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "directory": "nowledge-mem-kimi-work-connector",
       "minimumNmemVersion": "0.10.126",
       "transport": "mcp+skills+hook",
@@ -2702,7 +2702,7 @@
       "name": "DeepSeek Harness",
       "category": "coding",
       "type": "plugin",
-      "version": "0.2.9",
+      "version": "0.2.10",
       "minimumNmemVersion": "0.10.126",
       "directory": "nowledge-mem-deepseek-harness-plugin",
       "externalRepo": "https://github.com/nowledge-co/nowledge-mem-deepseek-harness",
@@ -2865,7 +2865,7 @@
       "name": "OMP",
       "category": "coding",
       "type": "plugin",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "directory": "nowledge-mem-omp-plugin",
       "transport": "plugin+cli",
       "capabilities": {

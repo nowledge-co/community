@@ -98,6 +98,10 @@ def main() -> int:
         _log(f"skip {event}: missing session_id")
         return 0
 
+    if event == "SessionEnd" and not (payload.get("agent_id") or payload.get("agent_type")):
+        from agent_bridge_notices import close_bridge_session
+        close_bridge_session(SOURCE_APP, payload.get("session_id"))
+
     try:
         enqueued = _run_enqueue(session_id)
     except FileNotFoundError:
