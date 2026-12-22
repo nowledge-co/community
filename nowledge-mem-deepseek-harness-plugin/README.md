@@ -36,16 +36,13 @@ The adapter supports DSH 0.1.5-rc.2, 0.1.7-rc.1, 0.2.1-alpha.1,
 matching DSH's v3-to-v4 migration; existing legacy snapshots are still recognized.
 If installation reports an unsupported DSH peer, check `dsh --version` and use the install command above with a plugin revision that lists your host. A version mismatch alone does not indicate lost Mem data. Restart DSH after replacing an installed plugin version.
 
-The bundle connects to the local Mem MCP endpoint by default:
+The default MCP connection starts `nmem mcp` (requires nmem 0.10.126 or later). Start a new DSH session after changing workspaces. An explicit `NMEM_MCP_URL` or `NOWLEDGE_MEM_MCP_URL` still selects the HTTP connector. Both transports request the same external-agent tool set and slim schema.
 
-```text
-http://127.0.0.1:14242/mcp
-```
-
-For Nowledge Cloud or another remote Mem, set:
+If your CLI already connects to Cloud, no extra setup is needed. To override MCP with direct HTTP instead, point the CLI and MCP tools at the same workspace:
 
 ```sh
-export NMEM_MCP_URL="https://<workspace>/mcp"
+export NMEM_API_URL="https://<workspace>"
+export NMEM_MCP_URL="https://<workspace>/mcp?space_protocol=exact-v1"
 export NMEM_API_KEY="<mem-api-key>"
 ```
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.6] - Unreleased
+
+- Start MCP with the workspace selected in nmem when a new Kimi Work session opens. Requires nmem 0.10.126 or later.
+
 ## [0.1.5] - 2026-12-21
 
 - Automatically prepare Cloud Bridge sessions on startup/first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).

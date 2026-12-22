@@ -369,7 +369,7 @@ def test_key_plugin_static_contracts_are_declared():
     assert set(agent_plugin_manifest) <= allowed_agent_plugin_manifest_keys
     assert agent_plugin_manifest["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
     assert agent_plugin_manifest["name"] == "nowledge-mem"
-    assert agent_plugin_manifest["version"] == "0.1.5"
+    assert agent_plugin_manifest["version"] == "0.1.6"
     assert registry_by_id["agent-plugins"]["version"] == agent_plugin_manifest["version"]
     assert registry_by_id["agent-plugins"]["directory"] == AGENT_PLUGIN.name
     assert registry_by_id["agent-plugins"]["autonomy"]["threads"] == "handoff-only"
@@ -382,10 +382,7 @@ def test_key_plugin_static_contracts_are_declared():
     assert registry_by_id["npx-skills"]["version"] == "0.6.7"
     assert set(agent_plugin_mcp) == {"$schema", "mcpServers"}
     assert agent_plugin_mcp["$schema"] == "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
-    assert agent_plugin_mcp["mcpServers"]["nowledge-mem"] == {
-        "type": "streamable-http",
-        "url": "http://127.0.0.1:14242/mcp",
-    }
+    assert agent_plugin_mcp["mcpServers"]["nowledge-mem"] == {"type": "stdio", "command": "nmem", "args": ["mcp"]}
     assert "Authorization" not in json.dumps(agent_plugin_mcp)
     assert "Bearer" not in json.dumps(agent_plugin_mcp)
     assert "API_KEY" not in json.dumps(agent_plugin_mcp)
@@ -403,15 +400,13 @@ def test_key_plugin_static_contracts_are_declared():
     codex_save_hook = (CODEX_PLUGIN / "hooks" / "nmem-stop-save.py").read_text(encoding="utf-8")
     codex_runtime = (CODEX_PLUGIN / "hooks" / "nmem_runtime.py").read_text(encoding="utf-8")
     assert codex_manifest["name"] == "nowledge-mem"
-    assert registry_by_id["codex-cli"]["version"] == codex_manifest["version"]
+    assert codex_manifest["version"] == "0.1.80"
+    assert registry_by_id["codex-cli"]["version"] == "0.1.79"  # last compatible legacy offer
+    assert registry_by_id["codex-cli"]["followWorkspaceRelease"]["version"] == codex_manifest["version"]
     assert codex_manifest["skills"] == "./skills/"
     assert codex_manifest["mcpServers"] == "./.mcp.json"
     assert codex_manifest["hooks"] == "./hooks/hooks.json"
-    assert codex_mcp["mcpServers"]["nowledge-mem"]["type"] == "http"
-    assert (
-        codex_mcp["mcpServers"]["nowledge-mem"]["url"]
-        == "http://127.0.0.1:14242/mcp"
-    )
+    assert codex_mcp["mcpServers"]["nowledge-mem"] == {"command": "nmem", "args": ["mcp"]}
     assert {"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"} <= set(codex_hooks)
     assert "nmem-context.py" in json.dumps(codex_hooks["SessionStart"])
     assert "nmem-context.py" in json.dumps(codex_hooks["SubagentStart"])
@@ -714,14 +709,7 @@ def test_key_plugin_static_contracts_are_declared():
     assert codebuddy_marketplace_plugin["version"] == codebuddy_manifest["version"]
     assert codebuddy_marketplace_plugin["source"] == f"./{CODEBUDDY_PLUGIN.name}"
     assert not (CODEBUDDY_PLUGIN / ".workbuddy-plugin" / "plugin.json").exists()
-    assert (
-        workbuddy_mcp["mcpServers"]["nowledge-mem"]["headers"]["APP"]
-        == "WorkBuddy"
-    )
-    assert (
-        workbuddy_mcp["mcpServers"]["nowledge-mem"]["url"]
-        == "http://127.0.0.1:14242/mcp"
-    )
+    assert workbuddy_mcp["mcpServers"]["nowledge-mem"] == {"command": "nmem", "args": ["mcp"], "env": {"NMEM_MCP_APP": "WorkBuddy"}}
     assert {"SessionStart", "UserPromptSubmit", "PreCompact", "Stop", "SubagentStop", "SessionEnd"} <= set(
         workbuddy_hooks
     )
@@ -929,10 +917,7 @@ def test_key_plugin_static_contracts_are_declared():
     assert kimi_work_manifest["version"] == registry_by_id["kimi-work"]["version"]
     assert kimi_work_manifest["skills"] == "./skills/"
     assert kimi_work_manifest["sessionStart"]["skill"] == "nowledge-mem"
-    assert (
-        kimi_work_manifest["mcpServers"]["nowledge-mem"]["url"]
-        == "http://127.0.0.1:14242/mcp"
-    )
+    assert kimi_work_manifest["mcpServers"]["nowledge-mem"] == {"command": "nmem", "args": ["mcp"], "enabled": True}
     assert [hook["event"] for hook in kimi_work_manifest["hooks"]] == ["UserPromptSubmit"]
     assert "./scripts/kimi-bridge-startup.py kimi-work" in kimi_work_manifest["hooks"][0]["command"]
     assert "nmem --json context --source-app kimi-work" in kimi_work_skill
@@ -2028,8 +2013,8 @@ def test_deepseek_harness_plugin_static_contract_is_self_contained():
     assert "name: nowledge-mem-deepseek-harness" in patch
     assert "id: nowledge-mem-mcp" in patch
     assert "name: '@deepseek-ai/dsh-mcp-client'" in patch
-    assert "serverName: nowledge_mem" in patch
-    assert "'http://127.0.0.1:14242/mcp').replace(/\\/+$/, '')" in patch
+    assert "serverName: 'nowledge_mem'" in patch
+    assert "command: 'nmem', args: ['mcp']" in patch
     assert "'X-Nowledge-Tool-Schema-Profile': 'slim'" in patch
     assert "Object.fromEntries(Object.entries" in patch
     assert "typeof value === 'string' && value.length > 0" in patch

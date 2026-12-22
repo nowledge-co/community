@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.80] - Unreleased
+
+- MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.
+
 ## [0.1.79] - Unreleased
 
 - Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).

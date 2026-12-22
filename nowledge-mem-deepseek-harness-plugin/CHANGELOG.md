@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.9] - Unreleased
+
+- The default MCP connection follows the CLI workspace when a session starts (nmem 0.10.126+). Explicit MCP URL overrides still use HTTP, with the existing external-agent tool profile.
+
 ## [0.2.8] - Unreleased
 
 - Support DSH 0.3.0-rc.4 for normal plugin installation, headless capture and MCP recovery.
