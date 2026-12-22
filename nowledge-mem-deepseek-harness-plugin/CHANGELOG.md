@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.8] - Unreleased
+
+- Support DSH 0.3.0-rc.4 for normal plugin installation, headless capture and MCP recovery.
+
 ## [0.2.7] - 2026-12-21
 
 - Automatically prepare Cloud Bridge sessions on startup/first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).

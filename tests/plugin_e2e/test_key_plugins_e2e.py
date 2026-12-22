@@ -2016,6 +2016,7 @@ def test_deepseek_harness_plugin_static_contract_is_self_contained():
         if peer_name != "@deepseek-ai/cordis":
             assert "0.2.1-rc.2" in pkg["peerDependencies"][peer_name]
             assert "0.3.0-rc.3" in pkg["peerDependencies"][peer_name]
+            assert "0.3.0-rc.4" in pkg["peerDependencies"][peer_name].split(" || ")
     assert dsh_registry["directory"] == "nowledge-mem-deepseek-harness-plugin"
     assert dsh_registry["externalRepo"] == "https://github.com/nowledge-co/nowledge-mem-deepseek-harness"
     assert dsh_registry["version"] == pkg["version"]
