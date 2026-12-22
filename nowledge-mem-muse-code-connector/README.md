@@ -29,6 +29,16 @@ The hook runs synchronously, has no offline queue, and refuses exports larger th
 
 ### Bridge notices (host adapter preview)
 
+To prepare an exact Cloud window on the first main prompt, separately approve
+`muse plugins approve nowledge-mem-sync:hook:bridge-prepare` and start a new session.
+This requires native `muse-code` support on both sides. If the CLI rejects this
+host, preparation is skipped and the next prompt retries the compatibility check.
+Muse strips shell overrides. Only if the default CLI profile is the intended
+one, also create the empty file `~/.nowledge-mem/bridge-hooks/muse-code-prepare`
+(create the parent directory first). Remove this file to stop future preparation.
+Do not rely on shell opt-outs or custom CLI paths in Muse hooks.
+Preparation does not subscribe the session, open mail, or authorize sending.
+
 The separate `bridge-mail` hook checks for a fresh local Bridge notice addressed to this exact Muse session when you submit a prompt. It adds an instruction for opening the original, not the message body. It does not receive or acknowledge mail, wake an idle session, or register an identity. Thread saving does not require this hook.
 
 This requires a Mem client and backend that recognize the native host `muse-code`. If your CLI reports “Unsupported Bridge host”, keep your existing MCP and Agent mailbox configuration; approving the hook cannot enable native session delivery. Do not register the window as a different host.
