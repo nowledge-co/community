@@ -182,15 +182,16 @@ process.stdout.write(JSON.stringify([
     def test_kimi_prompt_hook_uses_a_distinct_session_and_host(self):
         with tempfile.TemporaryDirectory() as directory:
             env = {**os.environ, **OPTED_IN, "HOME": directory, "USERPROFILE": directory}
-            def invoke(host, session, event="UserPromptSubmit"):
+            def invoke(host, session, event="UserPromptSubmit", **extra):
                 return subprocess.check_output(
                     [sys.executable, str(HELPERS / "kimi-bridge-startup.py"), host],
-                    env=env, text=True, input=json.dumps({"hook_event_name": event, "session_id": session}),
+                    env=env, text=True, input=json.dumps({"hook_event_name": event, "session_id": session, **extra}),
                 ).rstrip()
 
             expected = bridge_startup_hint(OPTED_IN)
             self.assertEqual(invoke("kimi-code", "one", "SessionStart"), "")
             self.assertEqual(invoke("kimi-code", ""), "")
+            self.assertEqual(invoke("kimi-code", "one", agent_id="subagent"), "")
             self.assertEqual(invoke("kimi-code", "one"), expected + "\n" + bridge_session_hint("kimi-code", "one"))
             self.assertEqual(invoke("kimi-code", "one"), "")
             self.assertEqual(invoke("kimi-work", "one"), expected + "\n" + bridge_session_hint("kimi-work", "one"))

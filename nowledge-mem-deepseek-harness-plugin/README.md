@@ -329,8 +329,10 @@ The startup check follows the current [Bridge guidance](https://github.com/nowle
    create credentials. For an uncertain operation, inspect/resume its retained
    original selector rather than creating a replacement send.
 
-This integrates the existing **Agent mailbox**. It does not register DSH as a
-native-session Bridge host, wake an idle agent, or prove delivery readiness.
+Separately, the first eligible step tries to prepare the current Cloud window as
+`deepseek-harness`, including when an approved Agent Context is configured.
+Set `NMEM_BRIDGE_SESSION_MAILBOX=0` to skip that preparation. The Agent inbox
+reminder does not itself prove delivery readiness or wake an idle agent.
 The installed-host fixture verifies model visibility and exclusion from captured
 Threads; it does not establish a production two-Agent send/open/reply roundtrip.
 

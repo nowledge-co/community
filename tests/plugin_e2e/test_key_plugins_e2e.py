@@ -795,7 +795,7 @@ def test_key_plugin_static_contracts_are_declared():
         encoding="utf-8"
     )
     assert step_pkg["version"] == registry_by_id["step-code"]["version"]
-    assert step_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.26"
+    assert step_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.27"
     assert step_pkg["pi"]["extensions"] == ["./extensions/nowledge-mem.ts"]
     assert step_pkg["pi"]["skills"] == ["./skills"]
     assert 'process.env.NMEM_PLUGIN_SOURCE_APP = "step-code"' in step_extension
@@ -807,7 +807,7 @@ def test_key_plugin_static_contracts_are_declared():
     omp_extension = (OMP_PLUGIN / "extensions" / "nowledge-mem.ts").read_text(encoding="utf-8")
     omp_agent = (OMP_PLUGIN / "AGENTS.md").read_text(encoding="utf-8")
     assert omp_pkg["version"] == registry_by_id["omp"]["version"]
-    assert omp_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.26"
+    assert omp_pkg["dependencies"]["nowledge-mem-pi"] == "^0.8.27"
     assert "./extensions/nowledge-mem.ts" in omp_pkg["omp"]["extensions"]
     assert "./skills" in omp_pkg["omp"]["skills"]
     assert "pi" not in omp_pkg

@@ -59,3 +59,16 @@ def test_zero_exit_without_enqueue_ack_skips_capture():
     ) as log:
         assert hook.main() == 0
     assert any("enqueue rejected" in call.args[0] for call in log.call_args_list)
+
+def test_only_main_session_end_releases_exact_window_even_when_enqueue_fails(monkeypatch):
+    monkeypatch.syspath_prepend(str(HOOK.parent))
+    with mock.patch("agent_bridge_notices.close_bridge_session") as close:
+        hook = load_hook()
+        for payload in [{"hook_event_name": "Stop"}, {"hook_event_name": "SubagentStop"},
+                        {"hook_event_name": "SessionEnd", "agent_id": "child"},
+                        {"hook_event_name": "SessionEnd"}]:
+            with mock.patch.object(hook, "_read_payload", return_value=dict(payload, session_id="actual")), \
+                    mock.patch.object(hook, "_run_enqueue", side_effect=FileNotFoundError), \
+                    mock.patch.object(hook, "_log"):
+                assert hook.main() == 0
+        close.assert_called_once_with("kimi-code", "actual")

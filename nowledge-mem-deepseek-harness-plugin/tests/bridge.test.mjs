@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -42,6 +42,28 @@ function fixture(t, config = {}, result = () => ({ exitCode: 1 })) {
   )
   return { session, decision, requests, warnings, step }
 }
+
+test('an approved inbox hint does not suppress native preparation', {skip: process.platform === 'win32'}, async t => {
+  const host = fixture(t)
+  const root = mkdtempSync(join(tmpdir(), 'dsh-context-'))
+  const before = process.env.NMEM_BRIDGE_SESSION_MAILBOX
+  t.after(() => {
+    if (before === undefined) delete process.env.NMEM_BRIDGE_SESSION_MAILBOX
+    else process.env.NMEM_BRIDGE_SESSION_MAILBOX = before
+    rmSync(root, { recursive: true, force: true })
+  })
+  process.env.NMEM_CLI_PATH = join(root, 'nmem')
+  process.env.NMEM_BRIDGE_SESSION_MAILBOX = 'auto'
+  writeFileSync(process.env.NMEM_CLI_PATH, '#!/bin/sh\necho "$*" >> "$0.log"\nexit 1\n', {mode: 0o700})
+  const first = await host.step()
+  assert.match(first.messages[1].content[0].text, /--resolved-space-id/u)
+  await host.step()
+  process.env.NMEM_BRIDGE_SESSION_MAILBOX = '0'
+  await host.step({session: createSession('opt-out')})
+  const calls = readFileSync(process.env.NMEM_CLI_PATH + '.log', 'utf8').trim().split('\n')
+  assert.equal(calls.length, 1)
+  assert.match(calls[0], /agents context show --name synthetic-private-context/u)
+})
 
 test('Bridge is enabled by default with a nonblank Context and respects opt-out without consuming the reminder', async t => {
   const host = fixture(t)

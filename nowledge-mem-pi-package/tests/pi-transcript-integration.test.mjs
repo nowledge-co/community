@@ -80,7 +80,7 @@ function capture(t, entries, source = "pi", runtime = {}, header) {
             rmSync(root, { recursive: true, force: true });
         }
     });
-    return { requests, boundaries, nativeId, root, cli: overrides.NMEM_CLI_PATH, notices,
+    return { ctx, requests, boundaries, nativeId, root, cli: overrides.NMEM_CLI_PATH, notices,
         turnEnd: () => handlers.get("agent_end")({}, ctx),
         shutdown: () => handlers.get("session_shutdown")({ reason: "quit" }, ctx),
         input: (value) => handlers.get("input")({ text: value }, ctx), flush: async () => {
@@ -646,4 +646,17 @@ test("Fresh sessions and recognized text-only Cindy notes still admit selected T
             assert.equal(entries.filter((e) => e.customType === RESUME_ENTRY).length, 1);
         });
     }
+});
+
+test("Bridge shutdown never substitutes a transcript filename for the native ID", {skip: process.platform === "win32"}, async t => {
+    const host = capture(t, []);
+    writeFileSync(host.cli, '#!/bin/sh\necho "$*" >> "$0.log"\n', {mode: 0o700});
+    host.ctx.sessionManager.getSessionId = () => undefined;
+    host.ctx.sessionManager.getSessionFile = () => join(host.root, "other-window.jsonl");
+    await host.shutdown();
+    host.ctx.sessionManager.getSessionId = () => host.nativeId;
+    await host.shutdown();
+    const calls = readFileSync(host.cli + ".log", "utf8");
+    assert.ok(calls.includes("--session-id=" + host.nativeId));
+    assert.ok(!calls.includes("other-window"));
 });
