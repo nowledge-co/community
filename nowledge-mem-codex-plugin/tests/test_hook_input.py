@@ -17,9 +17,9 @@ class HookInputTest(unittest.TestCase):
         cls.read_hook = staticmethod(mod["_read_hook_input"])
         cls.limit = mod["MAX_HOOK_INPUT_BYTES"]
 
-    def read_pipe(self, data, encoding="cp1252"):
+    def read_pipe(self, data, encoding="cp1252", errors="strict"):
         self.log = Mock()
-        with io.TextIOWrapper(io.BytesIO(data), encoding=encoding) as stream:
+        with io.TextIOWrapper(io.BytesIO(data), encoding=encoding, errors=errors) as stream:
             with patch.object(sys, "stdin", stream):
                 with patch.dict(self.read_hook.__globals__, {"_log": self.log}):
                     return self.read_hook()
@@ -29,6 +29,15 @@ class HookInputTest(unittest.TestCase):
                  "transcript_path": "C:/中文工作区/会话.jsonl"}
         raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
         self.assertEqual(self.read_pipe(raw), event)
+
+    def test_windows_isolated_python_surrogateescape(self):
+        # The UTF-8 for 码 ends in 0x81, undefined in cp1252. Windows
+        # Python -I preserves it as a surrogate that cannot encode as UTF-8.
+        event = {"session_id": "abc", "cwd": "C:/中文代码开发",
+                 "transcript_path": "C:/中文代码开发/对话.jsonl"}
+        raw = json.dumps(event, ensure_ascii=False).encode("utf-8")
+        self.assertEqual(self.read_pipe(raw, errors="surrogateescape"), event)
+        self.log.assert_not_called()
 
     def test_windows_dbcs_does_not_consume_json_path_escape(self):
         # A legacy decoder can pair the last UTF-8 byte of 中 with the
