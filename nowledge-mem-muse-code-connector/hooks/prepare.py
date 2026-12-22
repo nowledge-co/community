@@ -18,12 +18,22 @@ def prepare(event):
     if not isinstance(sid, str) or str(uuid.UUID(sid)) != sid:
         return {}
     env = dict(os.environ)
+    if not (Path.home() / ".nowledge-mem/bridge-hooks/muse-code-prepare").is_file():
+        return {}
     executable = _find_nmem(env)
     if not executable:
         return {}
     folder = Path(env.get("NMEM_CLI_CONFIG_DIR") or Path.home() / ".nowledge-mem") / "bridge-startup" / "muse-code"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     marker = folder / hashlib.sha256(sid.encode()).hexdigest()
+    if marker.exists():
+        return {}
+    code, _, _ = _default_run_nmem(executable, ["bridge", "session", "--host=muse-code",
+        "--session-id=" + sid, "prepare", "--help"], timeout_seconds=1, env=env)
+    if code != 0:
+        return {}
+    # Claim only after compatibility is known; concurrent prompts still race
+    # on exclusive creation, never on registration.
     with marker.open("x"):
         pass
     # Reclaim only our own old markers, never unrelated config files.
@@ -35,12 +45,6 @@ def prepare(event):
                     old.unlink()
             except OSError:
                 pass
-    # Help parses the real host before any attempt to register. Older nmem
-    # versions reject Muse and must not produce a misleading startup hint.
-    code, _, _ = _default_run_nmem(executable, ["bridge", "session", "--host=muse-code",
-        "--session-id=" + sid, "prepare", "--help"], timeout_seconds=1, env=env)
-    if code != 0:
-        return {}
     env["NMEM_CLI_PATH"] = executable
     hint = bridge_startup_hint(env, "muse-code", sid)
     if not hint:

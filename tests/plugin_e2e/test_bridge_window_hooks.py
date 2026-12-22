@@ -47,18 +47,24 @@ print(json.dumps({'notices':[{'hint':'Synthetic','args':['show']}]}))
 
 
 @pytest.mark.parametrize("old", ["0", "1"])
-def test_muse_once_per_real_window(window, old):
+def test_muse_once_per_real_window(window, old, tmp_path):
     sid, run, calls = window
+    assert not run(MUSE)
+    consent = tmp_path / ".nowledge-mem" / "bridge-hooks"
+    consent.mkdir(parents=True)
+    (consent / "muse-code-prepare").touch()
     assert not run(MUSE, extra={"agent_id": "child"})
     assert not run(MUSE, extra={"session_id": "missing"})
     assert not run(MUSE, NMEM_BRIDGE_SESSION_MAILBOX="off")
     assert calls() == []
     run(MUSE, OLD=old)
-    assert not run(MUSE, OLD=old)
+    run(MUSE, OLD="0")
     args = ["--json", "bridge", "session", "--host=muse-code", "--session-id=" + sid, "prepare"]
     expected = [args + ["--help"]]
-    if old == "0":
-        expected.append(args + ["--cloud-only"])
+    if old == "1":
+        expected.append(args + ["--help"])
+    expected.append(args + ["--cloud-only"])
+    assert not run(MUSE)
     assert calls() == expected
 
 
@@ -71,6 +77,11 @@ def test_minimax_scoped_notice_and_end(window, tmp_path):
     cache = tmp_path / "bridge-notices-v1"
     cache.mkdir()
     (cache / "enabled").touch()
+    assert not run(hook)
+    assert not run(hook, "SessionEnd")
+    consent = tmp_path / ".nowledge-mem" / "bridge-hooks"
+    consent.mkdir(parents=True)
+    (consent / "minimax-notices").touch()
     assert not run(hook, extra={"agent_type": "child"})
     assert not run(hook, "SessionEnd", {"session_id": ""})
     assert calls() == []

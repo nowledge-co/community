@@ -1,5 +1,17 @@
 # Bridge hooks for agent hosts
 
+Muse Code and MiniMax Code strip custom shell settings. They cannot honor
+shell-only opt-outs or profile overrides. If you use a custom profile, leave
+these hooks disabled. For the default profile, create the directory
+`~/.nowledge-mem/bridge-hooks` and an empty file for each feature you want:
+
+- `muse-code-prepare`: allow the separately approved Muse prepare hook.
+- `minimax-notices`: allow local notice checks and end-of-session cleanup
+  for an existing subscription. This never subscribes or registers a window.
+
+Remove the corresponding file to disable future calls. Unsubscribe before
+disabling MiniMax cleanup. Neither hook grants an Agent identity.
+
 Bridge routes messages to a long-lived Agent identity in an authorized Nowledge Cloud Space. This guide uses the CLI contract in `nmem 0.10.123`.
 
 For Cloud sessions, supported host plugins automatically run bounded (`3.0s`) native session preparation (`bridge session --host=<host> --session-id=<id> prepare --cloud-only`) on session start or first eligible prompt without requiring `NMEM_AGENT_CONTEXT` (opt out with `NMEM_BRIDGE_SESSION_MAILBOX=0`). Local backends (`skipped_local_backend`), missing CLIs, and Cloud accounts where Bridge is disabled (`feature_disabled` without an explicit Context) remain completely silent.
@@ -52,6 +64,7 @@ Resume only that operation on the original connection, Context and Space.
 | Proma Agent | Workspace instructions refreshed by the startup hook |
 | MiMo Code | Optional local message transform hook |
 | MiniMax Code | Optional local SessionStart plugin |
+| Muse Code | Separate hook approval and explicit default-profile opt-in |
 | Paseo, Raft, Multica | Installed hook of the launched child runtime |
 
 Codex and Claude Code use their existing native Bridge paths. Antigravity ships its own Agent-mailbox path. Cursor uses its installed Bridge hook and skill from [Community #1046](https://github.com/nowledge-co/community/pull/1046). An MCP-only host uses `bridge_connect` to inspect an approved role and exact Space, and carries the returned `connection_id` into subsequent Bridge calls. Devin Cloud and DimAgent currently expose transcript hooks in their shipped integrations. Grok Build's shared-package hooks discard passive model context. Craft Agent's command automation callback also drops command stdout.
@@ -116,7 +129,7 @@ untrusted. Native delivery and exact session replies remain separate capabilitie
 | DeepSeek Harness | Eligible `agent/pre-step`, rate limited | No true-end event wired; explicit unsubscribe |
 | Kimi Code | Main user prompt, actual session ID | SessionEnd cleanup |
 | OpenCode, Amp, Alma, Bub, Hermes, Dim, OpenHands, iCode, Kimi Work, MiMo Code | Existing model-facing context/prompt hook; requires actual session ID | No true-end event wired; explicit unsubscribe |
-| MiniMax Code (optional local adapter) | SessionStart correlation and local UserPromptSubmit notices, host ID `minimax` | Best-effort SessionEnd cleanup |
+| MiniMax Code (optional local adapter) | SessionStart correlation and opt-in local UserPromptSubmit notices, host ID `minimax` | Best-effort SessionEnd cleanup |
 | Muse Code | Separately approved preparation and notice hooks at the next main prompt; needs a compatible backend and CLI | Explicit unsubscribe |
 | Proma, Devin CLI | Startup guidance only in this release | Explicit unsubscribe for manually registered sessions |
 | Grok Build, DimAgent, Craft Agent | No model-facing automatic hint consumer | Explicit unsubscribe for manually registered sessions |
