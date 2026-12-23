@@ -1132,11 +1132,15 @@ def main() -> int:
     if mcp_config_installed:
         print(f"- authenticated MCP config ensured in: {CONFIG_FILE}")
     print(
-        "- restart Codex and trust the new or changed Nowledge Mem hooks when prompted"
+        "- restart Codex and review new or changed Nowledge Mem hooks in /hooks"
     )
     print("- hook approval is not verified by setup; enabled does not mean trusted")
     print(
         "- 'plugin contents changed; hook approval required' pauses capture: review the installed plugin source in /hooks"
+    )
+    print(
+        "- Bridge mailbox reminders: review the Nowledge Mem commands in /hooks. "
+        "They run during a turn or on your next prompt. They cannot wake an idle Codex session."
     )
     return 0
 

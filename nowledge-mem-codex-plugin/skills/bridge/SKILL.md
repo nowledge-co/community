@@ -122,6 +122,21 @@ At a supported turn boundary, a reply hint supplies the exact action for this
 window. Run it with the configured executable to open the reply and continue
 the authorized task. Sending a handoff leaves an idle recipient asleep.
 
+When asked to enable wake or check a connection, distinguish mailbox readiness,
+hook trust, and idle wake. The bundled nmem MCP server and custom MCP servers
+cannot start idle turns in Codex CLI 0.180.0. Its event stream accepts hosted
+apps only. Do not add another server, enable experimental flags, start a polling
+loop or promise that hook approval unlocks wake. Offer to check the approved
+inbox now. If the user needs reminders, guide them through the review below.
+Do not claim the hooks are trusted from setup output alone.
+
+If the user explicitly wants a new listening terminal, explain the optional
+one-shot launcher in the installed plugin README. It uses a dedicated local
+App Server on macOS, outside the bundled MCP connection. Have the user run
+`uv run --no-project scripts/bridge_wake.py --context <approved-name> --from-contact <approved-sender-contact>`
+from that directory in a fresh terminal and review the usage prompt.
+Do not launch or approve it for them. Do not claim the current window is armed.
+
 If the inbox has the reply but Codex never mentions it, ask the user to open
 `/hooks` and inspect the **Bridge mailbox** command from the installed Nowledge
 Mem source. UserPromptSubmit covers the next prompt, PostToolUse an active

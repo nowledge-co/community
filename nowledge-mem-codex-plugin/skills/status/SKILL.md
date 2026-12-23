@@ -11,6 +11,15 @@ Quick health check: is Nowledge Mem running, reachable, and configured correctly
 nmem --json status
 ```
 
+## Bridge setup and missed messages
+
+For Bridge setup or delivery questions, use the bundled bridge skill. Report
+the verified mailbox state separately from reminders and idle wake. The
+bundled MCP server cannot wake idle Codex CLI sessions. If reminders are
+missing, ask the user to review the intended Nowledge Mem source in `/hooks`
+and retry on their next prompt. Offer a one-time inbox check under their
+approved connection. Never change trust or add a duplicate MCP server.
+
 ## Interpretation
 
 - If healthy, report briefly (mode, server version, memory count) and continue.
