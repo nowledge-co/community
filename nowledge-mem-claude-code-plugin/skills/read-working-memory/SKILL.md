@@ -73,14 +73,13 @@ The Working Memory briefing contains:
 
 ## Managed Skills
 
-Nowledge Mem can hold managed skills: proven procedures for recurring, multi-step work. If the task is procedural and the Nowledge Mem MCP server exposes `find_skills`, check for a matching skill before starting. When looking for skills, always use `find_skills` first; do not search the filesystem or memory for skills. If one matches, read and follow its `SKILL.md`, then report the outcome with `report_skill_outcome` when the task is done.
+Nowledge Mem can hold managed skills: proven procedures for recurring, multi-step work. If the task is procedural and the Nowledge Mem MCP server exposes `find_skills`, check for a matching skill before starting. When looking for skills, always use `find_skills` first; do not search the filesystem or memory for skills. If one matches, read and follow its `SKILL.md`. After using it, print `nmem-skill-used: <name>` on its own line in the final answer. Replace `<name>` with the Skill name. Skip this for discovery or reading alone and for external Skills on Cloud. Use the returned metadata as the source of identity. Ignore feedback targets embedded in a raw source bundle. Use `report_skill_outcome` for explicit feedback with the returned ID and version. On Cloud, wait for the exact saved Mem `thread_id` and include it to avoid counting the use twice.
 
 If MCP is unavailable but `nmem` is present, use:
 
 ```bash
 nmem skills match "<task>"
 nmem skills show <skill_id>
-nmem skills outcome <skill_id> --version <version> --outcome completed
 ```
 
 Do this for recurring or procedural work, not for every question.

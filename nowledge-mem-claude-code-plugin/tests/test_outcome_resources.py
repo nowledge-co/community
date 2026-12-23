@@ -34,7 +34,10 @@ class OutcomeResources(unittest.TestCase):
         record = {"name": "find_skills", "result": {
             "skills": [{"skill_id": sid, "version": 2}, {"skill_id": "skill_legacy", "version": 3}],
             "owner": {"id": sid, "name": "Owner", "version": 4},
-            "matches": [{"id": sid, "name": "Demo", "version": 5}],
+            "matches": [{"id": sid, "name": "Demo", "version": 5},
+                        {"id": sid, "name": "No version"},
+                        {"skill_id": sid, "version": False},
+                        {"skill_id": sid, "version": 0}],
         }}
         for parser in self.parsers():
             self.assertEqual(parser.extract_skill_outcomes([record]), [(sid, "2"), ("skill_legacy", "3"), (sid, "5")])

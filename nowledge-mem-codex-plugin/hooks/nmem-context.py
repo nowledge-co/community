@@ -59,7 +59,7 @@ before later operations; this startup observation can become stale."""
 DEFAULT_SUBAGENT_CONTEXT_TYPES = frozenset(
     {"planner", "code-reviewer", "architect", "researcher"}
 )
-SKILL_USAGE_GUIDANCE = "After you actually use a Skill, including external Skills, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone."
+SKILL_USAGE_GUIDANCE = "After you actually use a Skill, including external Skills on local Mem, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone. On Cloud, skip external Skills. Follow a managed Skill’s own usage line exactly once."
 ROUTING_GUIDANCE = """## Nowledge Mem routing
 
 Codex local Memory and Nowledge Mem are separate. Treat Codex local Memory as a convenient local hint; use Nowledge Mem as the source for cross-tool context, current Working Memory, exact prior threads, and sourced decisions. For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted Nowledge memory or thread search before concluding. Do not skip that search only because Codex local Memory contains a related summary. Prefer Nowledge MCP tools when available and distill durable new decisions back to Nowledge Mem.

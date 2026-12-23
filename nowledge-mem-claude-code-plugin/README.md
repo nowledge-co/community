@@ -90,7 +90,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 - Context Bundle loaded at session start, resume, clear, fork, and compaction, with a bounded Working Memory fallback and a visible read receipt
 - Bounded Context Bundle injected for selected Claude Code subagent types, with routing-only or no-op behavior for simpler agents
 - Per-turn routing requires a targeted memory or thread search for continuation, review, regression, release, connector, prior-decision, and exact-history work
-- Saved conversations carry actual Skill usage. Search results do not submit grades. Use `report_skill_outcome` for explicit feedback.
+- Saved conversations carry actual Skill usage. Search results do not submit grades. Use `report_skill_outcome` for explicit feedback. On Cloud, wait for the exact saved Mem `thread_id` and include it with the Skill ID and version.
 - Per-turn managed-skills nudge for recurring procedural work (`find_skills` / `nmem skills match`)
 
 **Grok Build lifecycle hooks:**

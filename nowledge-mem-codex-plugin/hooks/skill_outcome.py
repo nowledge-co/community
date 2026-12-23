@@ -243,7 +243,7 @@ def _extract_skill_refs(value: Any, *, skill_list: bool = False) -> list[SkillOu
     found: list[SkillOutcome] = []
     if isinstance(value, dict):
         skill_id = _skill_id(value, skill_list)
-        version = _skill_version(value)
+        version = _skill_version(value, skill_id)
         if skill_id and version:
             found.append((skill_id, version))
         for key, child in value.items():
@@ -292,17 +292,18 @@ def _looks_like_skill_id(value: str, *, allow_uuid: bool = True) -> bool:
         return False
 
 
-def _skill_version(node: dict[str, Any]) -> str:
-    for key in ("version", "skill_version", "skillVersion"):
-        value = node.get(key)
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
+def _skill_version(node: dict[str, Any], skill_id: str) -> str:
     metadata = node.get("metadata")
-    if isinstance(metadata, dict):
-        value = metadata.get("version")
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
-    if _looks_like_skill_record(node):
+    for item in (node, metadata):
+        if not isinstance(item, dict):
+            continue
+        for key in ("version", "skill_version", "skillVersion"):
+            if key in item:
+                value = str(item[key]).strip()
+                if value.isascii() and value.isdecimal() and len(value) <= 10 and 0 < int(value) <= 2147483647:
+                    return value
+                return ""
+    if skill_id.lower().startswith(("skill_", "skill-")) and _looks_like_skill_record(node):
         return "1"
     return ""
 
