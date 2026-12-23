@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.84] - Unreleased
+
+- Remove the experimental Bridge launcher. Use the original host for notifications and session recovery.
+
 ## [0.1.83] - Unreleased
 
 - Add an optional one-shot Bridge listener for a dedicated local Codex CLI terminal.

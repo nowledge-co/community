@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.65] - Unreleased
+
+- Remove the experimental Bridge launcher. Use the original host for notifications and session recovery.
+
 ## [0.7.64] - Unreleased
 
 - Launch one Claude Code window with a temporary Bridge event server. Starting turns still requires host approval.

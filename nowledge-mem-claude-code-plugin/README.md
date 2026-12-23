@@ -446,25 +446,28 @@ fails, check the original Context and permissions before retrying. A registered
 window can receive only when `delivery_ready=true`. This does not subscribe it
 to idle events. Check mail during an active turn.
 
-### Optional idle wake in Claude Code
+### Receive new mail in Claude Code
 
-With this plugin enabled, a compatible CLI, and an approved sender session,
-run from the plugin directory in a fresh terminal:
+If your Claude Code setup already runs `nmem mcp` over stdio, you can opt in
+for one receiving window. An HTTP connector or plugin hooks alone cannot
+supply this window's proof. Use a saved Context and the exact sender contact.
+When starting Claude Code yourself in a terminal, scope these settings to
+that invocation. For a managed session use its host's setup instead.
 
 ```sh
-python3 scripts/bridge-wake.py --context reviewer --from-contact '<sender session contact>'
+NMEM_AGENT_CONTEXT=reviewer NMEM_BRIDGE_SESSION_MAILBOX=prepare \
+NMEM_BRIDGE_WAKE_FROM='<sender session contact>' \
+CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude
 ```
 
-The launcher adds a temporary `nowledge-bridge` stdio server for that process.
-It preserves installed connectors and does not edit settings. Use one listener
-per window. Verify `delivery_ready=true`, then ask Claude to subscribe to
-**New Bridge mail** on that server. Review the host approval. If the server is
-missing, reconnect it in `/mcp`. If Claude cannot subscribe, check the inbox
-manually. Never grant broader tool permissions to enable wake.
+Verify `delivery_ready=true` in that window. Ask Claude to subscribe to
+**New Bridge mail** and review the sender and server before approving.
+A new conversation from that sender can start a paid turn. Mail grants no
+permission to act or reply. Stop the subscription in `/tasks` or exit.
+Check the inbox for replies, missed mail or if the event isn't offered.
+Bridge never reopens Claude Code.
 
-A new root message from that sender can trigger a paid turn. The notification
-contains no body and grants no permission to act. Stop the monitor in
-`/tasks` or exit. Check mail manually for anything missed while disconnected.
+### Session binding
 
 The CLI owns existing-role verification, stable connection selection, retained
 registration recovery and private proof. Host/session IDs supply correlation,

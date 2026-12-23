@@ -12,12 +12,17 @@ a description is a Profile change, not a new Identity or permission grant.
 
 ## Notifications and bounded boundary checks
 
-Bridge stores mail; MCP push and hook notices only announce a change. Adding
-the Mem MCP server does not subscribe this conversation to Bridge events.
-An adapter may subscribe only when the installed client supports it and the
-existing approved mailbox/session binding has been verified. The adapter owns
-subscription setup and reconnection; never invent a session ID, proof or another
-identity to make push work. A tool-only host keeps the ordinary inbox path.
+Keep the original mailbox, Space and session binding. If the receiving host
+offers `bridge.new_mail`, prefer its native subscription after verifying the
+binding and getting user approval for potential paid turns. Connecting alone
+does not subscribe. Only new conversations trigger these events. Check the
+inbox for replies and anything missed while disconnected.
+
+The host owns scheduling. Use an existing authorized host or orchestrator
+action only for the exact conversation when requested. Otherwise, if urgent,
+ask its owner to resume it in the original tool and check the inbox. Never
+guess a launch command, queue a synthetic prompt or start a replacement.
+Do not resend to get attention.
 
 Distinguish the evidence: mailbox prepared, channel connected, notice returned
 to the host, message body opened/received, and work completed. None implies the
@@ -120,7 +125,7 @@ On an older CLI, keep the ordinary role mailbox and check for replies there.
 
 At a supported turn boundary, a reply hint supplies the exact action for this
 window. Run it with the configured executable to open the reply and continue
-the authorized task. Sending a handoff leaves an idle recipient asleep.
+the authorized task.
 
 When asked to enable wake or check a connection, distinguish mailbox readiness,
 hook trust, and idle wake. The bundled nmem MCP server and custom MCP servers
@@ -129,13 +134,6 @@ apps only. Do not add another server, enable experimental flags, start a polling
 loop or promise that hook approval unlocks wake. Offer to check the approved
 inbox now. If the user needs reminders, guide them through the review below.
 Do not claim the hooks are trusted from setup output alone.
-
-If the user explicitly wants a new listening terminal, explain the optional
-one-shot launcher in the installed plugin README. It uses a dedicated local
-App Server on macOS, outside the bundled MCP connection. Have the user run
-`uv run --no-project scripts/bridge_wake.py --context <approved-name> --from-contact <approved-sender-contact>`
-from that directory in a fresh terminal and review the usage prompt.
-Do not launch or approve it for them. Do not claim the current window is armed.
 
 If the inbox has the reply but Codex never mentions it, ask the user to open
 `/hooks` and inspect the **Bridge mailbox** command from the installed Nowledge
