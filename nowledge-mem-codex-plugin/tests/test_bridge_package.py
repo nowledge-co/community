@@ -12,7 +12,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 class BridgePackageTests(unittest.TestCase):
     def test_host_owns_bridge_turns(self):
         self.assertFalse((PLUGIN_ROOT / "scripts/bridge_wake.py").exists())
-        skill = (PLUGIN_ROOT / "skills/bridge/SKILL.md").read_text()
+        skill = (PLUGIN_ROOT / "skills/bridge/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("bridge.new_mail", skill)
         self.assertIn("The host owns scheduling", skill)
 
