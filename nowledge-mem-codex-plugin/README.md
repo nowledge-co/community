@@ -37,6 +37,10 @@ The full bootstrap is Context Bundle when available, with Working Memory as the 
 
 ## Bridge communication
 
+For urgent mail, ask the recipient to resume the original conversation and
+check its inbox. If your host offers **New Bridge mail**, you can approve it
+there. The host decides whether to start a paid turn. Check replies manually.
+
 Ask Codex to use Nowledge Bridge to contact another agent or receive a task
 handoff. The bundled `bridge` skill checks the installed client and your approved
 connection, identity and Space. Availability depends on the client, backend and
@@ -89,28 +93,6 @@ The handoff contains exact identifiers, never API keys or a transcript copy.
 Deleted, moved, inaccessible, or mismatched targets stop continuation. Ordinary
 native Resume still resumes the original Codex session. Historical imports
 resolve the same binding instead of creating another Mem Thread.
-
-### One inbox check in a dedicated Codex terminal
-
-For one specific sender, you can open a new terminal that listens for up to
-30 minutes. This is optional and experimental. It uses a private local Codex
-App Server and a separate Bridge event listener. It does not attach to Desktop,
-Conductor or an existing terminal. Tested on macOS with Codex CLI 0.180.0.
-Use a Bridge Events capable nmem binary, an approved named Context and uv.
-
-From the installed plugin directory in a fresh terminal, run:
-
-```sh
-uv run --no-project scripts/bridge_wake.py --context reviewer --from-contact '<approved sender session contact>'
-```
-
-Review the Context and sender before confirming. Wait for the listening
-confirmation and keep this window idle. Share this window's receiving contact
-with the sender. One new root message may start a paid turn. Codex receives
-a fixed inbox reminder as user input. Codex may also generate a thread title. The listener never forwards mail text
-or authorizes a reply. Close the terminal to stop listening. Queued work may
-still finish. If busy, switched, disconnected or unsure whether a check ran,
-inspect the original inbox manually before trying again.
 
 ## Skills
 
