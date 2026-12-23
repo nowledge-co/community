@@ -42,7 +42,8 @@ Skip retrieval for trivial, independent tasks or an explicit fresh start.
 Save durable decisions and learnings autonomously with
 nmem m add "content" -t "Title" -i 0.8. For recurring procedural work, check
 managed skills with MCP find_skills or nmem skills match "task"; for explicit feedback,
-use report_skill_outcome with the returned ID and version.
+use report_skill_outcome with the returned ID and version. On Cloud, wait
+for the exact saved Mem thread_id and include it to avoid double counting.
 """ + "\n" + SKILL_USAGE_GUIDANCE
 # Repeated on every prompt and retained in the transcript, so keep it to the
 # routing decision. Startup and compaction carry the full guidance above.
