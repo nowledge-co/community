@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.81] - Unreleased
+
+- Opt in to preparing a Vault session mailbox with a named Context at startup. The default remains Cloud-only.
+
 ## [0.1.80] - Unreleased
 
 - MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.

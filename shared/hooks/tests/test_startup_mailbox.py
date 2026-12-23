@@ -208,6 +208,26 @@ class StartupMailboxTests(unittest.TestCase):
                     self.assertFalse(any(args[:2] == ["wm", "read"] for args in calls))
                     self.assertNotIn('"delivery_ready": true', context)
 
+    def test_prepare_named_session(self):
+        for host in ("codex", "claude-code"):
+            for source in ("startup", "resume"):
+                with self.subTest(host=host, source=source):
+                    text, calls = self.invoke(host, prepare_named=True, failure="ready", source=source, backend="local")
+                    self.assertIn("independent working memory", text)
+                    self.assertEqual([a for a in calls if "prepare" in a], [[
+                        "--agent-context=reviewer", "bridge", "session", "--host=" + host,
+                        "--session-id=exact-native", "prepare", "--expected-context-revision=" + "a"*64]])
+                    self.assertIn('"delivery_ready": true', text)
+                    self.assertIn("does not subscribe", text)
+                    self.assertNotIn("private-secret", text)
+            text, calls = self.invoke(host, prepare_named=True, backend="local", failure="timeout")
+            self.assertNotIn("prepare_args", text)
+            self.assertIn("independent working memory", text)
+            for options in ({"named": False}, {"conflict": True}, {"selection_available": False}, {"host_agent_id": "other"}):
+                text, calls = self.invoke(host, prepare_named=True, backend="local", **options)
+                self.assertFalse(any("prepare" in a for a in calls))
+                self.assertNotIn('"delivery_ready": true', text)
+
     def test_automatic_backend_discovery_preserves_existing_local_mailbox(self):
         for legacy_cli in (False, True):
             for host in ("codex", "claude-code"):
@@ -398,7 +418,7 @@ class StartupMailboxTests(unittest.TestCase):
         check_prepare_space_environment=False,
         event="SessionStart", pending_reference=None,
         original_kind=None, pending=True, memory_available=True, cli_available=True,
-        selection_available=True, agent_type="researcher", bundle_mode="old_cli", automatic=False, backend="cloud", legacy_mailbox_ready=False, legacy_cloud_only=False,
+        selection_available=True, agent_type="researcher", bundle_mode="old_cli", automatic=False, backend="cloud", legacy_mailbox_ready=False, legacy_cloud_only=False, prepare_named=False,
     ):
         folder = ROOT / ("nowledge-mem-codex-plugin/hooks" if host == "codex" else "nowledge-mem-claude-code-plugin/scripts")
         script = folder / ("nmem-context.py" if host == "codex" else "nmem-hook-context.py")
@@ -501,7 +521,7 @@ class StartupMailboxTests(unittest.TestCase):
                 if failure != "ready":
                     return subprocess.CompletedProcess(argv, 1, json.dumps({"http_status":503,
                         "error_code":"cloud_bridge_setup_unavailable","detail":"private-secret"}), "private-secret")
-                reply = {"schema_version":1,"state":"prepared","host":host,"native_session_id":"exact-native",
+                reply = {"schema_version":1,"backend":backend,"state":"prepared","host":host,"native_session_id":"exact-native",
                     "context":"reviewer" if named else "automatic-reviewer","selection":selection,"resumed":source=="resume","delivery_ready":True,
                     "receiving_capability":{"protocol_version":2,"receive_mode":"auto","recovery_owner":"server"},
                     "registration":{"address":{"schema_version":2,"scope":selection["scope"],"agent":selection["address"],
@@ -543,7 +563,9 @@ class StartupMailboxTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             (Path(directory) / "memory.md").write_text("legacy Default briefing", encoding="utf-8")
             env = {"CODEX_HOME": directory, "NMEM_BRIDGE_SESSION_MAILBOX": "auto" if automatic else ("1" if native or mailbox_opt_in else "0"), "NMEM_AI_NOW_HOME": directory}
-            if automatic is None:
+            if prepare_named:
+                env["NMEM_BRIDGE_SESSION_MAILBOX"] = "prepare"
+            elif automatic is None:
                 env.pop("NMEM_BRIDGE_SESSION_MAILBOX")
             if named:
                 env["NMEM_AGENT_CONTEXT"] = "reviewer"

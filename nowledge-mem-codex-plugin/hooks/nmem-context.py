@@ -502,8 +502,9 @@ def main(payload: dict[str, Any] | None = None) -> int:
                 run_result=_run_nmem_outcome, validate_selection=_typed_selection,
                 expected_context=scope.get("context") if scope else None)
         observation = (_session_mailbox_observation(payload, expected_context=scope.get("context") if scope else None)
-                       if session_mode else (None if automatic and automatic.get("backend") != "local"
-                           and automatic.get("phase") != "preflight"
+                       if session_mode else (None if os.environ.get("NMEM_BRIDGE_SESSION_MAILBOX") == "prepare"
+                           or (automatic and automatic.get("backend") != "local"
+                               and automatic.get("phase") != "preflight")
                            else _mailbox_observation(timeout_seconds=max(0, mailbox_deadline - time.monotonic()))))
         if startup_context:
             context_parts.extend(["## Current Nowledge context", startup_context])

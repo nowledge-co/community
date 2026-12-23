@@ -320,7 +320,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.63",
+      "version": "0.7.64",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -412,7 +412,7 @@
       "name": "Grok Build CLI",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.63",
+      "version": "0.7.64",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
@@ -959,7 +959,7 @@
       "type": "plugin",
       "version": "0.1.79",
       "followWorkspaceRelease": {
-        "version": "0.1.80",
+        "version": "0.1.81",
         "minimumNmemVersion": "0.10.126",
         "marketplaceRef": "codex-workspace"
       },

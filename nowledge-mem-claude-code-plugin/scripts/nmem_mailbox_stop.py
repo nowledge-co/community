@@ -387,7 +387,7 @@ def build_stop_response(
         return _run_json(command(["--json", *args]), deadline)
 
     try:
-        native = env.get("NMEM_BRIDGE_SESSION_MAILBOX") == "1"
+        native = env.get("NMEM_BRIDGE_SESSION_MAILBOX") in ("1", "prepare")
         args = [
             "--agent-context",
             context,

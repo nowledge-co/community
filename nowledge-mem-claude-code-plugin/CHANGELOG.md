@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.64] - Unreleased
+
+- Opt in to preparing a Vault session mailbox with a named Context at startup. The default remains Cloud-only.
+
 ## [0.7.63] - Unreleased
 
 - Stay silent during zero-config automatic Cloud Bridge startup preparation when the connected Cloud account returns `feature_disabled` (preserving diagnostics when `NMEM_AGENT_CONTEXT` is explicitly configured).
