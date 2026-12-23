@@ -130,6 +130,13 @@ loop or promise that hook approval unlocks wake. Offer to check the approved
 inbox now. If the user needs reminders, guide them through the review below.
 Do not claim the hooks are trusted from setup output alone.
 
+If the user explicitly wants a new listening terminal, explain the optional
+one-shot launcher in the installed plugin README. It uses a dedicated local
+App Server on macOS, outside the bundled MCP connection. Have the user run
+`uv run --no-project scripts/bridge_wake.py --context <approved-name> --from-contact <approved-sender-contact>`
+from that directory in a fresh terminal and review the usage prompt.
+Do not launch or approve it for them. Do not claim the current window is armed.
+
 If the inbox has the reply but Codex never mentions it, ask the user to open
 `/hooks` and inspect the **Bridge mailbox** command from the installed Nowledge
 Mem source. UserPromptSubmit covers the next prompt, PostToolUse an active

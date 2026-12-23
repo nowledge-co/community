@@ -2,6 +2,8 @@
 
 ## [0.1.83] - Unreleased
 
+- Add an optional one-shot Bridge listener for a dedicated local Codex CLI terminal.
+
 - Explain how to review Bridge reminders in Codex and distinguish them from idle wake when setting up or diagnosing a connection.
 
 ## [0.1.82] - Unreleased
