@@ -122,6 +122,14 @@ At a supported turn boundary, a reply hint supplies the exact action for this
 window. Run it with the configured executable to open the reply and continue
 the authorized task. Sending a handoff leaves an idle recipient asleep.
 
+When asked to enable wake or check a connection, distinguish mailbox readiness,
+hook trust, and idle wake. The bundled nmem MCP server and custom MCP servers
+cannot start idle turns in Codex CLI 0.180.0. Its event stream accepts hosted
+apps only. Do not add another server, enable experimental flags, start a polling
+loop or promise that hook approval unlocks wake. Offer to check the approved
+inbox now. If the user needs reminders, guide them through the review below.
+Do not claim the hooks are trusted from setup output alone.
+
 If the inbox has the reply but Codex never mentions it, ask the user to open
 `/hooks` and inspect the **Bridge mailbox** command from the installed Nowledge
 Mem source. UserPromptSubmit covers the next prompt, PostToolUse an active

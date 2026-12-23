@@ -1708,6 +1708,9 @@ class InstallHookTests(unittest.TestCase):
                 self.assertTrue((self.module.HOOKS_DIR / "nowledge-mem-mailbox-stop.py").is_file())
                 self.assertIn("enabled does not mean trusted", output.getvalue())
                 self.assertIn("hook approval required", output.getvalue())
+                self.assertIn("Bridge mailbox", output.getvalue())
+                self.assertIn("idle", output.getvalue())
+                self.assertIn("/hooks", output.getvalue())
                 self.assertIn("active plugin hook source: nowledge-mem@nowledge-community", output.getvalue())
                 self.assertNotIn("trusted_hash", self.module.CONFIG_FILE.read_text())
 

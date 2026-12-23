@@ -44,10 +44,17 @@ authorization; this plugin does not grant communication access or wake stopped
 agents. Existing knowledge and capture connections remain separate.
 
 For a particular running session, ask it to prepare this session to receive.
-On a qualified Cloud connection, the skill uses `bridge session` convenience
-commands and the host's exact session arguments. Startup only observes an
-existing Cloud session; ordinary work verifies preparation or inspects the
-server-owned original. No intent files or local operation journal are needed.
+The plugin already includes `nmem mcp` and lifecycle hooks. After updating,
+restart Codex and review the Nowledge Mem commands in `/hooks`. Approved
+hooks can remind you during work or on your next prompt. Codex CLI 0.180.0
+only accepts event subscriptions for hosted apps. Adding a second MCP server
+or approving hooks cannot wake this idle session. Ask “Check my Bridge inbox”
+for a one-time check.
+
+The default `auto` mode prepares qualified Cloud sessions only. To prepare
+a Vault window, start Codex with `NMEM_AGENT_CONTEXT` set to an approved
+Context and `NMEM_BRIDGE_SESSION_MAILBOX=prepare`. Confirm receiving is ready
+before sharing the address. Use `0` to disable automatic session preparation.
 The skill keeps native-session contacts separate from long-lived Agent inboxes;
 the receiver prepares its own entry before the sender or task is known.
 Supported client capabilities and authorization still apply. Packaged guidance
@@ -708,7 +715,7 @@ startup still loads Working Memory and reports registration `selection_required`
 The Agent can choose/refine its identity during later ordinary work under the
 existing account permissions. The startup hook does not create or edit profiles.
 
-Every lifecycle event first probes existing original credentials using the
+In this inspection mode, each lifecycle event first probes existing original credentials using the
 host-provided exact session ID. Only a verified original Local session can be
 revalidated through Local bootstrap. Cloud sessions, resume and compaction
 remain read-only. An unavailable or ambiguous original never permits creating

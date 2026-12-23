@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.83] - Unreleased
+
+- Explain how to review Bridge reminders in Codex and distinguish them from idle wake when setting up or diagnosing a connection.
+
 ## [0.1.82] - Unreleased
 
 - Opt in to preparing a Vault session mailbox with a named Context at startup. The default remains Cloud-only.
