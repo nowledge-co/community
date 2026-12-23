@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.82] - Unreleased
+
+- Opt in to preparing a Vault session mailbox with a named Context at startup. The default remains Cloud-only.
+
 ## [0.1.81] - Unreleased
 
 - Read Stop and SessionEnd JSON as UTF-8 bytes so Windows code pages cannot corrupt workspace paths or inflate events past the 256 KiB limit.

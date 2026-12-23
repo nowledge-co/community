@@ -32,6 +32,16 @@ def main():
     requests, stored = [], {}
 
     class Receiver(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/spaces":
+                return self.send_error(404)
+            payload = json.dumps({"spaces": [{"id": "fixture-only", "name": "fixture-only"}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             requests.append({"path": self.path, "body": body})

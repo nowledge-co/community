@@ -113,10 +113,24 @@ path never selects, recovers, enrolls, claims, acknowledges or sends mail.
 
 With the default `NMEM_BRIDGE_SESSION_MAILBOX=auto` (or an unset variable),
 SessionStart asks the compatible CLI to prepare the actual host session after
-Working Memory has loaded. The backend admits this only for enabled internal
-accounts. The Agent does not run a separate setup/select sequence or copy keys.
+Working Memory has loaded. Automatic preparation defaults to Cloud and requires
+server approval. The Agent does not run a separate setup/select sequence or copy keys.
 `NMEM_BRIDGE_SESSION_MAILBOX=0` disables automatic preparation. The existing
 `=1` adapter below remains available for previously configured contexts.
+
+To prepare a new Vault session, enable Settings → Labs → Nowledge Bridge
+(Enable or Retry). Save an authorized Agent and Space with `nmem agents context select`.
+Start each window with your saved Context name, for example:
+
+```sh
+NMEM_AGENT_CONTEXT=reviewer NMEM_BRIDGE_SESSION_MAILBOX=prepare codex
+```
+
+This opts in on the selected connection, including Vault. Each new window uses
+its own host session ID. Resuming reuses that session's binding. If preparation
+fails, check the original Context and permissions before retrying. A registered
+window can receive only when `delivery_ready=true`. This does not subscribe it
+to idle events. Check mail during an active turn.
 
 The CLI owns existing-role verification, stable connection selection, retained
 registration recovery and private proof. Host/session IDs supply correlation,

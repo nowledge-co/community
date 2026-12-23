@@ -398,7 +398,7 @@ retains bounded deduplication history for resume. The host command timeout is on
 the cache helper also bounds its own scan. `NMEM_NO_MAILBOX_NOTICE=1` disables
 hints; `NMEM_AGENT_CONTEXT` remains an optional debugging filter.
 
-Idle sessions receive OS notification attempts from the Mem application. The
+With default settings, idle sessions receive OS notification attempts from the Mem application. The
 user opens or continues a session; no message wakes an agent, runs a model, or
 executes a host command. Identity mail produces one chooser notice by default.
 Explicit `bridge notices subscribe --host=<host> --session-id=<id>` selects a
@@ -427,10 +427,44 @@ or conflicting explicit scope never falls back to another Space or legacy file.
 
 With the default `NMEM_BRIDGE_SESSION_MAILBOX=auto` (or an unset variable),
 SessionStart asks the compatible CLI to prepare the actual host session after
-Working Memory has loaded. The backend admits this only for enabled internal
-accounts. The Agent does not run a separate setup/select sequence or copy keys.
+Working Memory has loaded. Automatic preparation defaults to Cloud and requires
+server approval. The Agent does not run a separate setup/select sequence or copy keys.
 `NMEM_BRIDGE_SESSION_MAILBOX=0` disables automatic preparation. The existing
 `=1` adapter below remains available for previously configured contexts.
+
+To prepare a new Vault session, enable Settings → Labs → Nowledge Bridge
+(Enable or Retry). Save an authorized Agent and Space with `nmem agents context select`.
+Start each window with your saved Context name, for example:
+
+```sh
+NMEM_AGENT_CONTEXT=reviewer NMEM_BRIDGE_SESSION_MAILBOX=prepare claude
+```
+
+This opts in on the selected connection, including Vault. Each new window uses
+its own host session ID. Resuming reuses that session's binding. If preparation
+fails, check the original Context and permissions before retrying. A registered
+window can receive only when `delivery_ready=true`. This does not subscribe it
+to idle events. Check mail during an active turn.
+
+### Optional idle wake in Claude Code
+
+With this plugin enabled, a compatible CLI, and an approved sender session,
+run from the plugin directory in a fresh terminal:
+
+```sh
+python3 scripts/bridge-wake.py --context reviewer --from-contact '<sender session contact>'
+```
+
+The launcher adds a temporary `nowledge-bridge` stdio server for that process.
+It preserves installed connectors and does not edit settings. Use one listener
+per window. Verify `delivery_ready=true`, then ask Claude to subscribe to
+**New Bridge mail** on that server. Review the host approval. If the server is
+missing, reconnect it in `/mcp`. If Claude cannot subscribe, check the inbox
+manually. Never grant broader tool permissions to enable wake.
+
+A new root message from that sender can trigger a paid turn. The notification
+contains no body and grants no permission to act. Stop the monitor in
+`/tasks` or exit. Check mail manually for anything missed while disconnected.
 
 The CLI owns existing-role verification, stable connection selection, retained
 registration recovery and private proof. Host/session IDs supply correlation,

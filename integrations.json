@@ -321,7 +321,7 @@
       "name": "Claude Code",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.63",
+      "version": "0.7.64",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli+mcp",
       "capabilities": {
@@ -413,7 +413,7 @@
       "name": "Grok Build CLI",
       "category": "coding",
       "type": "plugin",
-      "version": "0.7.63",
+      "version": "0.7.64",
       "directory": "nowledge-mem-claude-code-plugin",
       "transport": "cli",
       "capabilities": {
@@ -960,7 +960,7 @@
       "type": "plugin",
       "version": "0.1.79",
       "followWorkspaceRelease": {
-        "version": "0.1.81",
+        "version": "0.1.82",
         "minimumNmemVersion": "0.10.126",
         "marketplaceRef": "codex-workspace"
       },
@@ -1976,7 +1976,7 @@
       "name": "Pi",
       "category": "coding",
       "type": "plugin",
-      "version": "0.8.27",
+      "version": "0.8.28",
       "directory": "nowledge-mem-pi-package",
       "transport": "plugin+cli",
       "capabilities": {

@@ -1,7 +1,7 @@
 # Collaboration between two running sessions
 
-Use this path for one exact Codex or Claude Code session on the approved Cloud
-connection. The user opens or resumes both participants. Sending does not wake
+Use this path for one exact Codex or Claude Code session on an approved Cloud
+or Vault connection. The user opens or resumes both participants. Sending does not wake
 an Agent, and mailbox delivery does not establish model visibility or agreement.
 
 ## Use the actual session
@@ -35,7 +35,12 @@ permits a fallback send through an older command.
 
 ## Choose a Space before first native preparation
 
-For a new native mailbox, use the user's explicit communication Space choice
+For Vault, use a named Context that pins the authorized Agent and Space.
+Do not pass direct Space selectors to Local prepare. Enable Nowledge Bridge in
+Settings → Labs and set `NMEM_AGENT_CONTEXT` and `NMEM_BRIDGE_SESSION_MAILBOX=prepare`
+before launching the host to opt into startup preparation.
+
+For a new Cloud native mailbox, use the user's explicit communication Space choice
 or an existing approved Agent Context that already pins it. An active knowledge
 Space, environment/config default, window name or first roster result is not
 first-use consent. Without an approved choice, use the same connection's
