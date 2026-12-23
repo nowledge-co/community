@@ -1,9 +1,7 @@
-"""Extract Nowledge Mem managed-skill use from host transcripts.
+"""Read Skill references for callers inspecting structured discovery results.
 
-The extractor is deliberately conservative: it only reports structured
-`find_skills` tool results with skill-style ids. Missing versions default to
-version 1 for matching skill records. It does not regex free-form assistant
-text, so normal conversation cannot create false skill outcome records.
+The historical extract_skill_outcomes API returns candidates only. Discovery
+does not prove invocation or success. Stop hooks leave accounting to capture.
 """
 
 from __future__ import annotations
@@ -12,6 +10,7 @@ import json
 import os
 import sys
 import time
+from uuid import UUID
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -25,6 +24,8 @@ _RESULT_KEYS = (
     "content",
     "data",
     "tool_result",
+    "structuredContent",
+    "structured_content",
 )
 _CALL_ID_KEYS = (
     "id",
@@ -166,23 +167,6 @@ def extract_skill_outcomes_from_file(path: str | None, heartbeat=None) -> list[S
     return list(found)
 
 
-def build_outcome_args(
-    skill_id: str,
-    version: str,
-    *,
-    outcome: str = "completed",
-) -> list[str]:
-    return [
-        "skills",
-        "outcome",
-        skill_id,
-        "--version",
-        version,
-        "--outcome",
-        outcome,
-    ]
-
-
 def _walk(value: Any) -> Iterable[Any]:
     yield value
     if isinstance(value, dict):
@@ -198,15 +182,16 @@ def _is_find_skills_node(node: dict[str, Any]) -> bool:
     if not name:
         return False
     normalized = _normalize_name(name)
-    if "find_skills" not in normalized:
+    server = _normalize_name(_server_name(node))
+    if server and server not in {"nowledge_mem", "nowledgemem"}:
         return False
-    server = _normalize_name(_server_name(node) or "")
-    return (
-        normalized == "find_skills"
-        or normalized.endswith("_find_skills")
-        or "nowledge" in normalized
-        or server in {"nowledge_mem", "nowledgemem"}
-    )
+    return normalized in {
+        "find_skills",
+        "mcp__nowledge_mem__find_skills",
+        "mcp__nowledgemem__find_skills",
+        "nowledge_mem_find_skills",
+        "nowledgemem_find_skills",
+    }
 
 
 def _tool_name(node: dict[str, Any]) -> str:
@@ -253,22 +238,28 @@ def _result_payload(node: dict[str, Any]) -> list[Any]:
     return payloads or [node]
 
 
-def _extract_skill_refs(value: Any) -> list[SkillOutcome]:
+def _extract_skill_refs(value: Any, *, skill_list: bool = False) -> list[SkillOutcome]:
     parsed = _parse_json_text(value) if isinstance(value, str) else None
     if parsed is not None:
-        return _extract_skill_refs(parsed)
+        return _extract_skill_refs(parsed, skill_list=skill_list)
 
     found: list[SkillOutcome] = []
     if isinstance(value, dict):
-        skill_id = _skill_id(value)
-        version = _skill_version(value)
+        skill_id = _skill_id(value, skill_list)
+        version = _skill_version(value, skill_id)
         if skill_id and version:
             found.append((skill_id, version))
-        for child in value.values():
-            found.extend(_extract_skill_refs(child))
+        # Descend only through result envelopes. A match's provenance,
+        # owner or examples can reference completely different Skills.
+        if not skill_list and not skill_id:
+            for key, child in value.items():
+                if key in {"skills", "matches"}:
+                    found.extend(_extract_skill_refs(child, skill_list=True))
+                elif key in _RESULT_KEYS or key in {"text", "Ok"}:
+                    found.extend(_extract_skill_refs(child))
     elif isinstance(value, list):
         for child in value:
-            found.extend(_extract_skill_refs(child))
+            found.extend(_extract_skill_refs(child, skill_list=skill_list))
     return found
 
 
@@ -282,7 +273,7 @@ def _parse_json_text(value: str) -> Any | None:
         return None
 
 
-def _skill_id(node: dict[str, Any]) -> str:
+def _skill_id(node: dict[str, Any], skill_list: bool) -> str:
     for key in ("skill_id", "skillId"):
         value = node.get(key)
         if isinstance(value, str) and value.strip() and _looks_like_skill_id(value):
@@ -291,29 +282,37 @@ def _skill_id(node: dict[str, Any]) -> str:
     if (
         isinstance(value, str)
         and value.strip()
-        and _looks_like_skill_id(value)
+        and _looks_like_skill_id(value, allow_uuid=skill_list)
         and _looks_like_skill_record(node)
     ):
         return value.strip()
     return ""
 
 
-def _looks_like_skill_id(value: str) -> bool:
+def _looks_like_skill_id(value: str, *, allow_uuid: bool = True) -> bool:
     normalized = value.strip().lower()
-    return normalized.startswith("skill_") or normalized.startswith("skill-")
+    if normalized.startswith(("skill_", "skill-")):
+        return True
+    if not allow_uuid or len(normalized) != 36:
+        return False
+    try:
+        return str(UUID(normalized)) == normalized
+    except ValueError:
+        return False
 
 
-def _skill_version(node: dict[str, Any]) -> str:
-    for key in ("version", "skill_version", "skillVersion"):
-        value = node.get(key)
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
+def _skill_version(node: dict[str, Any], skill_id: str) -> str:
     metadata = node.get("metadata")
-    if isinstance(metadata, dict):
-        value = metadata.get("version")
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
-    if _looks_like_skill_record(node):
+    for item in (node, metadata):
+        if not isinstance(item, dict):
+            continue
+        for key in ("version", "skill_version", "skillVersion"):
+            if key in item:
+                value = str(item[key]).strip()
+                if value.isascii() and value.isdecimal() and len(value) <= 10 and 0 < int(value) <= 2147483647:
+                    return value
+                return ""
+    if skill_id.lower().startswith(("skill_", "skill-")) and _looks_like_skill_record(node):
         return "1"
     return ""
 

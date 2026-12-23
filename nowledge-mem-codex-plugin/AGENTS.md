@@ -146,7 +146,7 @@ For saved documents (files, web pages, notes in Artifacts), use `artifact_search
 
 ## Skills
 
-Nowledge Mem can hold managed skills: proven procedures for the user's recurring, multi-step work. Once connected (`nmem skills connect --host codex`), they load as native Codex skills, so use them like any other skill when one fits. When looking for skills, always use `find_skills` first if MCP is available; do not search the filesystem or memory for skills. If MCP is unavailable, use `nmem skills match`. After using one, report how it went with `report_skill_outcome` (or `nmem skills outcome <id>`). Best-effort: don't force a skill onto a task it doesn't fit, and don't check for every question.
+Nowledge Mem can hold managed skills: proven procedures for the user's recurring, multi-step work. Once connected (`nmem skills connect codex`), they load as native Codex skills, so use them like any other skill when one fits. When looking for skills, always use `find_skills` first if MCP is available; do not search the filesystem or memory for skills. If MCP is unavailable, use `nmem skills match`. After you actually use a Skill, including external Skills on local Mem, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone. On Cloud, skip external Skills. Follow a managed Skill’s own usage line exactly once. For explicit feedback, use `report_skill_outcome` with the exact returned ID and version. On Cloud, wait for the exact saved Mem `thread_id` and include it to avoid counting the use twice. Best-effort: don't force a skill onto a task it doesn't fit, and don't check for every question.
 
 ## Distill
 

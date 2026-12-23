@@ -59,12 +59,13 @@ before later operations; this startup observation can become stale."""
 DEFAULT_SUBAGENT_CONTEXT_TYPES = frozenset(
     {"planner", "code-reviewer", "architect", "researcher"}
 )
+SKILL_USAGE_GUIDANCE = "After you actually use a Skill, including external Skills on local Mem, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone. On Cloud, skip external Skills. Follow a managed Skill’s own usage line exactly once."
 ROUTING_GUIDANCE = """## Nowledge Mem routing
 
 Codex local Memory and Nowledge Mem are separate. Treat Codex local Memory as a convenient local hint; use Nowledge Mem as the source for cross-tool context, current Working Memory, exact prior threads, and sourced decisions. For continuation, review, regression, release, connector, prior-decision, or exact-history work, run one targeted Nowledge memory or thread search before concluding. Do not skip that search only because Codex local Memory contains a related summary. Prefer Nowledge MCP tools when available and distill durable new decisions back to Nowledge Mem.
-"""
+""" + "\n" + SKILL_USAGE_GUIDANCE
 PROMPT_ROUTING_GUIDANCE = """Codex local Memory is only a local hint. For continuation, review, regression, release, connector, prior-decision, cross-tool, or exact-history work, search Nowledge memory or threads once before concluding; do not let a Codex Memory summary replace that search.
-On Codex Desktop, follow search-memory before CLI Memory searches (local or Cloud). Use its desktop_graph.py helper and include the returned graph reference in the final reply."""
+On Codex Desktop, follow search-memory before CLI Memory searches (local or Cloud). Use its desktop_graph.py helper and include the returned graph reference in the final reply.""" + "\n" + SKILL_USAGE_GUIDANCE
 SUBAGENT_ROUTING_GUIDANCE = """### Isolated subagent boundary
 
 You are working in an isolated subagent context. For continuation or

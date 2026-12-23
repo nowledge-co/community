@@ -30,6 +30,15 @@ def module(monkeypatch, tmp_path):
     return result
 
 
+@pytest.mark.parametrize("event", ["SessionStart", "UserPromptSubmit"])
+def test_usage_requires_application(module, capsys, event):
+    with mock.patch.object(module, "load_context", return_value=module.ContextRead("", "", "timeout")):
+        module.main(event=event)
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "nmem-skill-used: <name>" in context
+    assert "Omit it for discovery or reading alone" in context
+
+
 def test_prompt_routing_survives_missing_cli_without_reloading_context(module, capsys):
     with mock.patch.object(module, "load_context") as read:
         assert module.main(event="UserPromptSubmit") == 0

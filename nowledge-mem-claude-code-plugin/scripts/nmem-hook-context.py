@@ -25,6 +25,7 @@ MAX_RESPONSE_BYTES = 64 * 1024
 COMPACT_GUIDANCE = """Context was compacted. If you discovered important insights,
 save them before continuing:
 nmem m add "<insight>" --title "<short title>" --importance 0.8"""
+SKILL_USAGE_GUIDANCE = "After you actually use a Skill, including external Skills on local Mem, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone. On Cloud, skip external Skills. Follow a managed Skill’s own usage line exactly once."
 ROUTING_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, release,
 connector, prior-decision, cross-tool, or exact-history work, run one targeted
 memory or thread search before concluding. Startup Context Bundle / Working
@@ -40,9 +41,10 @@ Before searching, briefly tell the user what prior context you are looking for.
 Skip retrieval for trivial, independent tasks or an explicit fresh start.
 Save durable decisions and learnings autonomously with
 nmem m add "content" -t "Title" -i 0.8. For recurring procedural work, check
-managed skills with MCP find_skills or nmem skills match "task"; after using
-one, report with report_skill_outcome or nmem skills outcome <id>.
-"""
+managed skills with MCP find_skills or nmem skills match "task"; for explicit feedback,
+use report_skill_outcome with the returned ID and version. On Cloud, wait
+for the exact saved Mem thread_id and include it to avoid double counting.
+""" + "\n" + SKILL_USAGE_GUIDANCE
 # Repeated on every prompt and retained in the transcript, so keep it to the
 # routing decision. Startup and compaction carry the full guidance above.
 PROMPT_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, release,
@@ -50,7 +52,7 @@ connector, prior-decision, cross-tool, or exact-history work, run one targeted
 nmem memory or thread search before concluding; the startup briefing is
 not a substitute. Keep the configured identity and Space. If retrieval fails,
 say so briefly; do not report a failed search as no matches.
-"""
+""" + "\n" + SKILL_USAGE_GUIDANCE
 # The graph route depends on the host. Claude Code reports how it was started;
 # only Claude Desktop Code offers the inline widget.
 DESKTOP_GRAPH_GUIDANCE = """[Nowledge Mem] Host: Claude Desktop Code. Load

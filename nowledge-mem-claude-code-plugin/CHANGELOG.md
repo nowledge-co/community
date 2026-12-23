@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.66] - Unreleased
+
+- Keep UUID Skill references intact. Stop hooks now leave usage to saved invocation evidence and no longer mark every search match as completed. Explicit feedback remains available.
+
 ## [0.7.65] - Unreleased
 
 - Remove the experimental Bridge launcher. Use the original host for notifications and session recovery.
