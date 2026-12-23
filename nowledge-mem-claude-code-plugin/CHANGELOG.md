@@ -2,6 +2,7 @@
 
 ## [0.7.64] - Unreleased
 
+- Launch one Claude Code window with a temporary Bridge event server. Starting turns still requires host approval.
 - Opt in to preparing a Vault session mailbox with a named Context at startup. The default remains Cloud-only.
 
 ## [0.7.63] - Unreleased
