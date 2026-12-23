@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.29] - Unreleased
+
+- Coalesce busy Bridge mail until Pi settles. Drop the pending wake on abort, disconnect, session switch or stop.
+
 ## [0.8.28] - Unreleased
 
 - Add optional /bridge-wake for the current Pi window using a prepared mailbox and approved sender.
