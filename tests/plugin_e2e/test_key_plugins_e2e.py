@@ -1534,6 +1534,12 @@ def test_registry_updates_target_the_extension_without_replacing_local_copies():
     assert hosts["openclaw"]["updateCommand"] == "openclaw plugins update openclaw-nowledge-mem"
     assert "updateCommand" not in hosts["cursor"]
     assert "rm -rf" not in hosts["cursor"]["command"]
+    # Guide-only prefix consumed by the desktop installer. Do not offer Bash
+    # to a Windows user when automatic setup is unavailable.
+    assert hosts["cursor"].get("windowsCommand", "").startswith("Manual setup:")
+    for host, directory in (("pi", "nowledge-mem-pi-package"), ("openclaw", "nowledge-mem-openclaw-plugin")):
+        readme = (COMMUNITY_ROOT / directory / "README.md").read_text(encoding="utf-8")
+        assert f"\n{hosts[host]['updateCommand']}\n" in readme
     assert hosts["codex-cli"]["updateCommand"] == (
         "codex plugin marketplace upgrade nowledge-community && "
         "codex plugin add nowledge-mem@nowledge-community"

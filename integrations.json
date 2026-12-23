@@ -1593,6 +1593,7 @@
       },
       "install": {
         "command": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && mkdir \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin/.\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
+        "windowsCommand": "Manual setup: follow the Grok Build Desktop (Cursor) guide to install the plugin. Back up local changes before replacing an existing copy, then reload the editor.",
         "detectionHint": "Local Grok Build desktop editor (formerly Cursor), not the grok terminal command",
         "agentGuide": {
           "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Grok Build Desktop (Cursor). Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
