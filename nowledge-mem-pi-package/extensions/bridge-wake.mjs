@@ -11,7 +11,7 @@ const meta = {
   "io.modelcontextprotocol/clientCapabilities": { extensions: { [ext]: {} } },
 };
 
-export function subscribe(session, wake, status, env = process.env, launch = spawn) {
+export function subscribe(session, wake, status, env = process.env, launch = spawn, onStop = () => {}) {
   if (!validBridgeSession(session) || !env.NMEM_BRIDGE_WAKE_FROM || !env.NMEM_AGENT_CONTEXT ||
       env.NMEM_BRIDGE_SESSION_MAILBOX === "0" || env.NMEM_HOST_AGENT_ID !== undefined) {
     status("Set a named context and approved Bridge sender, then prepare this window first.");
@@ -26,6 +26,7 @@ export function subscribe(session, wake, status, env = process.env, launch = spa
   const stop = (failed = false) => {
     if (stopped) return;
     stopped = true;
+    onStop();
     clearTimeout(timer);
     child.stdin.destroy();
     child.kill();
@@ -73,4 +74,22 @@ export function subscribe(session, wake, status, env = process.env, launch = spa
   });
   send("server/discover");
   return () => stop();
+}
+
+// Keep busy mail in the subscription, outside Pi's non-cancellable follow-up queue.
+export function windowWake(session, current, idle, wake) {
+  let pending = false, stopped = false;
+  function settle(aborted) {
+    if (stopped || aborted || current() !== session) {
+      pending = false;
+    } else if (pending && idle()) {
+      pending = false;
+      wake();
+    }
+  }
+  return {
+    mail() { pending = true; settle(false); },
+    settle,
+    stop() { stopped = true; pending = false; },
+  };
 }

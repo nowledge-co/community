@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { subscribe } from "../extensions/bridge-wake.mjs";
+import { subscribe, windowWake } from "../extensions/bridge-wake.mjs";
 
 test("no default subscription without context and approved sender", () => {
   for (const env of [{}, { NMEM_AGENT_CONTEXT: "alpha" }, { NMEM_BRIDGE_WAKE_FROM: "a" }]) {
@@ -38,4 +38,39 @@ test("negotiates once, ignores duplicate deliveries and detaches on switch", () 
   event("two");
   assert.deepEqual(wakes, [[]]);
   assert.ok(child.killed);
+});
+
+test("busy mail waits for idle, coalesces, and can be cancelled before Pi starts a turn", () => {
+  let idle = false, session = "a", turns = 0;
+  const gate = windowWake("a", () => session, () => idle, () => turns++);
+  gate.mail();
+  gate.mail();
+  assert.equal(turns, 0);
+  idle = true;
+  gate.settle(false);
+  gate.settle(false);
+  assert.equal(turns, 1);
+  idle = false;
+  gate.mail();
+  idle = true;
+  gate.settle(true);
+  gate.settle(false);
+  assert.equal(turns, 1);
+  gate.mail();
+  assert.equal(turns, 2);
+  idle = false;
+  gate.mail();
+  session = "b";
+  idle = true;
+  gate.settle(false);
+  session = "a";
+  gate.settle(false);
+  assert.equal(turns, 2);
+  idle = false;
+  gate.mail();
+  gate.stop();
+  idle = true;
+  gate.settle(false);
+  gate.mail();
+  assert.equal(turns, 2);
 });
