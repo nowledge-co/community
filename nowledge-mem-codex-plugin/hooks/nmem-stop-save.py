@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import hashlib
 import io
 import json
@@ -22,7 +21,6 @@ CAPTURE_ATTEMPT_TIMEOUT_SECONDS = 25.0
 MIN_CAPTURE_ATTEMPT_SECONDS = 1.0
 SAVE_RETRY_DELAYS_SECONDS = (0.0, 1.0, 3.0, 6.0)
 CAPTURE_LOCK_STALE_SECONDS = 90
-SKILL_OUTCOME_TIMEOUT_SECONDS = 8.0
 CAPTURE_ENQUEUE_TIMEOUT_SECONDS = 5.0
 # Codex stops SessionEnd hooks after three seconds.
 SESSION_END_ENQUEUE_TIMEOUT_SECONDS = 2.5
@@ -48,9 +46,8 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 try:
-    from skill_outcome import build_outcome_args, extract_skill_outcomes_from_file
+    from skill_outcome import extract_skill_outcomes_from_file  # compatibility for read-only callers
 except Exception:  # pragma: no cover - defensive for partial installs
-    build_outcome_args = None
     extract_skill_outcomes_from_file = None
 
 from nmem_runtime import build_nmem_command as _build_nmem_command
@@ -462,52 +459,6 @@ def _enqueue_outcome(proc: subprocess.CompletedProcess[str]) -> str | None:
     return None
 
 
-def _background_spawn_kwargs() -> dict[str, Any]:
-    kwargs: dict[str, Any] = {
-        "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
-        "close_fds": True,
-    }
-    if sys.platform == "win32":
-        kwargs["creationflags"] = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-            | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-        )
-    else:
-        kwargs["start_new_session"] = True
-    return kwargs
-
-
-def _dispatch_skill_outcomes(payload: dict[str, Any]) -> None:
-    safe_payload = {
-        "session_id": _payload_value(payload, "session_id", "sessionId"),
-        "cwd": _payload_value(payload, "cwd"),
-        "transcript_path": _payload_value(
-            payload,
-            "transcript_path",
-            "transcriptPath",
-        ),
-    }
-    safe_payload = {key: value for key, value in safe_payload.items() if value}
-    if not safe_payload:
-        return
-    encoded = base64.urlsafe_b64encode(
-        json.dumps(safe_payload, separators=(",", ":")).encode("utf-8")
-    ).decode("ascii")
-    command = [
-        sys.executable,
-        str(Path(__file__).resolve()),
-        "--skill-outcome-payload",
-        encoded,
-    ]
-    try:
-        subprocess.Popen(command, **_background_spawn_kwargs())
-    except Exception as exc:
-        _log(f"skill-outcome: background dispatch failed: {exc}")
-
-
 def _run_save(
     nmem: str,
     payload: dict[str, Any],
@@ -535,120 +486,6 @@ def _run_save(
         check=False,
         **_windows_no_window_kwargs(),
     )
-
-
-def _skill_outcome_lock_root(payload: dict[str, Any]) -> Path:
-    return _capture_lock_root(payload) / "skill-outcomes"
-
-
-def _skill_outcome_lock_path(
-    payload: dict[str, Any],
-    skill_id: str,
-    version: str,
-) -> Path:
-    basis = {
-        "host": "codex",
-        "session_id": _payload_value(payload, "session_id", "sessionId") or "",
-        "transcript": _transcript_fingerprint(
-            _payload_value(payload, "transcript_path", "transcriptPath")
-        ),
-        "skill_id": skill_id,
-        "version": version,
-    }
-    encoded = json.dumps(basis, sort_keys=True, separators=(",", ":"))
-    key = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-    return _skill_outcome_lock_root(payload) / f"{key}.reported"
-
-
-def _claim_skill_outcome_report(
-    payload: dict[str, Any],
-    skill_id: str,
-    version: str,
-) -> Path | None:
-    lock_path = _skill_outcome_lock_path(payload, skill_id, version)
-    try:
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        return None
-    except OSError as exc:
-        _log(f"skill-outcome: lock unavailable ({exc}); reporting without guard")
-        return lock_path
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(str(time.time()))
-        handle.write("\n")
-    return lock_path
-
-
-def _release_skill_outcome_claim(lock_path: Path | None) -> None:
-    if lock_path is None:
-        return
-    try:
-        lock_path.unlink()
-    except OSError:
-        pass
-
-
-def _report_skill_outcomes(
-    nmem: str,
-    payload: dict[str, Any],
-    *,
-    deadline: float | None = None,
-) -> None:
-    if extract_skill_outcomes_from_file is None or build_outcome_args is None:
-        _log("skill-outcome: extractor unavailable")
-        return
-    transcript_path = _payload_value(payload, "transcript_path", "transcriptPath")
-    outcomes = extract_skill_outcomes_from_file(transcript_path)
-    if not outcomes:
-        return
-
-    env = _build_env(payload)
-    for skill_id, version in outcomes:
-        remaining = _remaining_seconds(deadline)
-        if remaining is not None and remaining < MIN_CAPTURE_ATTEMPT_SECONDS:
-            _log("skill-outcome: skipped because Stop hook budget is exhausted")
-            return
-        timeout_seconds = (
-            SKILL_OUTCOME_TIMEOUT_SECONDS
-            if remaining is None
-            else min(SKILL_OUTCOME_TIMEOUT_SECONDS, remaining)
-        )
-        lock_path = _claim_skill_outcome_report(payload, skill_id, version)
-        if lock_path is None:
-            continue
-        command = _build_nmem_command(nmem, *build_outcome_args(skill_id, version))
-        try:
-            proc = subprocess.run(
-                command,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout_seconds,
-                check=False,
-                **_windows_no_window_kwargs(),
-            )
-        except subprocess.TimeoutExpired:
-            _release_skill_outcome_claim(lock_path)
-            _log(f"skill-outcome: timed out reporting {skill_id}@{version}")
-            continue
-        except Exception as exc:
-            _release_skill_outcome_claim(lock_path)
-            _log(f"skill-outcome: failed reporting {skill_id}@{version}: {exc}")
-            continue
-
-        if proc.returncode == 0:
-            _log(f"skill-outcome: reported {skill_id}@{version}")
-        else:
-            _release_skill_outcome_claim(lock_path)
-            detail = (proc.stderr or proc.stdout or "").strip()
-            _log(
-                f"skill-outcome: nmem exited {proc.returncode} for "
-                f"{skill_id}@{version}: {detail[:300]}"
-            )
 
 
 def _capture_has_result(stdout: str) -> bool:
@@ -717,24 +554,7 @@ def _looks_like_session_lookup_miss(proc: subprocess.CompletedProcess[str]) -> b
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--event", default="stop", help="Diagnostic event label.")
-    parser.add_argument("--skill-outcome-payload", help=argparse.SUPPRESS)
     args, _ = parser.parse_known_args()
-
-    if args.skill_outcome_payload:
-        try:
-            payload = json.loads(
-                base64.urlsafe_b64decode(args.skill_outcome_payload.encode("ascii"))
-            )
-        except (ValueError, UnicodeError, json.JSONDecodeError):
-            return 0
-        nmem = _nmem_command()
-        if nmem and isinstance(payload, dict):
-            _report_skill_outcomes(
-                nmem,
-                payload,
-                deadline=_deadline_after(CAPTURE_DEADLINE_SECONDS),
-            )
-        return 0
 
     payload = _read_hook_input()
     session_id = _payload_value(payload, "session_id", "sessionId")
@@ -754,9 +574,7 @@ def main() -> int:
     if delegated_originator:
         # Raft owns the real channel/thread boundary. Its long-lived Codex
         # rollout is an execution trace containing inbox control notices and
-        # empty final answers, not a user conversation. Keep skill telemetry,
-        # but never persist that rollout as a Codex Thread.
-        _dispatch_skill_outcomes(payload)
+        # empty final answers, not a user conversation.
         _log(
             "skip: delegated conversation host owns thread capture "
             f"originator={delegated_originator}"
@@ -776,7 +594,6 @@ def main() -> int:
         return 0
     enqueue_outcome = _enqueue_outcome(enqueue_proc)
     if enqueue_outcome:
-        _dispatch_skill_outcomes(payload)
         if enqueue_outcome == "enqueued":
             _log("enqueue: durable capture accepted")
         else:

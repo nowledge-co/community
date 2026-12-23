@@ -49,6 +49,14 @@ class MailboxContextTests(unittest.TestCase):
         self.load = load
         return json.loads(output.getvalue())["hookSpecificOutput"]["additionalContext"], run
 
+    def test_external_skill_usage_guidance(self):
+        for event in ("SessionStart", "UserPromptSubmit", "SubagentStart"):
+            with self.subTest(event=event):
+                context, _ = self.invoke(event)
+                self.assertIn("nmem-skill-used: <name>", context)
+                self.assertIn("including external Skills", context)
+                self.assertIn("actually use", context)
+
     def test_disabled_has_no_mailbox_probe_or_guidance(self):
         context, run = self.invoke()
         run.assert_not_called()

@@ -259,13 +259,13 @@ class HookTests(unittest.TestCase):
         )
         with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
              mock.patch.object(self.module, "_run_enqueue", return_value=enqueued), \
-             mock.patch.object(self.module, "_dispatch_skill_outcomes") as outcomes, \
+             mock.patch.object(self.module.subprocess, "Popen") as outcomes, \
              mock.patch.object(self.module, "_run_save_with_retries") as legacy, \
              mock.patch.object(self.module, "_claim_capture_event") as claim, \
              mock.patch.object(self.module.sys, "stdin", mock.Mock(read=lambda *_: json.dumps(payload))):
             self.assertEqual(self.module.main(), 0)
 
-        outcomes.assert_called_once_with(payload)
+        outcomes.assert_not_called()
         legacy.assert_not_called()
         claim.assert_not_called()
 
@@ -281,7 +281,7 @@ class HookTests(unittest.TestCase):
                 with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
                      mock.patch.object(self.module, "_run_enqueue", return_value=accepted) as enqueue, \
                      mock.patch.object(self.module, "_run_save_with_retries") as legacy, \
-                     mock.patch.object(self.module, "_dispatch_skill_outcomes") as outcomes, \
+                     mock.patch.object(self.module.subprocess, "Popen") as outcomes, \
                      mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))), \
                      mock.patch.object(self.module.sys, "stdout", output):
                     self.assertEqual(self.module._run_entrypoint(), 0)
@@ -295,7 +295,7 @@ class HookTests(unittest.TestCase):
         accepted = mock.Mock(returncode=0, stdout='{"status":"enqueued"}', stderr="")
         with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
              mock.patch.object(self.module, "_run_enqueue", return_value=accepted) as enqueue, \
-             mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
+             mock.patch.object(self.module.subprocess, "Popen"), \
              mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
             self.assertEqual(self.module.main(), 0)
         enqueue.assert_called_once_with("nmem", payload, "stop")
@@ -341,7 +341,7 @@ class HookTests(unittest.TestCase):
                 accepted = mock.Mock(returncode=0, stdout='{"status":"enqueued"}', stderr="")
                 with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
                      mock.patch.object(self.module, "_run_enqueue", return_value=accepted) as enqueue, \
-                     mock.patch.object(self.module, "_dispatch_skill_outcomes"), \
+                     mock.patch.object(self.module.subprocess, "Popen"), \
                      mock.patch.object(self.module.sys, "stdin", io.StringIO(json.dumps(payload))):
                     self.assertEqual(self.module.main(), 0)
                 enqueue.assert_called_once_with("nmem", payload, "stop")
@@ -359,13 +359,13 @@ class HookTests(unittest.TestCase):
         )
         with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
              mock.patch.object(self.module, "_run_enqueue", return_value=skipped), \
-             mock.patch.object(self.module, "_dispatch_skill_outcomes") as outcomes, \
+             mock.patch.object(self.module.subprocess, "Popen") as outcomes, \
              mock.patch.object(self.module, "_run_save_with_retries") as legacy, \
              mock.patch.object(self.module, "_claim_capture_event") as claim, \
              mock.patch.object(self.module.sys, "stdin", mock.Mock(read=lambda *_: json.dumps(payload))):
             self.assertEqual(self.module.main(), 0)
 
-        outcomes.assert_called_once_with(payload)
+        outcomes.assert_not_called()
         legacy.assert_not_called()
         claim.assert_not_called()
 
@@ -386,33 +386,6 @@ class HookTests(unittest.TestCase):
             with self.subTest(returncode=returncode, stdout=stdout):
                 proc = mock.Mock(returncode=returncode, stdout=stdout)
                 self.assertEqual(self.module._enqueue_outcome(proc), expected)
-
-    def test_skill_outcome_dispatch_preserves_nested_hook_identity(self):
-        payload = {
-            "data": {
-                "input": {
-                    "sessionId": "nested-session",
-                    "cwd": "/tmp/nested-project",
-                    "transcriptPath": "/tmp/nested-rollout.jsonl",
-                }
-            }
-        }
-        with mock.patch.object(self.module.subprocess, "Popen") as popen:
-            self.module._dispatch_skill_outcomes(payload)
-
-        command = popen.call_args.args[0]
-        encoded = command[command.index("--skill-outcome-payload") + 1]
-        decoded = json.loads(
-            self.module.base64.urlsafe_b64decode(encoded.encode("ascii")).decode("utf-8")
-        )
-        self.assertEqual(
-            decoded,
-            {
-                "session_id": "nested-session",
-                "cwd": "/tmp/nested-project",
-                "transcript_path": "/tmp/nested-rollout.jsonl",
-            },
-        )
 
     def test_build_save_command_delegates_windows_shim_to_runtime(self):
         nmem = r"C:\Users\jockie\AppData\Local\Nowledge Mem\cli\nmem.CMD"
@@ -673,7 +646,7 @@ class HookTests(unittest.TestCase):
             [],
         )
 
-    def test_report_skill_outcomes_runs_once_per_transcript_skill_version(self):
+    def test_repeated_stops_do_not_grade_search_results(self):
         transcript = self.temp_path / "codex-transcript.jsonl"
         transcript.write_text(
             json.dumps(
@@ -700,27 +673,15 @@ class HookTests(unittest.TestCase):
             "cwd": str(self.temp_path),
             "transcript_path": str(transcript),
         }
-        proc = mock.Mock(returncode=0, stdout="", stderr="")
-
-        with mock.patch.object(self.module.subprocess, "run", return_value=proc) as run:
-            self.module._report_skill_outcomes("/usr/local/bin/nmem", payload)
-            self.module._report_skill_outcomes("/usr/local/bin/nmem", payload)
-
-        self.assertEqual(run.call_count, 1)
-        command = run.call_args.args[0]
-        self.assertEqual(
-            command,
-            [
-                "/usr/local/bin/nmem",
-                "skills",
-                "outcome",
-                "skill-alpha",
-                "--version",
-                "3",
-                "--outcome",
-                "completed",
-            ],
-        )
+        receipt = mock.Mock(returncode=0, stdout='{"status":"enqueued"}')
+        with mock.patch.object(self.module, "_read_hook_input", return_value=payload), \
+             mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
+             mock.patch.object(self.module, "_run_enqueue", return_value=receipt) as enqueue, \
+             mock.patch.object(self.module.subprocess, "Popen") as spawn:
+            for _ in range(2):
+                self.assertEqual(self.module.main(), 0)
+        self.assertEqual(enqueue.call_count, 2)
+        spawn.assert_not_called()
 
     def test_derive_codex_home_from_transcript_path(self):
         transcript = self.temp_path / "sessions" / "2026" / "05" / "02" / "rollout-abc.jsonl"
@@ -762,7 +723,7 @@ class HookTests(unittest.TestCase):
                 )
             )
 
-    def test_main_skips_only_delegated_thread_capture_but_reports_skills(self):
+    def test_main_skips_delegated_capture_and_grading(self):
         transcript = self._write_session_meta("raft-daemon")
         hook_payload = json.dumps(
             {
@@ -774,12 +735,12 @@ class HookTests(unittest.TestCase):
         with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
              mock.patch.object(self.module, "_claim_capture_event", return_value=True), \
              mock.patch.object(self.module, "_run_save_with_retries") as save, \
-             mock.patch.object(self.module, "_dispatch_skill_outcomes") as report, \
+             mock.patch.object(self.module.subprocess, "Popen") as report, \
              mock.patch.object(self.module.sys, "stdin", mock.Mock(read=lambda *_: hook_payload)):
             self.assertEqual(self.module.main(), 0)
 
         save.assert_not_called()
-        report.assert_called_once()
+        report.assert_not_called()
 
     def test_claim_capture_event_suppresses_duplicate_same_transcript_state(self):
         transcript = self.temp_path / "sessions" / "2026" / "05" / "02" / "rollout-abc.jsonl"

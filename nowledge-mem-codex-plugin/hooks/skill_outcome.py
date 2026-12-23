@@ -1,9 +1,7 @@
-"""Extract Nowledge Mem managed-skill use from host transcripts.
+"""Read Skill references for callers inspecting structured discovery results.
 
-The extractor is deliberately conservative: it only reports structured
-`find_skills` tool results with skill-style ids. Missing versions default to
-version 1 for matching skill records. It does not regex free-form assistant
-text, so normal conversation cannot create false skill outcome records.
+The historical extract_skill_outcomes API returns candidates only. Discovery
+does not prove invocation or success. Stop hooks leave accounting to capture.
 """
 
 from __future__ import annotations
@@ -12,6 +10,7 @@ import json
 import os
 import sys
 import time
+from uuid import UUID
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -166,23 +165,6 @@ def extract_skill_outcomes_from_file(path: str | None, heartbeat=None) -> list[S
     return list(found)
 
 
-def build_outcome_args(
-    skill_id: str,
-    version: str,
-    *,
-    outcome: str = "completed",
-) -> list[str]:
-    return [
-        "skills",
-        "outcome",
-        skill_id,
-        "--version",
-        version,
-        "--outcome",
-        outcome,
-    ]
-
-
 def _walk(value: Any) -> Iterable[Any]:
     yield value
     if isinstance(value, dict):
@@ -253,22 +235,22 @@ def _result_payload(node: dict[str, Any]) -> list[Any]:
     return payloads or [node]
 
 
-def _extract_skill_refs(value: Any) -> list[SkillOutcome]:
+def _extract_skill_refs(value: Any, *, skill_list: bool = False) -> list[SkillOutcome]:
     parsed = _parse_json_text(value) if isinstance(value, str) else None
     if parsed is not None:
-        return _extract_skill_refs(parsed)
+        return _extract_skill_refs(parsed, skill_list=skill_list)
 
     found: list[SkillOutcome] = []
     if isinstance(value, dict):
-        skill_id = _skill_id(value)
+        skill_id = _skill_id(value, skill_list)
         version = _skill_version(value)
         if skill_id and version:
             found.append((skill_id, version))
-        for child in value.values():
-            found.extend(_extract_skill_refs(child))
+        for key, child in value.items():
+            found.extend(_extract_skill_refs(child, skill_list=key in {"skills", "matches"}))
     elif isinstance(value, list):
         for child in value:
-            found.extend(_extract_skill_refs(child))
+            found.extend(_extract_skill_refs(child, skill_list=skill_list))
     return found
 
 
@@ -282,7 +264,7 @@ def _parse_json_text(value: str) -> Any | None:
         return None
 
 
-def _skill_id(node: dict[str, Any]) -> str:
+def _skill_id(node: dict[str, Any], skill_list: bool) -> str:
     for key in ("skill_id", "skillId"):
         value = node.get(key)
         if isinstance(value, str) and value.strip() and _looks_like_skill_id(value):
@@ -291,16 +273,23 @@ def _skill_id(node: dict[str, Any]) -> str:
     if (
         isinstance(value, str)
         and value.strip()
-        and _looks_like_skill_id(value)
+        and _looks_like_skill_id(value, allow_uuid=skill_list)
         and _looks_like_skill_record(node)
     ):
         return value.strip()
     return ""
 
 
-def _looks_like_skill_id(value: str) -> bool:
+def _looks_like_skill_id(value: str, *, allow_uuid: bool = True) -> bool:
     normalized = value.strip().lower()
-    return normalized.startswith("skill_") or normalized.startswith("skill-")
+    if normalized.startswith(("skill_", "skill-")):
+        return True
+    if not allow_uuid or len(normalized) != 36:
+        return False
+    try:
+        return str(UUID(normalized)) == normalized
+    except ValueError:
+        return False
 
 
 def _skill_version(node: dict[str, Any]) -> str:

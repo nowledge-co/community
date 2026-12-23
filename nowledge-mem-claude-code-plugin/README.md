@@ -58,7 +58,7 @@ hooks are registered. Grok can load skills from an enabled plugin while
 still blocking hooks from an untrusted plugin, so skill visibility alone is
 not a capture check.
 
-**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Claude Code hooks probe `python`, `py -3`, then `python3`. They prefer Python 3.9 or later and can use Python 3.8 without skill outcome reporting. Grok hooks still need `python3` or `python` on the same machine:
+**Prerequisite:** `nmem` CLI must be in your PATH, or selected with `NMEM_CLI_PATH`. Claude Code hooks probe `python`, `py -3`, then `python3`. They prefer Python 3.9 or later and also support Python 3.8. Grok hooks still need `python3` or `python` on the same machine:
 
 ```bash
 pip install nmem-cli    # or: pipx install nmem-cli
@@ -90,6 +90,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 - Context Bundle loaded at session start, resume, clear, fork, and compaction, with a bounded Working Memory fallback and a visible read receipt
 - Bounded Context Bundle injected for selected Claude Code subagent types, with routing-only or no-op behavior for simpler agents
 - Per-turn routing requires a targeted memory or thread search for continuation, review, regression, release, connector, prior-decision, and exact-history work
+- Saved conversations carry actual Skill usage. Search results do not submit grades. Use `report_skill_outcome` for explicit feedback.
 - Per-turn managed-skills nudge for recurring procedural work (`find_skills` / `nmem skills match`)
 
 **Grok Build lifecycle hooks:**

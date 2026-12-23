@@ -577,7 +577,7 @@ def test_extract_skill_outcomes_ignores_non_skill_style_ids(tmp_path):
     assert nmem_hook_save.extract_skill_outcomes_from_file(str(transcript)) == []
 
 
-def test_report_skill_outcomes_runs_once_per_transcript_skill_version(tmp_path):
+def test_acknowledged_capture_does_not_grade_discovery(tmp_path):
     transcript = tmp_path / "claude-transcript.jsonl"
     transcript.write_text(
         json_line(
@@ -596,24 +596,13 @@ def test_report_skill_outcomes_runs_once_per_transcript_skill_version(tmp_path):
         encoding="utf-8",
     )
     payload = {"session_id": "claude-session", "transcript_path": str(transcript)}
-    proc = CompletedProcess(["nmem"], 0, stdout="", stderr="")
-
-    with patch.dict(os.environ, {"XDG_CACHE_HOME": str(tmp_path / "cache")}), \
-        patch.object(nmem_hook_save, "_run_command", return_value=proc) as run:
-        nmem_hook_save._report_skill_outcomes("/usr/local/bin/nmem", payload)
-        nmem_hook_save._report_skill_outcomes("/usr/local/bin/nmem", payload)
-
-    assert run.call_count == 1
-    assert run.call_args.args[0] == [
-        "/usr/local/bin/nmem",
-        "skills",
-        "outcome",
-        "skill-bravo",
-        "--version",
-        "7",
-        "--outcome",
-        "completed",
-    ]
+    with patch.object(nmem_hook_save, "_wait_for_capture", return_value=("acknowledged", {}, None)), \
+         patch.object(nmem_hook_save, "_record_capture_outcome") as record, \
+         patch.object(nmem_hook_save, "_run_command") as run:
+        for _ in range(2):
+            assert nmem_hook_save._complete_capture("stop", payload, "nmem", "key", None, None) == 0
+        assert record.call_count == 2
+        run.assert_not_called()
 
 
 def json_line(value):
@@ -1275,7 +1264,7 @@ def test_windows_grok_handoff_does_not_duplicate_an_unconfirmed_launch(tmp_path,
     assert record.call_args.args[2] == "unconfirmed"
 
 
-def test_windows_grok_native_ack_reports_skills_without_a_second_capture(tmp_path):
+def test_windows_grok_native_ack_without_grading_or_a_second_capture(tmp_path):
     binary = tmp_path / "nmem.exe"
     original = {"sessionId": "test-session", "transcriptPath": "explicit.jsonl"}
     env = {"GROK_SESSION_ID": "grok", "GROK_PLUGIN_DATA": str(tmp_path)}
@@ -1287,7 +1276,7 @@ def test_windows_grok_native_ack_reports_skills_without_a_second_capture(tmp_pat
          patch.object(nmem_hook_save, "_dispatch_background_capture") as dispatch, \
          patch.object(nmem_hook_save, "_build_command") as legacy, \
          patch.object(nmem_hook_save, "_wait_for_capture") as wait, \
-         patch.object(nmem_hook_save, "_report_skill_outcomes") as report:
+         patch.object(nmem_hook_save, "_run_command") as report:
         spawn.return_value.returncode = 0
         spawn.return_value.communicate.return_value = (
             '{"status":"enqueued","queue_key":"desktop-fixture"}', None,
@@ -1297,15 +1286,12 @@ def test_windows_grok_native_ack_reports_skills_without_a_second_capture(tmp_pat
         report.assert_not_called()
         receipt_only, event = dispatch.call_args.args
         assert nmem_hook_save._background_session_key(original) != nmem_hook_save._background_session_key(receipt_only)
-        assert nmem_hook_save._skill_outcome_lock_path(
-            original, "test-skill", "v1"
-        ) == nmem_hook_save._skill_outcome_lock_path(receipt_only, "test-skill", "v1")
         assert nmem_hook_save.DESKTOP_RECEIPT_KEY not in nmem_hook_save._with_capture_boundary(receipt_only, event)
         wait.return_value = ("acknowledged", {"acknowledgments": [{"thread_id": "grok-test"}]}, None)
         assert nmem_hook_save._capture_payload(event, receipt_only) == 0
         assert wait.call_args.args[0:2] == (str(binary), "desktop-fixture")
         assert record.call_args.args[2] == "saved"
-        report.assert_called_once()
+        report.assert_not_called()
         legacy.assert_not_called()
         assert spawn.call_count == 1
 
@@ -1319,7 +1305,7 @@ def test_windows_grok_pending_ack_never_relaunches_capture_or_reports_skills(tmp
          patch.object(nmem_hook_save, "_wait_for_capture", return_value=("unconfirmed", None, "pending")), \
          patch.object(nmem_hook_save, "_record_capture_outcome"), \
          patch.object(nmem_hook_save, "_build_command") as legacy, \
-         patch.object(nmem_hook_save, "_report_skill_outcomes") as report:
+         patch.object(nmem_hook_save, "_run_command") as report:
         assert nmem_hook_save._capture_payload("session-end", receipt_only) == 0
     legacy.assert_not_called()
     report.assert_not_called()

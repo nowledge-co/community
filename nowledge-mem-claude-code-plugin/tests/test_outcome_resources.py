@@ -29,6 +29,36 @@ class OutcomeResources(unittest.TestCase):
             "nowledge-mem-codex-plugin/hooks/skill_outcome.py",
         )]
 
+    def test_uuid_skill_discovery_is_scoped_and_read_only(self):
+        sid = "12345678-1234-4234-8234-123456789abc"
+        record = {"name": "find_skills", "result": {
+            "skills": [{"skill_id": sid, "version": 2}, {"skill_id": "skill_legacy", "version": 3}],
+            "owner": {"id": sid, "name": "Owner", "version": 4},
+            "matches": [{"id": sid, "name": "Demo", "version": 5}],
+        }}
+        for parser in self.parsers():
+            self.assertEqual(parser.extract_skill_outcomes([record]), [(sid, "2"), ("skill_legacy", "3"), (sid, "5")])
+            self.assertEqual(parser.extract_skill_outcomes([{"role":"assistant",
+                "content":"nmem-skill-used: demo"}]), [])
+
+    def test_stop_does_not_turn_discovery_into_a_grade(self):
+        codex = ROOT / "nowledge-mem-codex-plugin/hooks/nmem-stop-save.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript = Path(tmp) / "session.jsonl"
+            transcript.write_text(json.dumps({"name":"find_skills", "result":{
+                "skill_id":"skill_demo", "version":1}}))
+            payload = {"session_id":"s","transcript_path":str(transcript),"cwd":tmp}
+            with patch.object(sys, "path", [str(codex.parent), *sys.path]):
+                hook = load(codex)
+            receipt = subprocess.CompletedProcess([],0,'{"status":"enqueued"}',"")
+            with patch.object(hook, "_read_hook_input", return_value=payload), \
+                 patch.object(hook, "_nmem_command", return_value="nmem"), \
+                 patch.object(hook, "_run_enqueue", return_value=receipt) as enqueue, \
+                 patch.object(subprocess, "Popen") as spawn:
+                self.assertEqual(hook.main(), 0)
+                enqueue.assert_called_once()
+                spawn.assert_not_called()
+
     def test_large_transcript_does_not_accumulate_records(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "session.jsonl"
@@ -87,22 +117,6 @@ class OutcomeResources(unittest.TestCase):
                         "skill_id": "skill-one", "version": 3}}) + "\n")
             for parser in self.parsers():
                 self.assertEqual(parser.extract_skill_outcomes_from_file(str(path)), [])
-
-    def test_reporting_shares_one_budget_and_heartbeats(self):
-        hook = load(HOOK)
-        now = [0.0]
-        def run(command, timeout):
-            self.assertLessEqual(timeout, 8.0)
-            now[0] += 8.0
-            return subprocess.CompletedProcess(command, 0, "", "")
-        with patch.object(hook.time, "monotonic", side_effect=lambda: now[0]), \
-             patch.object(hook, "extract_skill_outcomes_from_file", return_value=[("skill-one", "1"), ("skill-two", "2")]), \
-             patch.object(hook, "_claim_skill_outcome_report", return_value=Path("unused")), \
-             patch.object(hook, "_run_command", side_effect=run) as command, \
-             patch.object(hook, "_touch_background_worker") as heartbeat:
-            hook._report_skill_outcomes("nmem", {}, heartbeat=heartbeat)
-            self.assertEqual(command.call_count, 1)
-            self.assertEqual(heartbeat.call_count, 1)
 
     def test_rejected_contender_hands_off_after_owner_finishes(self):
         hook = load(HOOK)

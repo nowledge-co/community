@@ -51,7 +51,7 @@ class DescriptorLifecycleTests(unittest.TestCase):
             self.assertEqual(self.stop._transcript_originator(str(transcript)), "codex_cli")
             self.stop._log("descriptor regression")
             self.assertTrue(self.stop._claim_capture_event(payload))
-            self.assertIsNotNone(self.stop._claim_skill_outcome_report(payload, "skill", "1"))
+            self.assertEqual(self.stop.extract_skill_outcomes_from_file(str(transcript)), [])
         self.assertEqual(self.fd_count(), before)
 
     def test_cli_success_failure_and_timeout_release_pipes(self):
@@ -72,25 +72,22 @@ class DescriptorLifecycleTests(unittest.TestCase):
                     ), expected)
                     self.assertEqual(self.fd_count(), before)
 
-    def test_detached_worker_closes_inherited_pipe(self):
+    def test_capture_subprocess_cannot_inherit_parent_pipe(self):
         read_fd, write_fd = os.pipe()
         try:
             os.set_inheritable(write_fd, True)
-            with subprocess.Popen(
-                [sys.executable, "-c", "import time; time.sleep(30)"],
-                **self.stop._background_spawn_kwargs(),
-            ) as worker:
-                try:
-                    os.close(write_fd)
-                    write_fd = None
-                    os.set_blocking(read_fd, False)
-                    # EOF while the worker is alive proves it did not retain this pipe.
-                    self.assertIsNone(worker.poll())
-                    self.assertEqual(os.read(read_fd, 1), b"")
-                finally:
-                    worker.terminate()
-                    worker.wait(timeout=5)
+            script = """
+import os, sys
+try:
+    info = os.fstat(int(sys.argv[1]))
+except OSError:
+    sys.exit(0)
+sys.exit(int(info.st_ino == int(sys.argv[2])))
+"""
+            command = [sys.executable, "-c", script, str(write_fd), str(os.fstat(write_fd).st_ino)]
+            with mock.patch.object(self.stop, "_build_enqueue_command", return_value=command):
+                result = self.stop._run_enqueue("unused", {})
+            self.assertEqual(result.returncode, 0, result.stderr)
         finally:
             os.close(read_fd)
-            if write_fd is not None:
-                os.close(write_fd)
+            os.close(write_fd)
