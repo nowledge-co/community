@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.81] - Unreleased
+
+- Read Stop and SessionEnd JSON as UTF-8 bytes so Windows code pages cannot corrupt workspace paths or inflate events past the 256 KiB limit.
+
 ## [0.1.80] - Unreleased
 
 - MCP follows the current Nowledge Mem connection when a new host session starts. Requires nmem 0.10.126 or later with the `mcp` command.

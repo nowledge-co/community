@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -87,19 +88,32 @@ def _run_entrypoint() -> object:
 
 def _read_hook_input() -> dict[str, Any]:
     global _LAST_HOOK_PAYLOAD
-    raw = sys.stdin.read(MAX_HOOK_INPUT_BYTES + 1)
-    if len(raw.encode("utf-8")) > MAX_HOOK_INPUT_BYTES:
-        _LAST_HOOK_PAYLOAD = {}
-        return {}
-    if not raw.strip():
-        _LAST_HOOK_PAYLOAD = {}
-        return {}
+    # Codex sends UTF-8 over a pipe even when isolated Python on Windows
+    # selects a legacy code page. Bound the original bytes before decoding.
+    _LAST_HOOK_PAYLOAD = {}
+    raw = b""
     try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError:
-        _LAST_HOOK_PAYLOAD = {}
+        if isinstance(sys.stdin, io.TextIOWrapper):
+            raw = sys.stdin.buffer.read(MAX_HOOK_INPUT_BYTES + 1)
+        else:  # Text-only streams supplied by embedded callers.
+            raw = sys.stdin.read(MAX_HOOK_INPUT_BYTES + 1).encode("utf-8")
+        if len(raw) > MAX_HOOK_INPUT_BYTES:
+            _log(f"hook input rejected: oversized bytes_read={len(raw)}")
+            return {}
+        if not raw.strip():
+            _log(f"hook input rejected: empty bytes_read={len(raw)}")
+            return {}
+        payload = json.loads(raw.decode("utf-8"))
+    except UnicodeError:
+        _log(f"hook input rejected: invalid_utf8 bytes_read={len(raw)}")
         return {}
-    _LAST_HOOK_PAYLOAD = payload if isinstance(payload, dict) else {}
+    except json.JSONDecodeError:
+        _log(f"hook input rejected: invalid_json bytes_read={len(raw)}")
+        return {}
+    if not isinstance(payload, dict):
+        _log(f"hook input rejected: not_object bytes_read={len(raw)}")
+        return {}
+    _LAST_HOOK_PAYLOAD = payload
     return _LAST_HOOK_PAYLOAD
 
 
