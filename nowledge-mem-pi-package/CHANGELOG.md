@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.28] - Unreleased
+
+- Add optional /bridge-wake for the current Pi window using a prepared mailbox and approved sender.
+
 ## [0.8.27] - Unreleased
 
 - Use only the native session ID for Bridge operations. Transcript filenames remain available for capture only.

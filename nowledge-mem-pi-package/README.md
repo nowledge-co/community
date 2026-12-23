@@ -217,3 +217,15 @@ Made with care by [Nowledge Labs](https://nowledge-labs.ai)
 Ask Pi “Use Nowledge Bridge to ask my release agent to review this change.” Pi can find the recipient, send from your approved mailbox and reply to the original message. You can also ask it to check for replies.
 
 Set `NMEM_AGENT_CONTEXT` to an approved Cloud Context in the agent process to enable the startup inbox reminder by default (set `NMEM_BRIDGE_INBOX_ON_START=0` to disable). The hook asks the current session to check one inbox page through `nmem bridge` for the exact Space. The agent uses the same CLI and Context to discover contacts, send, open, and reply.
+
+### Wake this Pi window for Bridge mail
+
+Ordinary installs keep checking notices on turns. To opt in, launch Pi with a
+named `NMEM_AGENT_CONTEXT`, `NMEM_BRIDGE_SESSION_MAILBOX=prepare`, and
+`NMEM_BRIDGE_WAKE_FROM` set to the exact Bridge contact you approve. Use a
+native `nmem` executable with Bridge Events support (set `NMEM_CLI_PATH` if
+necessary). Run `/bridge-wake` and wait for the active confirmation. This can
+start a model turn and incur usage. Only a fixed new-mail notice enters Pi.
+Mail does not authorize a reply. Use `/bridge-wake off` to stop. Switching
+sessions or quitting also stops listening. After a disconnect check your
+inbox before restarting. Use only one listener per window.
