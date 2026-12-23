@@ -44,6 +44,29 @@ class OutcomeResources(unittest.TestCase):
             self.assertEqual(parser.extract_skill_outcomes([{"role":"assistant",
                 "content":"nmem-skill-used: demo"}]), [])
 
+    def test_only_nowledge_discovery_records_supply_references(self):
+        sid = "12345678-1234-4234-8234-123456789abc"
+        other = {"id": sid, "name": "Other", "version": 9}
+        result = {"matches": [{"skill_id": sid, "version": 2,
+                               "metadata": {"provenance": {"skill_id": sid, "version": 99},
+                                            "skills": [other]}}]}
+        records = [
+            {"name": "mcp__other__find_skills", "result": {"skills": [other]}},
+            {"server": "other", "tool": "find_skills", "result": {"skills": [other]}},
+            {"name": "mcp__nowledge-mem__find_skills", "id": "call"},
+            {"tool_use_id": "call", "content": [{"type": "text", "text": json.dumps(result)}]},
+            {"tool": "find_skills", "server": "nowledge-mem",
+             "result": {"structuredContent": {"skills": [dict(other, version=3)]}}},
+        ]
+        expected = [(sid, "3"), (sid, "2")]
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "session.jsonl"
+            path.write_text("".join(json.dumps(r) + "\n" for r in records))
+            for parser in self.parsers():
+                with self.subTest(parser=parser.__file__):
+                    self.assertCountEqual(parser.extract_skill_outcomes(records), expected)
+                    self.assertCountEqual(parser.extract_skill_outcomes_from_file(str(path)), expected)
+
     def test_stop_does_not_turn_discovery_into_a_grade(self):
         codex = ROOT / "nowledge-mem-codex-plugin/hooks/nmem-stop-save.py"
         with tempfile.TemporaryDirectory() as tmp:

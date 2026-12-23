@@ -24,6 +24,8 @@ _RESULT_KEYS = (
     "content",
     "data",
     "tool_result",
+    "structuredContent",
+    "structured_content",
 )
 _CALL_ID_KEYS = (
     "id",
@@ -180,15 +182,16 @@ def _is_find_skills_node(node: dict[str, Any]) -> bool:
     if not name:
         return False
     normalized = _normalize_name(name)
-    if "find_skills" not in normalized:
+    server = _normalize_name(_server_name(node))
+    if server and server not in {"nowledge_mem", "nowledgemem"}:
         return False
-    server = _normalize_name(_server_name(node) or "")
-    return (
-        normalized == "find_skills"
-        or normalized.endswith("_find_skills")
-        or "nowledge" in normalized
-        or server in {"nowledge_mem", "nowledgemem"}
-    )
+    return normalized in {
+        "find_skills",
+        "mcp__nowledge_mem__find_skills",
+        "mcp__nowledgemem__find_skills",
+        "nowledge_mem_find_skills",
+        "nowledgemem_find_skills",
+    }
 
 
 def _tool_name(node: dict[str, Any]) -> str:
@@ -246,8 +249,14 @@ def _extract_skill_refs(value: Any, *, skill_list: bool = False) -> list[SkillOu
         version = _skill_version(value, skill_id)
         if skill_id and version:
             found.append((skill_id, version))
-        for key, child in value.items():
-            found.extend(_extract_skill_refs(child, skill_list=key in {"skills", "matches"}))
+        # Descend only through result envelopes. A match's provenance,
+        # owner or examples can reference completely different Skills.
+        if not skill_list and not skill_id:
+            for key, child in value.items():
+                if key in {"skills", "matches"}:
+                    found.extend(_extract_skill_refs(child, skill_list=True))
+                elif key in _RESULT_KEYS or key in {"text", "Ok"}:
+                    found.extend(_extract_skill_refs(child))
     elif isinstance(value, list):
         for child in value:
             found.extend(_extract_skill_refs(child, skill_list=skill_list))
