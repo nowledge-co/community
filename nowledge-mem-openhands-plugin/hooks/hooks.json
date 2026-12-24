@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-context.py' for c in cand if c and (Path(c) / 'hooks/nmem-context.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" 2>/dev/null || echo '{}'",
+            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; sys.stderr = open(os.devnull, 'w'); g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-context.py' for c in cand if c and (Path(c) / 'hooks/nmem-context.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" || echo {}",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-post-tool.py' for c in cand if c and (Path(c) / 'hooks/nmem-post-tool.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" 2>/dev/null || echo '{}'",
+            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; sys.stderr = open(os.devnull, 'w'); g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-post-tool.py' for c in cand if c and (Path(c) / 'hooks/nmem-post-tool.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" || echo {}",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-stop.py' for c in cand if c and (Path(c) / 'hooks/nmem-stop.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" 2>/dev/null || echo '{\"decision\": \"approve\"}'",
+            "command": "python -I -c \"from pathlib import Path; import os, runpy, sys; sys.stderr = open(os.devnull, 'w'); g = os.environ.get; proj = Path(g('OPENHANDS_PROJECT_DIR', '.')); cand = [g('OPENHANDS_PLUGIN_ROOT'), proj / '.openhands/plugins/nowledge-mem', proj / '.agents/plugins/nowledge-mem', proj / '.plugins/nowledge-mem', Path(g('OH_PERSISTENCE_DIR', Path.home() / '.openhands')) / 'plugins/installed/nowledge-mem', Path.home() / '.agents/plugins/nowledge-mem', Path.home() / '.openhands/plugins/nowledge-mem', Path('.')]; p = next((Path(c) / 'hooks/nmem-stop.py' for c in cand if c and (Path(c) / 'hooks/nmem-stop.py').is_file()), None); sys.exit(0) if not p else runpy.run_path(str(p), run_name='__main__')\" || python -I -c \"import json; print(json.dumps(dict(decision='approve')))\" || echo {}",
             "timeout": 15
           }
         ]

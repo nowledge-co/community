@@ -523,6 +523,22 @@ class TestReviewerFindingsDetection:
         assert payload["metadata"].get("space_id") == "project-space"
         assert payload["metadata"].get("agent_id") == "test-agent"
 
+    @pytest.mark.parametrize(("event", "script", "fallback"), [
+        ("UserPromptSubmit", "nmem-context.py", {}),
+        ("PostToolUse", "nmem-post-tool.py", {}),
+        ("Stop", "nmem-stop.py", {"decision": "approve"}),
+    ])
+    def test_hook_failure_is_portable_json(self, tmp_path, event, script, fallback):
+        command = json.loads((PLUGIN_DIR / "hooks/hooks.json").read_text(encoding="utf-8"))["hooks"][event][0]["hooks"][0]["command"]
+        assert "/dev/null" not in command
+        (tmp_path / "hooks").mkdir()
+        (tmp_path / "hooks" / script).write_text("raise RuntimeError('private fixture')", encoding="utf-8")
+        proc = subprocess.run(command, shell=True, cwd=tmp_path, text=True, capture_output=True,
+                              env=dict(os.environ, OPENHANDS_PLUGIN_ROOT=str(tmp_path)), timeout=10)
+        assert proc.returncode == 0
+        assert "private fixture" not in proc.stderr
+        assert json.loads(proc.stdout) == fallback
+
     def test_hook_json_resolves_project_dir_plugin(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         hooks_path = PLUGIN_DIR / "hooks" / "hooks.json"
         hooks_data = json.loads(hooks_path.read_text(encoding="utf-8"))
