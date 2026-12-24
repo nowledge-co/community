@@ -8,7 +8,7 @@ Open-source benchmark for personal memory systems. Evaluates memory retrieval qu
 
 | Dataset | Paper | Questions | Categories |
 |---------|-------|-----------|------------|
-| **LoCoMo** | ACL 2024 | 1,986 | multi-hop, single-hop, temporal, open-domain, adversarial |
+| **LoCoMo** | ACL 2024 | 1,986 | multi-hop, temporal, open-domain, single-hop, adversarial |
 | **LongMemEval** | — | ~500 | single-session, multi-session, temporal-reasoning, knowledge-update |
 
 ## How It Works
@@ -85,7 +85,8 @@ Show dataset statistics without running a benchmark.
 ### Token-F1 (primary)
 Token-level F1 score between prediction and ground truth. Ported from the LoCoMo evaluation code (ACL 2024). Category-specific handling:
 - **Multi-hop**: Mean F1 over comma-split sub-answers
-- **Temporal**: F1 on first semicolon-delimited ground truth part
+- **LoCoMo temporal (2) and single-hop (4)** use the full reference answer.
+- **LoCoMo open-domain (3) and LongMemEval temporal-reasoning** use the first part of the reference answer before a semicolon.
 - **Adversarial**: Binary (1 if prediction correctly abstains)
 
 ### LLM-as-Judge (secondary)
