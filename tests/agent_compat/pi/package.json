@@ -1,1 +1,8 @@
-{"name": "pi-compat", "private": true, "type": "module", "dependencies": {"@earendil-works/pi-coding-agent": "1.11.0"}}
+{
+  "name": "pi-compat",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.11.0"
+  }
+}

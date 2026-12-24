@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from watch import CHANNELS, HOSTS, OBSERVE, digest, read
@@ -54,13 +55,39 @@ def classify(latest, locked):
     return "pass" if latest == "pass" else "suspected-upstream"
 
 
-def report(plan, folder, contracts, previous=None):
+def job_links():
+    """GitHub, not upstream code, supplies the job links and conclusions."""
+    if not os.getenv("GH_TOKEN"):
+        return {}
+    repo = os.environ["GITHUB_REPOSITORY"]
+    run = os.environ["GITHUB_RUN_ID"]
+    try:
+        response = subprocess.check_output(
+            ["gh", "api", f"repos/{repo}/actions/runs/{run}/jobs?per_page=100"],
+            timeout=20,
+        )
+        return {
+            item["name"]: {"conclusion": item["conclusion"], "url": item["html_url"]}
+            for item in json.loads(response)["jobs"]
+            if item["name"].startswith(("probe (", "contracts ("))
+        }
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        return {}
+
+
+def report(plan, folder, contracts, previous=None, jobs=None):
+    jobs = jobs or {}
     fingerprint = digest(plan)
     releases = plan["releases"]
     rows = []
     alerts = []
     if contracts != "success":
-        alerts.append("fixture-suite")
+        failed = [
+            name
+            for name, job in jobs.items()
+            if name.startswith("contracts (") and job["conclusion"] != "success"
+        ]
+        alerts.extend(failed or ["fixture-suite"])
     for host, version in sorted(plan["registry"].items()):
         row = dict(id=host, plugin=version, coverage="unprobed")
         if host in OBSERVE:
@@ -71,6 +98,18 @@ def report(plan, folder, contracts, previous=None):
                 for lane in ("latest", "locked")
             }
             status = classify(**results)
+            if status == "suspected-upstream" and all(
+                releases[p].get("version") == version
+                for p, version in plan["controls"][host].items()
+            ):
+                status = "same-version-divergence"
+            if any(
+                result == "pass"
+                and jobs.get(f"probe ({host}, {lane})", {}).get("conclusion", "success")
+                != "success"
+                for lane, result in results.items()
+            ):
+                status = "incomplete"
             row.update(coverage="host", status=status, **results)
             if status != "pass":
                 alerts.append(f"{host}:{status}")
@@ -101,13 +140,14 @@ def report(plan, folder, contracts, previous=None):
     return dict(
         schema=1,
         plan=plan,
+        jobs=jobs,
         rows=rows,
         contracts=contracts,
         incidents=incidents,
         previous=bool(previous),
         changed=changes,
         recurring=[k for k in incidents if incidents[k] == old.get(k)],
-        cleared=sorted(old.keys() - incidents.keys()),
+        not_repeated=sorted(old.keys() - incidents.keys()),
     )
 
 
@@ -144,7 +184,8 @@ def summary(data):
         "Prior scheduled report: "
         + ("available" if data["previous"] else "unavailable"),
         "Changed sources: " + (", ".join(data["changed"]) or "none observed"),
-        "Cleared: " + (", ".join(data["cleared"]) or "none observed"),
+        "Not repeated (verify recovery): "
+        + (", ".join(data["not_repeated"]) or "none observed"),
         "",
         "### Triage",
     ]
@@ -171,7 +212,11 @@ if __name__ == "__main__":
     except (OSError, ValueError, KeyError):
         previous = None
     result = report(
-        plan, Path("receipts"), os.environ.get("CONTRACTS", "unknown"), previous
+        plan,
+        Path("receipts"),
+        os.environ.get("CONTRACTS", "unknown"),
+        previous,
+        job_links(),
     )
     Path("compatibility-report.json").write_text(json.dumps(result, indent=2))
     print(summary(result))

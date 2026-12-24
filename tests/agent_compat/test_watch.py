@@ -1,4 +1,6 @@
+import errno
 import json
+import smoke
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,6 +13,21 @@ from report import classify, receipt, report, summary
 
 
 class Watch(unittest.TestCase):
+    def test_background_clone_cleanup_does_not_replay_turn(self):
+        with (
+            patch("smoke.tempfile.TemporaryDirectory") as directory,
+            patch("smoke.time.sleep"),
+        ):
+            cleanup = directory.return_value.cleanup
+            cleanup.side_effect = [OSError(errno.ENOTEMPTY, "clone"), None]
+            with self.assertRaisesRegex(AssertionError, "turn"):
+                with smoke.disposable_home():
+                    raise AssertionError("turn")
+            self.assertEqual(cleanup.call_count, 2)
+            cleanup.side_effect = PermissionError()
+            with self.assertRaises(PermissionError), smoke.disposable_home():
+                pass
+
     def test_control(self):
         self.assertEqual(classify("smoke-failed", "pass"), "suspected-upstream")
         self.assertEqual(classify("smoke-failed", "smoke-failed"), "both-failed")
@@ -123,7 +140,8 @@ class Watch(unittest.TestCase):
                 report(plan, folder, "failure", broken)["recurring"], ["fixture-suite"]
             )
             self.assertEqual(
-                report(plan, folder, "success", broken)["cleared"], ["fixture-suite"]
+                report(plan, folder, "success", broken)["not_repeated"],
+                ["fixture-suite"],
             )
             plan["releases"][watch.CHANNELS["pi"]] = dict(version="0.0.0")
             plan["releases"][cli] = dict(error="TimeoutError")

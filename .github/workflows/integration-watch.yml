@@ -90,7 +90,12 @@ jobs:
         with:
           node-version: "24"
       - run: python -m pip install pytest
-      - run: python -m pytest tests/plugin_e2e nowledge-mem-hermes/tests -q
+      - run: python -X utf8 -m pytest tests/plugin_e2e -q -rs
+      - if: "!cancelled()"
+        run: python -X utf8 -m pytest nowledge-mem-hermes/tests -q -rs
+      - if: "!cancelled() && runner.os == 'Windows'"
+        shell: cmd
+        run: powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File nowledge-mem-hermes\tests\test_setup.ps1
       - if: "!cancelled()"
         shell: bash
         run: node --test nowledge-mem-pi-package/tests/*.test.mjs nowledge-mem-openclaw-plugin/tests/session-delta.test.mjs
@@ -126,6 +131,7 @@ jobs:
             gh run download "$prior" -n integration-report -D previous
           fi
       - env:
+          GH_TOKEN: ${{ github.token }}
           PLAN_DIGEST: ${{ needs.freeze.outputs.digest }}
           CONTRACTS: ${{ needs.contracts.result }}
         run: python3 tests/agent_compat/report.py
