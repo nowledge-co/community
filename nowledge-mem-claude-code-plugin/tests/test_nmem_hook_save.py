@@ -1309,3 +1309,53 @@ def test_windows_grok_pending_ack_never_relaunches_capture_or_reports_skills(tmp
         assert nmem_hook_save._capture_payload("session-end", receipt_only) == 0
     legacy.assert_not_called()
     report.assert_not_called()
+
+
+@pytest.mark.parametrize("event", ["stop", "session-end"])
+@pytest.mark.parametrize(
+    "case",
+    ["disabled", "delayed", "existing", "grok", "unknown", "unreadable", "relative", "symlink"],
+)
+def test_explicit_ephemeral_session_only_skips_new_missing_file_capture(tmp_path, event, case):
+    transcript = tmp_path / "session.jsonl"
+    if case == "existing":
+        transcript.write_text("{}\n")
+    elif case == "relative":
+        transcript = Path("session.jsonl")
+    elif case == "symlink":
+        try:
+            transcript.symlink_to(tmp_path / "missing")
+        except OSError:
+            pytest.skip("symlinks unavailable")
+    env = {"CLAUDE_CODE_STARTER_SAVES_NOTHING": "1"}
+    if case == "delayed":
+        env.clear()
+    elif case == "unknown":
+        env["CLAUDE_CODE_STARTER_SAVES_NOTHING"] = "0"
+    elif case == "grok":
+        env["GROK_SESSION_ID"] = "other-host"
+    payload = {"session_id": "session", "transcript_path": str(transcript)}
+    with patch.dict(os.environ, env, clear=True), \
+         patch.object(sys, "argv", ["hook", "--event", event, "--detach"]), \
+         patch.object(nmem_hook_save, "_read_hook_input", return_value=payload), \
+         patch.object(nmem_hook_save, "_try_grok_desktop_capture", return_value=False), \
+         patch.object(nmem_hook_save, "_dispatch_background_capture") as dispatch:
+        if case == "unreadable":
+            with patch.object(Path, "lstat", side_effect=PermissionError):
+                assert nmem_hook_save.main() == 0
+        else:
+            assert nmem_hook_save.main() == 0
+        if case == "disabled":
+            dispatch.assert_not_called()
+        else:
+            dispatch.assert_called_once_with(ANY, event)
+
+
+def test_ephemeral_flag_preserves_already_queued_work():
+    with patch.dict(os.environ, {"CLAUDE_CODE_STARTER_SAVES_NOTHING": "1"}, clear=True), \
+         patch.object(sys, "argv", [
+             "hook", "--event", "stop", "--background-worker", "job", "--lease-token", "lease",
+         ]), \
+         patch.object(nmem_hook_save, "_drain_background_capture", return_value=0) as drain:
+        assert nmem_hook_save.main() == 0
+    drain.assert_called_once_with("job", "stop", "lease")
