@@ -25,7 +25,14 @@ OBSERVE = {
     "omp": "@oh-my-pi/pi-coding-agent",
     "gemini-cli": "@google/gemini-cli",
     "copilot-cli": "@github/copilot",
-    "kimi-code": "pypi:kimi-cli",
+    "kimi-code": "@moonshot-ai/kimi-code",
+    "grok": "@xai-official/grok",
+    "droid": "droid",
+    "codebuddy": "@tencent-ai/codebuddy-code",
+    "google-antigravity": "agy:linux_amd64",
+    "proma": "github:proma-ai/Proma",
+    "icode": "github:openJiuwen-ai/iCode",
+    "craft-agent": "github:craft-ai-agents/craft-agents-oss",
     "langgraph": "pypi:langgraph",
     "bub": "pypi:bub",
     "hermes": "github:NousResearch/hermes-agent",
@@ -55,7 +62,9 @@ def checked(value, pattern=r"[0-9][0-9a-zA-Z.+_-]{0,79}"):
 
 
 def resolve(key, target="latest"):
-    if key.startswith("pypi:"):
+    if key.startswith("agy:"):
+        url = f"https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/{key[4:]}.json"
+    elif key.startswith("pypi:"):
         url = f"https://pypi.org/pypi/{key[5:]}/json"
     elif key.startswith("github:"):
         url = f"https://api.github.com/repos/{key[7:]}/releases/latest"
@@ -63,6 +72,12 @@ def resolve(key, target="latest"):
         url = f"https://registry.npmjs.org/{key}/{target}"
     with urllib.request.urlopen(url, timeout=12) as response:
         data = json.loads(response.read(12_000_000))
+    if key.startswith("agy:"):
+        return dict(
+            url=url,
+            version=checked(data["version"]),
+            sha512=checked(data["sha512"], "[a-f0-9]{128}"),
+        )
     if key.startswith("github:"):
         return dict(
             url=url,
@@ -92,7 +107,7 @@ def lookup(key, target="latest"):
     for attempt in range(2):
         try:
             return resolve(key, target)
-        except (OSError, KeyError, TypeError, ValueError) as error:
+        except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
             if attempt:
                 return {"error": type(error).__name__}
             time.sleep(1)
