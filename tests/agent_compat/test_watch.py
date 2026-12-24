@@ -13,6 +13,61 @@ from report import classify, receipt, report, summary
 
 
 class Watch(unittest.TestCase):
+    def test_pr_routes_by_surface_not_actor(self):
+        for path, host in (
+            ("nowledge-mem-claude-code-plugin/hooks/hooks.json", "claude-code"),
+            (".agents/plugins/marketplace.json", "codex-cli"),
+            ("tests/agent_compat/dsh/package-lock.json", "deepseek-harness"),
+            ("tests/agent_compat/requirements.txt", "openhands"),
+            ("tests/agent_compat/pi/package.json", "pi"),
+            ("tests/agent_compat/probe.js", "opencode"),
+        ):
+            self.assertEqual(watch.affected([path], {}), {host})
+        self.assertEqual(
+            watch.affected(["tests/agent_compat/smoke.py"], {}), set(watch.HOSTS)
+        )
+        deps = dict(
+            watch.baseline("codex-cli"),
+            **watch.baseline("opencode"),
+            **watch.baseline("claude-code"),
+        )
+        files = [
+            "tests/agent_compat/package.json",
+            "tests/agent_compat/package-lock.json",
+        ]
+        for host in ("claude-code", "opencode", "codex-cli"):
+            before = {**deps, watch.HOSTS[host][0]: "0.0.1"}
+            self.assertEqual(watch.affected(files, before), {host})
+        self.assertEqual(
+            watch.affected(files[1:], deps), {"claude-code", "opencode", "codex-cli"}
+        )
+
+    def test_share_only_identical_npm_artifacts(self):
+        host = "deepseek-harness"
+        controls = watch.baseline(host)
+        packages = watch.read(watch.HERE / "dsh/package-lock.json")["packages"]
+        releases = {p: dict(packages["node_modules/" + p]) for p in controls}
+        self.assertTrue(watch.matches_lock(host, controls, releases))
+        releases[watch.HOSTS[host][1]]["integrity"] = "different"
+        self.assertFalse(watch.matches_lock(host, controls, releases))
+        self.assertFalse(
+            watch.matches_lock("openhands", watch.baseline("openhands"), {})
+        )
+
+    def test_pr_is_offline_and_matrix_is_unique(self):
+        with patch("watch.lookup", side_effect=AssertionError("external request")):
+            plan = watch.freeze({"pi"})
+        self.assertEqual(watch.matrix(plan), [{"host": "pi", "lane": "locked"}])
+        with patch("watch.lookup", return_value={"error": "offline"}):
+            plan = watch.freeze()
+        plan["shared"] = ["pi"]
+        lanes = watch.matrix(plan)
+        self.assertEqual(len(lanes), 2 * len(watch.HOSTS) - 1)
+        self.assertNotIn({"host": "pi", "lane": "latest"}, lanes)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = report(plan, Path(tmp), "success")
+            self.assertIn("pi:incomplete", result["incidents"])
+
     def test_job_token_is_only_for_initial_github_request(self):
         with (
             patch.dict("os.environ", GH_TOKEN="fixture"),
@@ -129,6 +184,7 @@ class Watch(unittest.TestCase):
 
         with patch("watch.lookup", side_effect=lookup):
             plan = watch.freeze()
+        plan["shared"] = ["pi"]
         self.assertIn(mock, plan["releases"])
         for host, key in watch.CHANNELS.items():
             plan["releases"][key] = dict(version=plan["registry"][host])
@@ -136,6 +192,8 @@ class Watch(unittest.TestCase):
             folder = Path(tmp)
             for host in watch.HOSTS:
                 for lane in ["latest", "locked"]:
+                    if host == "pi" and lane == "latest":
+                        continue
                     name = host + "-" + lane
                     (folder / name).mkdir()
                     (folder / name / (name + ".json")).write_text(
@@ -151,6 +209,10 @@ class Watch(unittest.TestCase):
                     )
             good = report(plan, folder, "success")
             self.assertFalse(good["incidents"])
+            self.assertIn("same artifact", summary(good))
+            self.assertTrue(
+                next(row for row in good["rows"] if row["id"] == "pi")["reused_control"]
+            )
             self.assertEqual(len(good["rows"]), len(plan["registry"]))
             self.assertNotIn("untrusted", json.dumps(good))
             self.assertIn("No live probe", summary(good))

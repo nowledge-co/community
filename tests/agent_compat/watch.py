@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -134,7 +135,105 @@ def baseline(host):
     return {p: checked(manifest["dependencies"][p]) for p in HOSTS[host]}
 
 
-def freeze():
+def affected(paths, previous):
+    """Only narrow changes with a known owner. Shared fixtures fan out."""
+    registry = read(ROOT / "integrations.json")["integrations"]
+    plugins = {
+        item["directory"]: item["id"] for item in registry if item["id"] in HOSTS
+    }
+    owners = {
+        ".agents/plugins/marketplace.json": "codex-cli",
+        "tests/agent_compat/requirements.txt": "openhands",
+        "tests/agent_compat/sdk.py": "openhands",
+        "tests/agent_compat/probe.js": "opencode",
+    }
+    selected = set()
+    shared = {"claude-code", "codex-cli", "opencode"}
+    for path in paths:
+        root = path.partition("/")[0]
+        if root in plugins:
+            selected.add(plugins[root])
+        elif path in owners:
+            selected.add(owners[path])
+        elif path.startswith("tests/agent_compat/dsh/"):
+            selected.add("deepseek-harness")
+        elif path.startswith("tests/agent_compat/pi/"):
+            selected.add("pi")
+        elif path in (
+            "tests/agent_compat/package.json",
+            "tests/agent_compat/package-lock.json",
+        ):
+            changed = {
+                host
+                for host in shared
+                if any(previous.get(p) != v for p, v in baseline(host).items())
+            }
+            selected.update(changed or shared)
+        elif path.startswith(
+            (
+                "tests/agent_compat/",
+                ".github/workflows/integration-watch",
+                ".github/dependabot",
+                ".agents/skills/integration-watch/",
+            )
+        ):
+            return set(HOSTS)
+    return selected or set(HOSTS)
+
+
+def pr_hosts():
+    # Actions checks out the synthetic merge commit. Compare its actual tree
+    # to parent one, not just the PR's last commit or a bot-controlled title.
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+    paths = git("diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD").split(
+        "\0"
+    )
+    previous = json.loads(git("show", "HEAD^1:tests/agent_compat/package.json"))
+    return affected(paths, previous["dependencies"])
+
+
+def matches_lock(host, control, releases):
+    # The pip control pins a version but not a wheel hash. Never alias it.
+    if host == "openhands":
+        return False
+    locked = read(HERE / DIRS.get(host, "") / "package-lock.json")["packages"]
+    for name, version in control.items():
+        entry = locked["node_modules/" + name]
+        candidate = releases[name]
+        if not (
+            version == entry["version"] == candidate.get("version")
+            and entry["integrity"] == candidate.get("integrity")
+        ):
+            return False
+    return True
+
+
+def matrix(plan):
+    return [
+        {"host": host, "lane": lane}
+        for host in plan["controls"]
+        for lane in (
+            ["locked"]
+            if not plan["releases"] or host in plan["shared"]
+            else ["locked", "latest"]
+        )
+    ]
+
+
+def freeze(selected=None):
+    controls = {
+        host: baseline(host) for host in HOSTS if selected is None or host in selected
+    }
+    if selected is not None:
+        return dict(
+            schema=1,
+            commit=os.getenv("GITHUB_SHA"),
+            controls=controls,
+            releases={},
+            shared=[],
+        )
     registry = read(ROOT / "integrations.json")["integrations"]
     versions = {item["id"]: item.get("version") for item in registry}
     if (
@@ -165,7 +264,12 @@ def freeze():
         commit=os.getenv("GITHUB_SHA"),
         registry=versions,
         releases=releases,
-        controls={host: baseline(host) for host in HOSTS},
+        controls=controls,
+        shared=[
+            host
+            for host, control in controls.items()
+            if matches_lock(host, control, releases)
+        ],
     )
 
 
@@ -174,12 +278,14 @@ def digest(plan):
 
 
 if __name__ == "__main__":
-    plan = freeze()
+    plan = freeze(
+        pr_hosts() if os.getenv("GITHUB_EVENT_NAME") == "pull_request" else None
+    )
     Path("plan.json").write_text(json.dumps(plan, indent=2))
     print(
         "Unavailable:", [key for key, row in plan["releases"].items() if "error" in row]
     )
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            print("hosts=" + json.dumps(list(HOSTS)), file=output)
+            print("matrix=" + json.dumps(matrix(plan)), file=output)
             print("digest=" + digest(plan), file=output)
