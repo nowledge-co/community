@@ -43,3 +43,46 @@ sh dsh/smoke.sh
 Dependabot checks the test manifests daily. Review the CLI and SDK updates and
 the compatibility jobs before merging. Keep the OpenHands baseline independent.
 No release manifest, model key or live Mem account is needed.
+
+## Daily integration watch
+
+`integration-watch.yml` requests 00:17 Singapore time (16:17 UTC on the
+previous date; GitHub may delay or skip schedules). Use Run workflow for an
+extra snapshot. The locked workflow above remains independent.
+
+* Freeze once: read every integration ID, query the sources in watch.py,
+  and record exact direct versions, npm integrity or PyPI wheel hashes.
+  DSH's mock follows the CLI version, not its independent latest tag.
+  GitHub-only observations record a release ID. The seven npm/PyPI channel
+  checks compare published versions with the registry, not installability.
+  Neither ClawHub nor desktop-only stores are certified by these checks.
+* Six Linux host pairs run daily even without a version change. Pi loads the
+  extension with the actual SDK and checks lifecycle handlers and bridge-wake.
+  Other hosts exercise the fixtures above. Both lanes use this checkout's
+  plugin, not necessarily the currently installed public package. Direct
+  versions are frozen; new transitive dependencies, pip dependencies and
+  runner images may move. A latest-only smoke failure is a lead, not proof.
+* Linux, macOS and Windows separately exercise fixture contracts. See job
+  logs for skips. Metadata-only and unprobed rows do not count as host passes.
+  Add a reviewed source to OBSERVE or a probe and pinned control to HOSTS.
+  Do not construct shell commands from integration install instructions.
+* Inspect the job summary and 30-day integration-report artifact, including
+  failed runs. A failed freeze has no report. Scheduled runs compare with
+  the last completed scheduled snapshot when available. Re-run **all** jobs
+  for a fresh plan; do not mix receipts. Triage with the
+  [maintainer skill](../../.agents/skills/integration-watch/SKILL.md).
+  No agent credentials or automatic issue, merge or release permissions.
+
+Replay from the repository root in **separate clean Linux runners** with
+Node 24, Python 3.12 and no credentials. Download frozen-releases from the
+same run to obtain plan.json (or generate a new snapshot with
+`python tests/agent_compat/watch.py`). The probe replaces node_modules and
+can install Python packages; temporary HOME is not a security sandbox.
+
+```sh
+python tests/agent_compat/probe.py codex-cli locked
+# In a second fresh checkout at the same SHA, with the same plan.json:
+python tests/agent_compat/probe.py codex-cli latest
+```
+
+Offline monitor tests: `python -m unittest discover -s tests/agent_compat -p test_watch.py`.
