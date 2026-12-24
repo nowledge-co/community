@@ -13,6 +13,25 @@ from report import classify, receipt, report, summary
 
 
 class Watch(unittest.TestCase):
+    def test_job_token_is_only_for_initial_github_request(self):
+        with (
+            patch.dict("os.environ", GH_TOKEN="fixture"),
+            patch("urllib.request.urlopen") as fetch,
+        ):
+            fetch.side_effect = OSError()
+            for key in (
+                "pi",
+                "pypi:bub",
+                "agy:linux_amd64",
+                "github:NousResearch/hermes-agent",
+            ):
+                with self.assertRaises(OSError):
+                    watch.resolve(key)
+                req = fetch.call_args.args[0]
+                self.assertNotIn("Authorization", req.headers)
+                expected = "Bearer fixture" if key.startswith("github:") else None
+                self.assertEqual(req.get_header("Authorization"), expected)
+
     def test_background_clone_cleanup_does_not_replay_turn(self):
         with (
             patch("smoke.tempfile.TemporaryDirectory") as directory,

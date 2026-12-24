@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import time
+import urllib.error
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
@@ -70,7 +71,14 @@ def resolve(key, target="latest"):
         url = f"https://api.github.com/repos/{key[7:]}/releases/latest"
     else:
         url = f"https://registry.npmjs.org/{key}/{target}"
-    with urllib.request.urlopen(url, timeout=12) as response:
+    request = urllib.request.Request(url)
+    # Shared runners can exhaust GitHub's anonymous IP quota. Do not forward
+    # the job token to registry endpoints or redirected requests.
+    if key.startswith("github:") and os.getenv("GH_TOKEN"):
+        request.add_unredirected_header(
+            "Authorization", "Bearer " + os.environ["GH_TOKEN"]
+        )
+    with urllib.request.urlopen(request, timeout=12) as response:
         data = json.loads(response.read(12_000_000))
     if key.startswith("agy:"):
         return dict(
@@ -109,6 +117,8 @@ def lookup(key, target="latest"):
             return resolve(key, target)
         except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
             if attempt:
+                if isinstance(error, urllib.error.HTTPError):
+                    return {"error": f"HTTP-{error.code}"}
                 return {"error": type(error).__name__}
             time.sleep(1)
 

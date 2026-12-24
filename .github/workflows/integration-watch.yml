@@ -26,6 +26,8 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests/agent_compat -p test_watch.py
       - id: freeze
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 tests/agent_compat/watch.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
