@@ -1,0 +1,149 @@
+name: Integration watch
+
+on:
+  schedule:
+    - cron: "17 16 * * *" # 00:17 Singapore, next day
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/integration-watch.yml"
+      - "tests/agent_compat/**"
+      - ".agents/skills/integration-watch/**"
+
+permissions:
+  contents: read
+
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      hosts: ${{ steps.freeze.outputs.hosts }}
+      digest: ${{ steps.freeze.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests/agent_compat -p test_watch.py
+      - id: freeze
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/agent_compat/watch.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frozen-releases
+          path: plan.json
+          retention-days: 30
+          overwrite: true
+
+  probe:
+    needs: freeze
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        host: ${{ fromJSON(needs.freeze.outputs.hosts) }}
+        lane: [locked, latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: frozen-releases
+      - name: Exercise fixture with disposable profile
+        env:
+          HOST_ID: ${{ matrix.host }}
+          LANE: ${{ matrix.lane }}
+        run: python tests/agent_compat/probe.py "$HOST_ID" "$LANE"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.host }}-${{ matrix.lane }}
+          path: ${{ matrix.host }}-${{ matrix.lane }}.json
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: python -m pip install pytest
+      - run: python -X utf8 -m pytest tests/plugin_e2e -q -rs
+      - if: "!cancelled()"
+        run: python -X utf8 -m pytest nowledge-mem-hermes/tests -q -rs
+      - if: "!cancelled() && runner.os == 'Windows'"
+        shell: cmd
+        run: powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File nowledge-mem-hermes\tests\test_setup.ps1
+      - if: "!cancelled()"
+        shell: bash
+        run: node --test nowledge-mem-pi-package/tests/*.test.mjs nowledge-mem-openclaw-plugin/tests/session-delta.test.mjs
+
+  triage:
+    needs: [freeze, probe, contracts]
+    if: always() && needs.freeze.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: frozen-releases
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true # missing evidence fails the report
+        with:
+          pattern: "*-{locked,latest}"
+          path: receipts
+      - name: Compare with last completed scheduled run, including failures
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prior=$(gh run list --workflow integration-watch.yml --event schedule --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$prior" ]]; then
+            gh run download "$prior" -n integration-report -D previous
+          fi
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_DIGEST: ${{ needs.freeze.outputs.digest }}
+          CONTRACTS: ${{ needs.contracts.result }}
+        run: python3 tests/agent_compat/report.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: integration-report
+          path: compatibility-report.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true

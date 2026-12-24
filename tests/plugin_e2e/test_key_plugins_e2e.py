@@ -289,6 +289,16 @@ def _codex_transcript_meta(transcript: Path) -> dict[str, Any]:
     raise AssertionError(f"no session_meta event found in {transcript}")
 
 
+def _executable(path: Path) -> bool:
+    if os.name != "nt":
+        return bool(path.stat().st_mode & 0o111)
+    # NTFS does not expose the executable bit. Check what Git ships.
+    return subprocess.check_output(
+        ["git", "ls-files", "--stage", "--", path.relative_to(COMMUNITY_ROOT).as_posix()],
+        cwd=COMMUNITY_ROOT,
+    ).startswith(b"100755 ")
+
+
 def test_key_plugin_static_contracts_are_declared():
     registry = _read_json(COMMUNITY_ROOT / "integrations.json")
     registry_by_id = {item["id"]: item for item in registry["integrations"] if item.get("id")}
@@ -726,7 +736,7 @@ def test_key_plugin_static_contracts_are_declared():
     assert "DEFAULT_COMMAND_TIMEOUT_MS = 25_000" in workbuddy_hook_source
     assert "Math.min(configuredTimeout, 18_000)" in workbuddy_hook_source
     assert "Math.min(configuredTimeout, 7_000)" in workbuddy_hook_source
-    assert (WORKBUDDY_PLUGIN / "bin" / "run-node").stat().st_mode & 0o111
+    assert _executable(WORKBUDDY_PLUGIN / "bin" / "run-node")
     assert (WORKBUDDY_PLUGIN / "CHANGELOG.md").exists()
 
     pi_pkg = _read_json(PI_PLUGIN / "package.json")
@@ -981,6 +991,7 @@ def _write_fake_nmem(path: Path) -> None:
     path.chmod(0o755)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="fixture requires a POSIX shebang executable")
 def test_workbuddy_session_start_injects_rendered_context(tmp_path: Path):
     fake_nmem = tmp_path / "nmem path with spaces"
     _write_fake_nmem(fake_nmem)
@@ -1004,6 +1015,7 @@ def test_workbuddy_session_start_injects_rendered_context(tmp_path: Path):
     )
 
 
+@pytest.mark.skipif(os.name == "nt", reason="fixture requires a POSIX shebang executable")
 def test_workbuddy_subagent_stop_syncs_exact_agent_transcript(tmp_path: Path):
     fake_nmem = tmp_path / "nmem"
     _write_fake_nmem(fake_nmem)
@@ -1163,6 +1175,7 @@ def test_kimi_code_hook_installer_preserves_config_on_broken_managed_block(tmp_p
     assert not any(path.name.endswith(".bak") for path in kimi_home.iterdir())
 
 
+@pytest.mark.skipif(os.name == "nt", reason="fixture requires a POSIX shebang executable")
 def test_kimi_code_sync_hook_invokes_nmem_for_session_id(tmp_path: Path):
     kimi_home = tmp_path / ".kimi-code"
     bin_dir = tmp_path / "bin"
@@ -1240,7 +1253,7 @@ def test_pi_npm_bin_target_is_publishable():
     # npm 11 strips bin targets whose relative path starts with "./" during
     # publish normalization, even when the script itself is otherwise valid.
     assert bin_target == "scripts/sync-history.mjs"
-    assert bin_script.stat().st_mode & 0o111
+    assert _executable(bin_script)
     assert bin_script.read_text(encoding="utf-8").startswith("#!/usr/bin/env node\n")
 
 
@@ -2359,6 +2372,7 @@ def test_save_surfaces_do_not_default_omitted_unit_type_to_fact():
     assert "if unit_type:\n            args.extend([\"--unit-type\", unit_type])" in bench_client
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_claude_read_hooks_keep_file_fallback_without_plugin_root(tmp_path):
     hooks = _read_json(CLAUDE_PLUGIN / "hooks" / "hooks.json")["hooks"]
     home = tmp_path / "home"
@@ -3392,6 +3406,7 @@ def _assert_amp_artifacts(xdg_home: Path) -> None:
     assert skill.is_file(), f"skill missing: {skill}"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_amp_install_script_creates_root_entry_bundle_and_skill(tmp_path: Path):
     """First install writes the Amp-discoverable root entry, the bundle it
     re-exports, and the skill, all under the resolved XDG config directory."""
@@ -3400,6 +3415,7 @@ def test_amp_install_script_creates_root_entry_bundle_and_skill(tmp_path: Path):
     _assert_amp_artifacts(tmp_path)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_amp_install_script_is_idempotent(tmp_path: Path):
     """Re-running the script is a safe atomic update: all artifacts survive and
     the root entry content is stable across runs."""
@@ -3417,6 +3433,7 @@ def test_amp_install_script_is_idempotent(tmp_path: Path):
     assert bundle_index.read_text(encoding="utf-8") == bundle_before
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_amp_install_script_keeps_prior_install_when_preflight_fails(tmp_path: Path):
     """A failed pre-flight check must not disturb a prior valid installation:
     the script stages everything before touching the active install, so a
@@ -3449,6 +3466,7 @@ def test_amp_install_script_keeps_prior_install_when_preflight_fails(tmp_path: P
     assert skill.read_text(encoding="utf-8") == skill_before
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_amp_install_script_preserves_prior_install_when_backup_move_fails(tmp_path: Path):
     """A failed backup of the live bundle must not delete it. restore_previous
     only removes/restores artifacts whose backup succeeded, so a failed bundle
@@ -3488,6 +3506,7 @@ def test_amp_install_script_preserves_prior_install_when_backup_move_fails(tmp_p
     assert skill.read_text(encoding="utf-8") == skill_before
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell installer or /bin/sh hook")
 def test_amp_install_script_removes_fresh_partial_install_when_entry_move_fails(tmp_path: Path):
     """If a first install fails after moving the bundle and skill but before
     moving the root entry, rollback removes the new partial install. Amp should

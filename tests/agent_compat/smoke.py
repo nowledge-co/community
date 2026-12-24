@@ -1,5 +1,7 @@
 """Exercise the installed hosts with a disposable home and no inherited credentials."""
 
+from contextlib import contextmanager
+import errno
 import json
 import os
 import shutil
@@ -7,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -182,8 +185,26 @@ def opencode(home, run):
     assert marker.read_text() == "nowledge-mem"
 
 
+@contextmanager
+def disposable_home():
+    # Codex can still be cloning its built-in marketplace after the turn.
+    # Only retry removal; never replay a failed turn or swallow other errors.
+    tmp = tempfile.TemporaryDirectory()
+    try:
+        yield tmp.name
+    finally:
+        for attempt in range(6):
+            try:
+                tmp.cleanup()
+                break
+            except OSError as error:
+                if error.errno != errno.ENOTEMPTY or attempt == 5:
+                    raise
+                time.sleep(0.1 * 2**attempt)
+
+
 def main(host):
-    with tempfile.TemporaryDirectory() as tmp:
+    with disposable_home() as tmp:
         home = Path(tmp).resolve()
         (home / ".codex").mkdir()
         nmem = home / "nmem"

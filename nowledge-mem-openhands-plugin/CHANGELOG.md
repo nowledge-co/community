@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.11] - Unreleased
+
+- Check a Windows queue lock without sending Ctrl+C to a running process.
+- Run all three hooks under Windows cmd without requiring a Unix null device.
+
 ## [0.1.10] - Unreleased
 
 - Added a credential-free stdio setup for nmem 0.10.126+ without changing existing HTTP installations.
