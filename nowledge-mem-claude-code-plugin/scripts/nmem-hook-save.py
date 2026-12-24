@@ -1140,6 +1140,10 @@ def main() -> int:
 
     payload = _with_capture_boundary(_read_hook_input(), args.event)
     if _ephemeral_claude_session(payload, args.event):
+        print(
+            "nowledge-mem: capture skipped because Claude Code session persistence is disabled.",
+            file=sys.stderr,
+        )
         return 0
     if args.detach:
         if _try_grok_desktop_capture(payload, args.event):

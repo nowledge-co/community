@@ -1316,7 +1316,7 @@ def test_windows_grok_pending_ack_never_relaunches_capture_or_reports_skills(tmp
     "case",
     ["disabled", "delayed", "existing", "grok", "unknown", "unreadable", "relative", "symlink"],
 )
-def test_explicit_ephemeral_session_only_skips_new_missing_file_capture(tmp_path, event, case):
+def test_explicit_ephemeral_session_only_skips_new_missing_file_capture(tmp_path, event, case, capsys):
     transcript = tmp_path / "session.jsonl"
     if case == "existing":
         transcript.write_text("{}\n")
@@ -1345,9 +1345,15 @@ def test_explicit_ephemeral_session_only_skips_new_missing_file_capture(tmp_path
                 assert nmem_hook_save.main() == 0
         else:
             assert nmem_hook_save.main() == 0
+        output = capsys.readouterr()
+        assert output.out == ""
         if case == "disabled":
             dispatch.assert_not_called()
+            assert output.err == (
+                "nowledge-mem: capture skipped because Claude Code session persistence is disabled.\n"
+            )
         else:
+            assert output.err == ""
             dispatch.assert_called_once_with(ANY, event)
 
 
