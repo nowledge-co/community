@@ -75,7 +75,7 @@ def _select_prompt(question_type: str, category: int) -> str:
     qt = question_type.lower()
     if category == 5 or "adversarial" in qt or "abstention" in qt:
         return ABSTENTION_JUDGE_PROMPT
-    if category == 3 or "temporal" in qt:
+    if category == 2 or "temporal" in qt:
         return TEMPORAL_JUDGE_PROMPT
     if "update" in qt or "changing" in qt:
         return KNOWLEDGE_UPDATE_JUDGE_PROMPT
