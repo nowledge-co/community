@@ -478,6 +478,19 @@ class TestReviewerFindingsDetection:
         assert len(saved) == 1
         assert next(iter(saved.values()))["session_id"] == "failed-session-1"
 
+    @pytest.mark.skipif(os.name != "nt", reason="Windows process observation")
+    def test_windows_lock_probe_never_signals_owner(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        sys.path.insert(0, str(PLUGIN_DIR / "hooks"))
+        import nmem_shared
+
+        with subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE) as child:
+            with monkeypatch.context() as patch:
+                patch.setattr(os, "kill", lambda *_: pytest.fail("lock probe sent a signal"))
+                assert nmem_shared._is_pid_alive(child.pid)
+                child.communicate(timeout=10)
+                assert child.returncode == 0
+                assert not nmem_shared._is_pid_alive(child.pid)
+
     def test_file_lock_raises_timeout_error(self, tmp_path: Path) -> None:
         sys.path.insert(0, str(PLUGIN_DIR / "hooks"))
         import nmem_shared
@@ -660,6 +673,7 @@ class TestReviewerFindingsDetection:
         # (and nothing sensitive to echo if an assertion prints the env).
         env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT") if k in os.environ}
         env["HOME"] = str(fake_home)
+        env["USERPROFILE"] = str(fake_home)
         env["OPENHANDS_PROJECT_DIR"] = str(proj_dir)
         env["NMEM_APP_DATA"] = str(app_data)
         env["NMEM_API_URL"] = "http://127.0.0.1:9999"
@@ -778,6 +792,7 @@ class TestReviewerFindingsDetection:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
         monkeypatch.setenv("NMEM_APP_DATA", str(tmp_path / "app-data"))
         monkeypatch.setenv("NMEM_CLI_CONFIG_DIR", str(tmp_path / "cfg"))
         dirs = nmem_shared.get_candidate_state_dirs(tmp_path / "proj")
@@ -884,6 +899,7 @@ class TestReviewerFindingsDetection:
 
         env = os.environ.copy()
         env["HOME"] = str(fake_home)
+        env["USERPROFILE"] = str(fake_home)
         env["NMEM_PROMPT_GUIDANCE_ONLY"] = "1"
         env["NMEM_API_URL"] = "http://127.0.0.1:9999"
 
@@ -1045,6 +1061,7 @@ class TestReviewerFindingsDetection:
         fake_home = tmp_path / "home"
         fake_home.mkdir(parents=True)
         monkeypatch.setenv("HOME", str(fake_home))
+        monkeypatch.setenv("USERPROFILE", str(fake_home))
         monkeypatch.setattr(nmem_shared, "is_backend_unreachable", lambda: False)
 
         replayed_payloads: list[dict] = []
