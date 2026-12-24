@@ -44,11 +44,25 @@ Dependabot checks the test manifests daily. Review the CLI and SDK updates and
 the compatibility jobs before merging. Keep the OpenHands baseline independent.
 No release manifest, model key or live Mem account is needed.
 
-## Daily integration watch
+## One compatibility workflow
 
 `integration-watch.yml` requests 00:17 Singapore time (16:17 UTC on the
 previous date; GitHub may delay or skip schedules). Use Run workflow for an
-extra snapshot. The locked workflow above remains independent.
+extra snapshot. Dependabot proposes lock updates; it does not schedule
+host tests. The same runner and fixtures serve both paths:
+
+* On pull requests, test the proposed locks for affected hosts only. A
+  shared harness change selects all six. A shared npm lock-only change
+  selects its three consumers. No latest discovery, platform sweep, or
+  historical report is needed on a PR. A subsequent push to main does not
+  repeat the PR; the daily run covers main, including direct pushes.
+* Scheduled and manual runs exercise the whole inventory. Pi and DSH, like
+  other npm hosts, need only one run when **every direct host dependency**
+  matches the lock by version and integrity. The report marks this as
+  `same artifact` (`reused_control`); the locked receipt must exist and
+  pass. An unhashed pip pin cannot establish this equality.
+
+### Daily and manual evidence
 
 * Freeze once: read every integration ID, query the sources in watch.py,
   and record exact direct versions, npm integrity or PyPI wheel hashes.
@@ -56,7 +70,7 @@ extra snapshot. The locked workflow above remains independent.
   GitHub-only observations record a release ID. The seven npm/PyPI channel
   checks compare published versions with the registry, not installability.
   Neither ClawHub nor desktop-only stores are certified by these checks.
-* Six Linux host pairs run daily even without a version change. Pi loads the
+* Six Linux hosts run daily even without a version change. Pi loads the
   extension with the actual SDK and checks lifecycle handlers and bridge-wake.
   Other hosts exercise the fixtures above. Both lanes use this checkout's
   plugin, not necessarily the currently installed public package. Direct
@@ -75,7 +89,7 @@ extra snapshot. The locked workflow above remains independent.
 
 Replay from the repository root in **separate clean Linux runners** with
 Node 24, Python 3.12 and no credentials. Download frozen-releases from the
-same run to obtain plan.json (or generate a new snapshot with
+same scheduled/manual run to obtain plan.json (or generate a new snapshot with
 `python tests/agent_compat/watch.py`). The probe replaces node_modules and
 can install Python packages; temporary HOME is not a security sandbox.
 

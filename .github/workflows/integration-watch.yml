@@ -7,8 +7,20 @@ on:
   pull_request:
     paths:
       - ".github/workflows/integration-watch.yml"
+      - ".github/dependabot.yml"
+      - ".agents/plugins/marketplace.json"
       - "tests/agent_compat/**"
       - ".agents/skills/integration-watch/**"
+      - "nowledge-mem-claude-code-plugin/**"
+      - "nowledge-mem-deepseek-harness-plugin/**"
+      - "nowledge-mem-codex-plugin/**"
+      - "nowledge-mem-opencode-plugin/**"
+      - "nowledge-mem-openhands-plugin/**"
+      - "nowledge-mem-pi-package/**"
+
+concurrency:
+  group: integration-watch-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -18,16 +30,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     outputs:
-      hosts: ${{ steps.freeze.outputs.hosts }}
+      matrix: ${{ steps.freeze.outputs.matrix }}
       digest: ${{ steps.freeze.outputs.digest }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 2
       - run: python3 -m unittest discover -s tests/agent_compat -p test_watch.py
       - id: freeze
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
         run: python3 tests/agent_compat/watch.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -44,8 +57,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        host: ${{ fromJSON(needs.freeze.outputs.hosts) }}
-        lane: [locked, latest]
+        include: ${{ fromJSON(needs.freeze.outputs.matrix) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -75,6 +87,7 @@ jobs:
           overwrite: true
 
   contracts:
+    if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +119,7 @@ jobs:
 
   triage:
     needs: [freeze, probe, contracts]
-    if: always() && needs.freeze.result == 'success'
+    if: always() && github.event_name != 'pull_request' && needs.freeze.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -93,11 +93,17 @@ def report(plan, folder, contracts, previous=None, jobs=None):
         if host in OBSERVE:
             row.update(coverage="metadata", upstream=OBSERVE[host])
         if host in HOSTS:
+            shared = host in plan.get("shared", [])
             results = {
                 lane: receipt(folder, host, lane, fingerprint)
-                for lane in ("latest", "locked")
+                for lane in (["locked"] if shared else ["latest", "locked"])
             }
+            if shared:
+                results["latest"] = results["locked"]
+                row["reused_control"] = True
             status = classify(**results)
+            if shared and status == "both-failed":
+                status = "shared-smoke-failed"
             if status == "suspected-upstream" and all(
                 releases[p].get("version") == version
                 for p, version in plan["controls"][host].items()
@@ -170,7 +176,9 @@ def summary(data):
                     host,
                     plan["controls"][host][package],
                     plan["releases"][package].get("version", "?"),
-                    row["locked"] + " / " + row["latest"],
+                    row["locked"]
+                    + " / "
+                    + ("same artifact" if row.get("reused_control") else row["latest"]),
                     row["status"],
                 ]
             )
