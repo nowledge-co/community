@@ -32,15 +32,20 @@ openclaw config set plugins.entries.openclaw-nowledge-mem.hooks.allowConversatio
 
 If `openclaw config get tools` shows a restrictive profile such as `coding`, preserve its existing policy and add `openclaw-nowledge-mem` to `tools.alsoAllow`. If `tools.allow` already exists, add the plugin id there instead. The plugin id expands to all manifest-declared tools; do not list individual `nowledge_mem_*` names.
 
-To update the plugin, re-run the ClawHub install with `--force`:
+To update a plugin tracked by OpenClaw, use its install record:
+
+```bash
+openclaw plugins update openclaw-nowledge-mem
+```
+
+Only if you intentionally want to replace an old ClawHub version pin, back up
+any local changes and reinstall from ClawHub:
 
 ```bash
 openclaw plugins install clawhub:@nowledge/openclaw-nowledge-mem --force
 ```
 
-Use this instead of `openclaw plugins update openclaw-nowledge-mem` when an old install record is pinned to a specific version.
-
-Restart OpenClaw after install to load it.
+Restart OpenClaw after installing or updating the plugin.
 
 If OpenClaw previously blocked the ClawHub package with a warning about
 `dangerous code patterns detected`, update to `0.8.17+`. That release removes
