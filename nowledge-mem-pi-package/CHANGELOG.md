@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.30] - Unreleased
+
+- Wake once for Bridge mail when manual Pi compaction finishes or is cancelled.
+
 ## [0.8.29] - Unreleased
 
 - Coalesce busy Bridge mail until Pi settles. Drop the pending wake on abort, disconnect, session switch or stop.
