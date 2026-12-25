@@ -1090,6 +1090,27 @@ def _drain_background_capture_owned(key: str, event: str, lease_token: str) -> N
         _release_background_worker(key, lease_token)
 
 
+def _ephemeral_claude_session(payload: dict[str, Any], event: str) -> bool:
+    """Skip only new end-of-turn work explicitly opted out by Claude Code."""
+    if (
+        event not in ("stop", "session-end")
+        or os.environ.get("CLAUDE_CODE_STARTER_SAVES_NOTHING") != "1"
+        or _host_runtime() != "claude-code"
+    ):
+        return False
+    path = _payload_value(payload, "transcript_path", "transcriptPath")
+    if not path or not Path(path).is_absolute():
+        return False
+    try:
+        Path(path).lstat()
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        # Preserve normal retry behavior for inaccessible or malformed paths.
+        pass
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -1118,6 +1139,12 @@ def main() -> int:
         )
 
     payload = _with_capture_boundary(_read_hook_input(), args.event)
+    if _ephemeral_claude_session(payload, args.event):
+        print(
+            "nowledge-mem: capture skipped because Claude Code session persistence is disabled.",
+            file=sys.stderr,
+        )
+        return 0
     if args.detach:
         if _try_grok_desktop_capture(payload, args.event):
             return 0
