@@ -57,6 +57,18 @@ class MailboxContextTests(unittest.TestCase):
                 self.assertIn("including external Skills", context)
                 self.assertIn("actually use", context)
 
+    def test_external_accounting_is_opt_in(self):
+        for mode in ("external", "unknown"):
+            with self.subTest(mode=mode), mock.patch.dict(os.environ, {"NMEM_CODEX_SKILL_USAGE": mode}):
+                hook = importlib.util.module_from_spec(SPEC)
+                SPEC.loader.exec_module(hook)
+                with mock.patch.object(sys.modules[__name__], "HOOK", hook):
+                    for event in ("SessionStart", "UserPromptSubmit", "SubagentStart"):
+                        context, _ = self.invoke(event)
+                        self.assertIn("Codex local Memory", context)
+                        self.assertEqual("nmem-skill-used:" in context, mode != "external")
+                        self.assertEqual("host handles Skill usage" in context, mode == "external")
+
     def test_disabled_has_no_mailbox_probe_or_guidance(self):
         context, run = self.invoke()
         run.assert_not_called()

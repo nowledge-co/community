@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.86] - Unreleased
+
+- Set `NMEM_CODEX_SKILL_USAGE=external` to omit visible Skill receipts when the host already records usage. The default behavior is unchanged.
+
 ## [0.1.85] - Unreleased
 
 - Keep UUID Skill references intact. Stop hooks now leave usage to saved invocation evidence and no longer mark every search match as completed. Explicit feedback remains available.
