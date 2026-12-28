@@ -16,9 +16,7 @@ import sys
 sys.path.insert(0, str(HOOKS))
 SPEC = importlib.util.spec_from_file_location("mailbox_context_hook", HOOKS / "nmem-context.py")
 HOOK = importlib.util.module_from_spec(SPEC)
-with mock.patch.dict(os.environ):
-    os.environ.pop("NMEM_CODEX_SKILL_USAGE", None)
-    SPEC.loader.exec_module(HOOK)
+SPEC.loader.exec_module(HOOK)
 
 
 class MailboxContextTests(unittest.TestCase):
@@ -51,25 +49,21 @@ class MailboxContextTests(unittest.TestCase):
         self.load = load
         return json.loads(output.getvalue())["hookSpecificOutput"]["additionalContext"], run
 
-    def test_external_skill_usage_guidance(self):
-        for event in ("SessionStart", "UserPromptSubmit", "SubagentStart"):
-            with self.subTest(event=event):
-                context, _ = self.invoke(event)
-                self.assertIn("nmem-skill-used: <name>", context)
-                self.assertIn("including external Skills", context)
-                self.assertIn("actually use", context)
-
-    def test_external_accounting_is_opt_in(self):
-        for mode in ("external", "unknown"):
-            with self.subTest(mode=mode), mock.patch.dict(os.environ, {"NMEM_CODEX_SKILL_USAGE": mode}):
+    def test_skill_receipts_are_silent_with_or_without_legacy_settings(self):
+        for mode in (None, "external", "unknown"):
+            with self.subTest(mode=mode), mock.patch.dict(os.environ):
+                if mode is not None:
+                    os.environ["NMEM_CODEX_SKILL_USAGE"] = mode
                 hook = importlib.util.module_from_spec(SPEC)
                 SPEC.loader.exec_module(hook)
                 with mock.patch.object(sys.modules[__name__], "HOOK", hook):
                     for event in ("SessionStart", "UserPromptSubmit", "SubagentStart"):
                         context, _ = self.invoke(event)
                         self.assertIn("Codex local Memory", context)
-                        self.assertEqual("nmem-skill-used:" in context, mode != "external")
-                        self.assertEqual("host handles Skill usage" in context, mode == "external")
+                        self.assertNotIn("nmem-skill-used:", context)
+                        self.assertIn("Keep Skill usage receipts out of answers", context)
+                        self.assertIn("Discovery and reading alone", context)
+                        self.assertIn("On Cloud, skip external Skills", context)
 
     def test_disabled_has_no_mailbox_probe_or_guidance(self):
         context, run = self.invoke()
