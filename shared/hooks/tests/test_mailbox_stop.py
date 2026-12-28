@@ -540,6 +540,10 @@ class MailboxStateTests(unittest.TestCase):
 
 
 class MailboxProcessTests(unittest.TestCase):
+    # With two identical clock readings, (now + 5) - now can round above
+    # the five-second limit in _run_json and prevent the probe from starting.
+    PROBE_TIMEOUT = 4.5
+
     def test_runner_rejects_output_before_an_oversized_writer_finishes(self):
         with tempfile.TemporaryDirectory() as directory:
             marker = Path(directory) / "finished"
@@ -549,7 +553,7 @@ class MailboxProcessTests(unittest.TestCase):
                 "sys.stdout.buffer.flush(); Path(sys.argv[1]).write_text('finished')"
             )
             result = CORE._run_json(
-                [sys.executable, "-c", code, str(marker)], CORE.time.monotonic() + 5
+                [sys.executable, "-c", code, str(marker)], CORE.time.monotonic() + self.PROBE_TIMEOUT
             )
             self.assertIsNone(result)
             self.assertFalse(
@@ -662,7 +666,7 @@ class MailboxProcessTests(unittest.TestCase):
         with mock.patch.object(CORE, "_terminate_tree", side_effect=cleanup):
             result = CORE._run_json(
                 [sys.executable, "-c", code, json.dumps(value, ensure_ascii=False)],
-                CORE.time.monotonic() + 5,
+                CORE.time.monotonic() + self.PROBE_TIMEOUT,
             )
         self.assertEqual(result, value)
         self.assertEqual(
@@ -670,7 +674,7 @@ class MailboxProcessTests(unittest.TestCase):
         )
         failed = CORE._run_json(
             [sys.executable, "-c", "print('{}'); raise SystemExit(1)"],
-            CORE.time.monotonic() + 5,
+            CORE.time.monotonic() + self.PROBE_TIMEOUT,
         )
         self.assertIsNone(failed)
 
@@ -751,7 +755,7 @@ class MailboxProcessTests(unittest.TestCase):
                     )
                 )
                 clock = CORE.time.monotonic
-                deadline = clock() + 5
+                deadline = clock() + self.PROBE_TIMEOUT
 
                 def after_child_creation():
                     ids = self._published_ids(published)
