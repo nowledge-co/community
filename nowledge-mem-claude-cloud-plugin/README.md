@@ -17,7 +17,7 @@ A private note belongs in your own Space. A shared Space makes the decision avai
 
 ## Already using the Claude Code plugin?
 
-Keep the local plugin for its existing hooks. It uses its own connection and may point to a different workspace. For each save, choose one integration. If the local plugin already saved the decision, ask for a lookup instead of saving again.
+Keep the local plugin for its existing hooks. It uses its own connection and may point to a different workspace. For each save, choose one integration. Use a previous receipt only for the same decision in the same workspace and Space. A personal receipt does not confirm a Team save. If the destination differs or is unclear, pause and verify it before sharing.
 
 Claude Code can connect directly to a plugin server and may prompt for separate authorization. Check `/mcp` if you see two connections or a hidden connector. A URL with a query string can be a different server to Claude Code. This bundle does not reconfigure local hooks or share credentials with them.
 

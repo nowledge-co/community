@@ -61,3 +61,11 @@ class ClaudeCloud(unittest.TestCase):
             else:
                 for marker in ("memory_add", "once", "unknown", "do not retry", "share_hint"):
                     self.assertIn(marker, skill)
+
+    def test_receipt_reuse_requires_resolved_destination(self):
+        skill = (CLOUD / "skills/save-decision/SKILL.md").read_text(encoding="utf-8")
+        self.assertLess(skill.index("list_spaces"), skill.index("reuse a receipt"))
+        self.assertIn("workspace, exact `space_id` and decision all match", skill)
+        self.assertIn("different or unknown, stop", skill)
+        self.assertIn("Never copy between Spaces automatically", skill)
+        self.assertLess(skill.index("reuse a receipt"), skill.index("memory_add"))
