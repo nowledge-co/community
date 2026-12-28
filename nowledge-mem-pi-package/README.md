@@ -226,7 +226,8 @@ named `NMEM_AGENT_CONTEXT`, `NMEM_BRIDGE_SESSION_MAILBOX=prepare`, and
 native `nmem` executable with Bridge Events support (set `NMEM_CLI_PATH` if
 necessary). Run `/bridge-wake` and wait for the active confirmation. This can
 start a model turn and incur usage. Only a fixed new-mail notice enters Pi.
-While Pi is busy, new mail waits for one inbox check when Pi settles. Aborting
+While Pi is busy, new mail waits for one inbox check when Pi settles,
+including after manual compaction finishes or is cancelled. Aborting
 the run discards that pending wake. You can still check your inbox manually.
 Mail does not authorize a reply. Use `/bridge-wake off` to stop. Switching
 sessions or quitting also stops listening. After a disconnect check your
