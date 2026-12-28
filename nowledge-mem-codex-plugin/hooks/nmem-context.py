@@ -474,6 +474,14 @@ def main(payload: dict[str, Any] | None = None) -> int:
         guidance = ROUTING_GUIDANCE.strip()
 
     context_parts = [guidance]
+    if event_name == "UserPromptSubmit":
+        try:
+            from nmem_skill_usage import guidance as usage_guidance
+        except ImportError:
+            pass  # Optional recorder or SQLite absent on a minimal Python install.
+        else:
+            if usage := usage_guidance(payload):
+                context_parts.append(usage)
     if resume_context:
         context_parts.append(resume_context)
     pending_gate, pending_hint = _pending_startup(payload) if event_name in {"SessionStart", "SubagentStart"} else (False, "")

@@ -96,6 +96,26 @@ resolve the same binding instead of creating another Mem Thread.
 
 ## Skills
 
+### Local Codex usage history
+
+With the bundled prompt hook enabled, Codex is asked to privately report a
+Mem-managed Skill only after applying it. No receipt setting is required.
+Ask “Which Skills did you use in the previous turn?” or “Show this session’s
+Skill history.” To inspect the same JSON from the plugin directory, run
+`python3 -I hooks/nmem_skill_usage.py list SESSION_ID [TURN_ID]`.
+When CODEX_THREAD_ID is present only the current session can be queried.
+
+Each local agent report includes the Codex session, turn, Skill ID, name,
+version, UTC timestamp and source. The first report per Skill in each turn
+wins, including on retry. The local database under
+`$CODEX_HOME/nowledge-mem/skill-usage.sqlite3` (default home `~/.codex`)
+contains no prompts or answers. It remains until removed and is separate
+from Mem activity counts, Cloud sync and explicit feedback.
+
+This is best-effort self-reporting. The tool call can appear in tool history.
+Missing hook identifiers, a skipped command, unavailable SQLite or a read-only
+Codex home can leave gaps. An empty history means no reports were found.
+
 ### Experimental local mailbox contexts
 
 This optional path requires a CLI exposing `agents context` and `mailbox`, plus

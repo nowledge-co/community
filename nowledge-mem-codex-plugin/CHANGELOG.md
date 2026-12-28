@@ -2,6 +2,7 @@
 
 ## [0.1.87] - Unreleased
 
+- Add local, ungraded Codex Skill reports with per-turn deduplication and on-demand session or turn queries.
 - Omit Skill usage receipts by default, including when older Mem instructions request one. Explicit feedback remains separate.
 
 ## [0.1.86] - Unreleased
