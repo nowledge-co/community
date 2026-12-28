@@ -1539,6 +1539,26 @@ def test_pi_history_sync_script_avoids_ambiguous_session_identity(tmp_path: Path
     assert skipped[0]["messageCount"] == 0
 
 
+def test_registry_updates_target_the_extension_without_replacing_local_copies():
+    hosts = {row["id"]: row["install"] for row in _read_json(
+        COMMUNITY_ROOT / "integrations.json"
+    )["integrations"] if row.get("install")}
+    assert hosts["pi"]["updateCommand"] == "pi update --extension npm:nowledge-mem-pi --no-approve"
+    assert hosts["openclaw"]["updateCommand"] == "openclaw plugins update openclaw-nowledge-mem"
+    assert "updateCommand" not in hosts["cursor"]
+    assert "rm -rf" not in hosts["cursor"]["command"]
+    # Guide-only prefix consumed by the desktop installer. Do not offer Bash
+    # to a Windows user when automatic setup is unavailable.
+    assert hosts["cursor"].get("windowsCommand", "").startswith("Manual setup:")
+    for host, directory in (("pi", "nowledge-mem-pi-package"), ("openclaw", "nowledge-mem-openclaw-plugin")):
+        readme = (COMMUNITY_ROOT / directory / "README.md").read_text(encoding="utf-8")
+        assert f"\n{hosts[host]['updateCommand']}\n" in readme
+    assert hosts["codex-cli"]["updateCommand"] == (
+        "codex plugin marketplace upgrade nowledge-community && "
+        "codex plugin add nowledge-mem@nowledge-community"
+    )
+
+
 def test_registry_connect_contract_points_agent_prompts_to_universal_skill():
     registry = _read_json(COMMUNITY_ROOT / "integrations.json")
     connect = registry["connect"]

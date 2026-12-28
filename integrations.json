@@ -634,6 +634,13 @@
       "version": null,
       "directory": null,
       "transport": "mcp",
+      "directoryBundle": {
+        "name": "nowledge-mem-cloud",
+        "directory": "nowledge-mem-claude-cloud-plugin",
+        "version": "0.1.0",
+        "status": "unpublished",
+        "skills": ["recall-context", "save-decision"]
+      },
       "capabilities": {
         "workingMemory": true,
         "search": true,
@@ -668,8 +675,8 @@
       "install": {
         "detectionHint": "Claude Cloud is a hosted client and is not locally detectable by the desktop app",
         "agentGuide": {
-          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Open the prefilled Connect to Claude link for the selected public Nowledge Mem /mcp endpoint, review the name and URL, then approve the requested workspace scopes. Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace. Verify a Context Bundle or Working Memory check, a memory search, and one scoped write. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Follow the universal skill for tool use and per-reply original Thread sync. Include the current reply and report actual sync receipts and host capability gaps.",
-          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。打开所选公开 Nowledge Mem /mcp endpoint 对应的 Connect to Claude 预填链接，确认名称和 URL，再批准请求的 workspace scopes。Cloud workspace 使用 Cloud endpoint；App workspace 使用 Access Anywhere。通过 Context Bundle 或 Working Memory 检查、一次记忆搜索和一次有范围的写入进行验证。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。 连接后按通用 skill在每次回复时同步原文到同一 Thread，包含本轮回复，并报告实际回执和宿主能力缺口。"
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Reuse the intended connection if present. Otherwise open the prefilled Connect to Claude link for the selected public Nowledge Mem /mcp endpoint and let the user review the URL and authorize access. Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace. Verify a memory search and, when available, a Context Bundle or Working Memory check. Only perform a scoped write if requested. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Report only verified results. Skip Thread sync and never repeat a save made by another integration.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。优先复用目标工作区的连接。未连接时，打开所选 Nowledge Mem /mcp 端点的 Connect to Claude 预填链接，让用户核对 URL 并授权。Cloud 工作区使用 Cloud 端点，App 工作区使用 Access Anywhere。通过一次记忆搜索验证读取，若支持则进行 Context Bundle 或 Working Memory 检查。仅在用户要求时执行有范围的写入。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。只报告已验证的结果。跳过 Thread 同步，不重复其他集成已完成的保存。"
         },
         "docsUrl": "/docs/integrations/claude-cloud",
         "supportLevel": "D",
@@ -960,7 +967,7 @@
       "type": "plugin",
       "version": "0.1.79",
       "followWorkspaceRelease": {
-        "version": "0.1.85",
+        "version": "0.1.86",
         "minimumNmemVersion": "0.10.126",
         "marketplaceRef": "codex-workspace"
       },
@@ -1010,7 +1017,7 @@
       },
       "install": {
         "command": "codex plugin marketplace add nowledge-co/community --sparse .agents --sparse nowledge-mem-codex-plugin && codex plugin add nowledge-mem@nowledge-community",
-        "updateCommand": "(codex plugin marketplace remove nowledge-community || codex marketplace remove nowledge-community || true) && codex plugin marketplace add nowledge-co/community --sparse .agents --sparse nowledge-mem-codex-plugin && codex plugin add nowledge-mem@nowledge-community",
+        "updateCommand": "codex plugin marketplace upgrade nowledge-community && codex plugin add nowledge-mem@nowledge-community",
         "configRequired": "After marketplace add or update, install or update nowledge-mem@nowledge-community with codex plugin add nowledge-mem@nowledge-community or from Codex /plugins, then set [features] plugins = true, hooks = true, and [plugins.\"nowledge-mem@nowledge-community\"] enabled = true in ~/.codex/config.toml. Run the installed scripts/install_hooks.py once after the package itself is installed, with Python 3.11 or newer available to parse TOML; it adds the legacy plugin_hooks gate only when codex features list says the host still requires it, enables SessionStart context, selective bounded SubagentStart context, per-prompt memory routing, and Stop capture, and writes a managed MCP override when nmem has saved credentials. SubagentStart reads Codex role names from the exact, case-sensitive NMEM_SUBAGENT_CONTEXT_TYPES allowlist; explorer is a no-op by default while default and worker receive routing only. Restart Codex and trust the Nowledge Mem hooks when prompted. If Codex local Memory is enabled too, turn off Allow memory generation from tool-assisted tasks. Add your own [mcp_servers.nowledge-mem] only for a deliberate custom endpoint.",
         "detectionHint": "Running inside Codex desktop or Codex CLI; ~/.codex/ exists",
         "agentGuide": {
@@ -1592,8 +1599,8 @@
         ]
       },
       "install": {
-        "command": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && rm -rf \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
-        "updateCommand": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && rm -rf \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
+        "command": "bash -lc 'tmp=\"$(mktemp -d)\" && git clone --depth 1 https://github.com/nowledge-co/community.git \"$tmp/community\" && mkdir -p \"$HOME/.cursor/plugins/local\" && mkdir \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\" && cp -R \"$tmp/community/nowledge-mem-cursor-plugin/.\" \"$HOME/.cursor/plugins/local/nowledge-mem-cursor\"'",
+        "windowsCommand": "Manual setup: follow the Grok Build Desktop (Cursor) guide to install the plugin. Back up local changes before replacing an existing copy, then reload the editor.",
         "detectionHint": "Local Grok Build desktop editor (formerly Cursor), not the grok terminal command",
         "agentGuide": {
           "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Grok Build Desktop (Cursor). Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
@@ -1759,7 +1766,7 @@
       },
       "install": {
         "command": "openclaw plugins install clawhub:@nowledge/openclaw-nowledge-mem",
-        "updateCommand": "openclaw plugins install clawhub:@nowledge/openclaw-nowledge-mem --force",
+        "updateCommand": "openclaw plugins update openclaw-nowledge-mem",
         "detectionHint": "Running as OpenClaw agent; ~/.openclaw/ exists",
         "agentGuide": {
           "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for OpenClaw. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
@@ -1976,7 +1983,7 @@
       "name": "Pi",
       "category": "coding",
       "type": "plugin",
-      "version": "0.8.29",
+      "version": "0.8.30",
       "directory": "nowledge-mem-pi-package",
       "transport": "plugin+cli",
       "capabilities": {
@@ -2012,7 +2019,7 @@
       },
       "install": {
         "command": "pi install npm:nowledge-mem-pi",
-        "updateCommand": "pi update",
+        "updateCommand": "pi update --extension npm:nowledge-mem-pi --no-approve",
         "detectionHint": "Running as Pi agent; ~/.pi/ exists",
         "agentGuide": {
           "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the instructions to install or update Nowledge Mem for Pi. Verify with nmem status and the Context Bundle or Working Memory check, then summarize what changed.",
