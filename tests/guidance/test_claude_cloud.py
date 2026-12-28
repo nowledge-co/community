@@ -29,8 +29,16 @@ class ClaudeCloud(unittest.TestCase):
         self.assertNotEqual(manifest["name"], local["name"])
         market = read_json(ROOT / ".claude-plugin/marketplace.json")
         self.assertNotIn(manifest["name"], [p["name"] for p in market["plugins"]])
-        self.assertEqual(manifest["license"], (CLOUD / "LICENSE").read_text(encoding="utf-8").splitlines()[0])
         self.assertGreaterEqual(len((CLOUD / "README.md").read_text(encoding="utf-8").split()), 40)
+
+    def test_bundle_includes_mit_grant_and_disclaimer(self):
+        manifest = read_json(CLOUD / ".claude-plugin/plugin.json")
+        self.assertEqual(manifest["license"], "MIT")
+        notice = " ".join((CLOUD / "LICENSE").read_text(encoding="utf-8").split())
+        for clause in ("MIT License", "Nowledge Labs", "Permission is hereby granted, free of charge",
+                       "this permission notice shall be included", "WITHOUT WARRANTY OF ANY KIND",
+                       "IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE"):
+            self.assertIn(clause, notice)
 
     def test_one_remote_server_and_no_executable_components(self):
         self.assertEqual(read_json(CLOUD / ".mcp.json"), {"mcpServers": {
