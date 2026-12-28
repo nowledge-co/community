@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.67] - Unreleased
+
+- Avoid queueing Stop and SessionEnd retries for missing Claude Code transcripts when the host explicitly disables session persistence. Ordinary delayed writes and previously queued captures still retry.
+
 ## [0.7.66] - Unreleased
 
 - Keep UUID Skill references intact. Stop hooks now leave usage to saved invocation evidence and no longer mark every search match as completed. Explicit feedback remains available.
