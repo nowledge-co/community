@@ -35,8 +35,10 @@ def test_usage_requires_application(module, capsys, event):
     with mock.patch.object(module, "load_context", return_value=module.ContextRead("", "", "timeout")):
         module.main(event=event)
     context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
-    assert "nmem-skill-used: <name>" in context
-    assert "Omit it for discovery or reading alone" in context
+    assert "nmem-skill-used:" not in context
+    assert "Keep Skill usage receipts out of answers" in context
+    assert "Discovery and reading alone" in context
+    assert "On Cloud, skip external Skills" in context
 
 
 def test_prompt_routing_survives_missing_cli_without_reloading_context(module, capsys):
