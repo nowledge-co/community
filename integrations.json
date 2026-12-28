@@ -634,6 +634,13 @@
       "version": null,
       "directory": null,
       "transport": "mcp",
+      "directoryBundle": {
+        "name": "nowledge-mem-cloud",
+        "directory": "nowledge-mem-claude-cloud-plugin",
+        "version": "0.1.0",
+        "status": "unpublished",
+        "skills": ["recall-context", "save-decision"]
+      },
       "capabilities": {
         "workingMemory": true,
         "search": true,
@@ -668,8 +675,8 @@
       "install": {
         "detectionHint": "Claude Cloud is a hosted client and is not locally detectable by the desktop app",
         "agentGuide": {
-          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Open the prefilled Connect to Claude link for the selected public Nowledge Mem /mcp endpoint, review the name and URL, then approve the requested workspace scopes. Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace. Verify a Context Bundle or Working Memory check, a memory search, and one scoped write. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Follow the universal skill for tool use and per-reply original Thread sync. Include the current reply and report actual sync receipts and host capability gaps.",
-          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。打开所选公开 Nowledge Mem /mcp endpoint 对应的 Connect to Claude 预填链接，确认名称和 URL，再批准请求的 workspace scopes。Cloud workspace 使用 Cloud endpoint；App workspace 使用 Access Anywhere。通过 Context Bundle 或 Working Memory 检查、一次记忆搜索和一次有范围的写入进行验证。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。 连接后按通用 skill在每次回复时同步原文到同一 Thread，包含本轮回复，并报告实际回执和宿主能力缺口。"
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Reuse the intended connection if present. Otherwise open the prefilled Connect to Claude link for the selected public Nowledge Mem /mcp endpoint and let the user review the URL and authorize access. Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace. Verify a memory search and, when available, a Context Bundle or Working Memory check. Only perform a scoped write if requested. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Report only verified results. Skip Thread sync and never repeat a save made by another integration.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。优先复用目标工作区的连接。未连接时，打开所选 Nowledge Mem /mcp 端点的 Connect to Claude 预填链接，让用户核对 URL 并授权。Cloud 工作区使用 Cloud 端点，App 工作区使用 Access Anywhere。通过一次记忆搜索验证读取，若支持则进行 Context Bundle 或 Working Memory 检查。仅在用户要求时执行有范围的写入。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。只报告已验证的结果。跳过 Thread 同步，不重复其他集成已完成的保存。"
         },
         "docsUrl": "/docs/integrations/claude-cloud",
         "supportLevel": "D",

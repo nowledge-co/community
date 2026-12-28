@@ -1,0 +1,12 @@
+{
+  "name": "nowledge-mem-cloud",
+  "version": "0.1.0",
+  "description": "Find prior decisions and save new ones in a personal or shared Space through the Nowledge Mem connector.",
+  "author": {
+    "name": "Nowledge Labs",
+    "url": "https://nowledge-labs.ai"
+  },
+  "homepage": "https://mem.nowledge.co/docs/integrations/claude-cloud",
+  "privacyPolicyUrl": "https://mem.nowledge.co/cloud/privacy",
+  "license": "UNLICENSED"
+}
