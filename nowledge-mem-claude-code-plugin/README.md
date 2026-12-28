@@ -266,6 +266,8 @@ investigate them.
 
 ## Customize without editing the plugin
 
+Skill usage receipts are off by default in new sessions. Remove conflicting receipt instructions from your own project templates. Claude Code’s native Skill calls can be counted when the session is saved. Activity requires a captured invocation or a separate recorder. Missing activity does not prove a Skill was unused. Explicit feedback is optional.
+
 Claude Code already has a clean override surface.
 
 - Put shared repo rules in `CLAUDE.md`.

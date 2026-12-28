@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.87] - Unreleased
+
+- Omit Skill usage receipts by default, including when older Mem instructions request one. Explicit feedback remains separate.
+
 ## [0.1.86] - Unreleased
 
 - Set `NMEM_CODEX_SKILL_USAGE=external` to omit visible Skill receipts when the host already records usage. The default behavior is unchanged.

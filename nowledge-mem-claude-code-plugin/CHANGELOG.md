@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.68] - Unreleased
+
+- Omit Skill usage receipts by default, including when older Mem instructions request one. Explicit feedback remains separate.
+
 ## [0.7.67] - Unreleased
 
 - Avoid queueing Stop and SessionEnd retries for missing Claude Code transcripts when the host explicitly disables session persistence. Ordinary delayed writes and previously queued captures still retry.
