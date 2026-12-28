@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.11] - Unreleased
+
+- Support DSH 0.3.0-rc.5 installation without admitting untested previews.
+
 ## [0.2.10] - Unreleased
 
 - Prepare the native Cloud Bridge window once even with an approved Agent Context. Keep the Agent inbox reminder independent of the native session opt-out.
