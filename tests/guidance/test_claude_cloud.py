@@ -31,6 +31,17 @@ class ClaudeCloud(unittest.TestCase):
         self.assertNotIn(manifest["name"], [p["name"] for p in market["plugins"]])
         self.assertGreaterEqual(len((CLOUD / "README.md").read_text(encoding="utf-8").split()), 40)
 
+    def test_privacy_and_write_access_guidance(self):
+        manifest = read_json(CLOUD / ".claude-plugin/plugin.json")
+        readme = (CLOUD / "README.md").read_text(encoding="utf-8")
+        policy = "https://mem.nowledge.co/privacy"
+        self.assertEqual(manifest["privacyPolicyUrl"], policy)
+        self.assertIn(f"[Privacy]({policy})", readme)
+        self.assertNotIn("/cloud/privacy", readme)
+        for text in (manifest["description"], readme):
+            self.assertIn("Saving decisions requires write access", text)
+            self.assertIn("Claude chat may connect read-only by default", text)
+
     def test_bundle_includes_mit_grant_and_disclaimer(self):
         manifest = read_json(CLOUD / ".claude-plugin/plugin.json")
         self.assertEqual(manifest["license"], "MIT")
