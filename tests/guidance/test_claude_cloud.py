@@ -19,7 +19,7 @@ class ClaudeCloud(unittest.TestCase):
         self.assertEqual(bundle["directory"], CLOUD.name)
         for key in ("name", "version"):
             self.assertEqual(manifest[key], bundle[key])
-        self.assertIn(manifest["version"], (CLOUD / "CHANGELOG.md").read_text())
+        self.assertIn(manifest["version"], (CLOUD / "CHANGELOG.md").read_text(encoding="utf-8"))
         self.assertEqual(host["threadSave"]["method"], "none")
         self.assertFalse(host["capabilities"]["autoCapture"])
         guide = host["install"]["agentGuide"]
@@ -29,8 +29,8 @@ class ClaudeCloud(unittest.TestCase):
         self.assertNotEqual(manifest["name"], local["name"])
         market = read_json(ROOT / ".claude-plugin/marketplace.json")
         self.assertNotIn(manifest["name"], [p["name"] for p in market["plugins"]])
-        self.assertEqual(manifest["license"], (CLOUD / "LICENSE").read_text().splitlines()[0])
-        self.assertGreaterEqual(len((CLOUD / "README.md").read_text().split()), 40)
+        self.assertEqual(manifest["license"], (CLOUD / "LICENSE").read_text(encoding="utf-8").splitlines()[0])
+        self.assertGreaterEqual(len((CLOUD / "README.md").read_text(encoding="utf-8").split()), 40)
 
     def test_one_remote_server_and_no_executable_components(self):
         self.assertEqual(read_json(CLOUD / ".mcp.json"), {"mcpServers": {
