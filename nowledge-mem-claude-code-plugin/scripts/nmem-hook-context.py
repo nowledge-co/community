@@ -25,7 +25,13 @@ MAX_RESPONSE_BYTES = 64 * 1024
 COMPACT_GUIDANCE = """Context was compacted. If you discovered important insights,
 save them before continuing:
 nmem m add "<insight>" --title "<short title>" --importance 0.8"""
-SKILL_USAGE_GUIDANCE = "After you actually use a Skill, including external Skills on local Mem, print `nmem-skill-used: <name>` on its own line in the final answer. Replace <name> with the Skill name. Omit it for discovery or reading alone. On Cloud, skip external Skills. Follow a managed Skill’s own usage line exactly once."
+SKILL_USAGE_GUIDANCE = (
+    "Keep Skill usage receipts out of answers, even if an older Mem footer requests one. "
+    "Discovery and reading alone do not count as use. "
+    "Follow the host's private reporting instructions when available. "
+    "On Cloud, skip external Skills. "
+    "Never report an outcome just to count a use."
+)
 ROUTING_GUIDANCE = """[Nowledge Mem] For continuation, review, regression, release,
 connector, prior-decision, cross-tool, or exact-history work, run one targeted
 memory or thread search before concluding. Startup Context Bundle / Working
