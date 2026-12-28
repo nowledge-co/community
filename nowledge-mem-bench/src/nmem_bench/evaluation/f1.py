@@ -89,9 +89,9 @@ def evaluate_question(prediction: str, ground_truth: str, category: int) -> floa
 
     Categories (LoCoMo):
         1: multi-hop — split ground truth by comma, compute partial F1
-        2: single-hop — standard token-F1
-        3: temporal — token-F1 on first semicolon-delimited part
-        4: open-domain — standard token-F1
+        2: temporal — standard token-F1
+        3: open-domain — token-F1 on first semicolon-delimited part
+        4: single-hop — standard token-F1
         5: adversarial — binary (1 if prediction indicates "not mentioned")
 
     For LongMemEval question types, use the type name instead of numeric category.
@@ -105,7 +105,7 @@ def evaluate_question(prediction: str, ground_truth: str, category: int) -> floa
         return 0.0
 
     if category == 3:
-        # Temporal: use first semicolon-delimited part of ground truth
+        # LoCoMo category 3: use first semicolon-delimited part of ground truth
         ground_truth = ground_truth.split(";")[0].strip()
         return f1_score_single(prediction, ground_truth)
 

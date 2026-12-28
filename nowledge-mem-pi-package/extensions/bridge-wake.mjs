@@ -77,8 +77,8 @@ export function subscribe(session, wake, status, env = process.env, launch = spa
 }
 
 // Keep busy mail in the subscription, outside Pi's non-cancellable follow-up queue.
-export function windowWake(session, current, idle, wake) {
-  let pending = false, stopped = false;
+export function windowWake(session, current, idle, wake, waitForIdle) {
+  let pending = false, stopped = false, waiting = false;
   function settle(aborted) {
     if (stopped || aborted || current() !== session) {
       pending = false;
@@ -88,7 +88,21 @@ export function windowWake(session, current, idle, wake) {
     }
   }
   return {
-    mail() { pending = true; settle(false); },
+    mail() {
+      pending = true;
+      settle(false);
+      // Manual /compact can finish or be cancelled without agent_settled.
+      // For normal runs Pi delivers agent_settled (including abort) first.
+      if (!pending || waiting || !waitForIdle) return;
+      waiting = true;
+      waitForIdle().then(() => {
+        waiting = false;
+        settle(false);
+      }).catch(() => {
+        waiting = false;
+        pending = false;
+      });
+    },
     settle,
     stop() { stopped = true; pending = false; },
   };

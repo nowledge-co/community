@@ -74,3 +74,31 @@ test("busy mail waits for idle, coalesces, and can be cancelled before Pi starts
   gate.mail();
   assert.equal(turns, 2);
 });
+
+for (const outcome of ["complete", "cancel", "abort", "off", "switch", "disconnect"]) {
+  test(`pending mail at Pi idle after ${outcome}`, async () => {
+    let idle = false, session = "a", turns = 0, waits = 0;
+    const ready = Promise.withResolvers();
+    const gate = windowWake("a", () => session, () => idle, () => turns++, () => {
+      waits++;
+      return ready.promise;
+    });
+    gate.mail();
+    gate.mail();
+    assert.equal(turns, 0);
+    if (outcome === "off" || outcome === "disconnect") gate.stop();
+    if (outcome === "switch") session = "b";
+    idle = true;
+    // Pi emits agent_settled before resolving idle for runs, but skips it
+    // entirely for manual compaction, including cancellation.
+    if (outcome === "abort") gate.settle(true);
+    ready.resolve();
+    await ready.promise;
+    const expected = ["complete", "cancel"].includes(outcome) ? 1 : 0;
+    assert.equal(turns, expected);
+    assert.equal(waits, 1);
+    session = "a";
+    gate.settle(false);
+    assert.equal(turns, expected);
+  });
+}

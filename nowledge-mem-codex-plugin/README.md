@@ -571,6 +571,14 @@ Copy `AGENTS.md` into your project root for stronger memory behavior in that rep
 
 ## Customize without editing the plugin
 
+If your host already records Skill use, set `NMEM_CODEX_SKILL_USAGE=external`
+in the environment inherited by Codex and start a fresh session. This replaces
+the plugin's request for visible Skill receipts in lifecycle prompts. It does
+not install a tracker, submit grades or forward external counts to Mem.
+Without your own reporting path, usage can be missed. Remove any conflicting
+receipt instructions copied into your project. Unset the variable to restore
+the default behavior.
+
 Treat your repo's `AGENTS.md` as the durable override layer for Codex.
 
 - Do not edit the installed package files under the Codex plugin cache.
