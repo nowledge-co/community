@@ -1,12 +1,12 @@
 {
   "name": "nowledge-mem-cloud",
-  "version": "0.1.1",
-  "description": "Find prior decisions and save new ones in a personal or shared Space through the Nowledge Mem connector.",
+  "version": "0.1.2",
+  "description": "Find decisions in Nowledge Mem. Saving decisions requires write access. Claude chat may connect read-only by default.",
   "author": {
     "name": "Nowledge Labs",
     "url": "https://nowledge-labs.ai"
   },
   "homepage": "https://mem.nowledge.co/docs/integrations/claude-cloud",
-  "privacyPolicyUrl": "https://mem.nowledge.co/cloud/privacy",
+  "privacyPolicyUrl": "https://mem.nowledge.co/privacy",
   "license": "MIT"
 }
