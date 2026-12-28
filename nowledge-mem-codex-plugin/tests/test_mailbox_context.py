@@ -16,7 +16,9 @@ import sys
 sys.path.insert(0, str(HOOKS))
 SPEC = importlib.util.spec_from_file_location("mailbox_context_hook", HOOKS / "nmem-context.py")
 HOOK = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(HOOK)
+with mock.patch.dict(os.environ):
+    os.environ.pop("NMEM_CODEX_SKILL_USAGE", None)
+    SPEC.loader.exec_module(HOOK)
 
 
 class MailboxContextTests(unittest.TestCase):
