@@ -46,11 +46,21 @@ test('invalid optional recall pattern does not disable context and capture regis
   assert.doesNotThrow(() => host({ promptRecallPattern: '[' }))
 })
 
-test('context failure backs off per session and reports a content-free diagnostic', async () => {
+test('context failure backs off per session and reports a content-free diagnostic', async t => {
+  // A slow host can take longer than the retry interval to run five steps.
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
   const probe = host()
-  for (let i = 0; i < 5; i++) await probe.step({ kind: 'enter', messages: [] })
+  const step = () => probe.step({ kind: 'enter', messages: [] })
+  await step()
+  now += 999
+  for (let i = 0; i < 4; i++) await step()
   assert.equal(probe.requests.length, 1)
   assert.equal(probe.warnings.length, 1)
+  now += 1
+  await step()
+  assert.equal(probe.requests.length, 2)
+  assert.equal(probe.warnings.length, 2)
 })
 
 test('cancelled pre-step does not back off a healthy context load on the next turn', async () => {
