@@ -170,8 +170,11 @@ npx -p nowledge-mem-pi nowledge-mem-pi-sync --apply
 
 ## Update
 
+For a user-wide npm installation, update only the Mem extension. This ignores
+project-local settings. Running `pi update` alone updates Pi itself.
+
 ```bash
-pi update
+pi update --extension npm:nowledge-mem-pi --no-approve
 ```
 
 ## Project Guidance
