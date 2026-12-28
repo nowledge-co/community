@@ -637,7 +637,7 @@
       "directoryBundle": {
         "name": "nowledge-mem-cloud",
         "directory": "nowledge-mem-claude-cloud-plugin",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "status": "unpublished",
         "skills": ["recall-context", "save-decision"]
       },
