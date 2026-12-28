@@ -46,9 +46,9 @@ class UnifiedQuestion:
 
 LOCOMO_CATEGORY_NAMES = {
     1: "multi-hop",
-    2: "single-hop",
-    3: "temporal",
-    4: "open-domain",
+    2: "temporal",
+    3: "open-domain",
+    4: "single-hop",
     5: "adversarial",
 }
 
