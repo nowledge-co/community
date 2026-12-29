@@ -424,9 +424,13 @@ def space_selectors(nmem: str, timeout: float) -> Tuple[List[str], Optional[str]
         if re.fullmatch(r"[a-z0-9][a-z0-9_.:-]{0,119}", agent) is None:
             return [], None, False
         ok, profile = run_json(nmem, ["--json", "agents", "show", agent], timeout)
-        if not ok or profile.get("id") != agent or not exact_space(profile.get("defaultSpaceId")):
+        if not ok or profile.get("id") != agent:
             return [], None, False
         if alias and profile.get("hostAgentId") != alias:
+            return [], None, False
+        if profile.get("defaultSpaceId") in (None, ""):
+            return [], agent, True
+        if not exact_space(profile["defaultSpaceId"]):
             return [], None, False
         return ["--space-id", profile["defaultSpaceId"]], agent, True
     return [], None, True

@@ -135,8 +135,20 @@ def memory_scope(*, find_nmem, read_json, validate_selection, source_app=None, t
             return None
         nmem = find_nmem()
         profile = read_json(nmem, ["agents", "show", canonical_agent], timeout_seconds=timeout_seconds) if nmem else None
-        if (not isinstance(profile, dict) or profile.get("id") != canonical_agent
-                or not exact_space(profile.get("defaultSpaceId"))):
+        if not isinstance(profile, dict) or profile.get("id") != canonical_agent:
+            return None
+        source_args = ["--source-app", source_app] if source_app else []
+        if profile.get("defaultSpaceId") in (None, ""):
+            # Unset is valid. Name no Space, so nmem and Mem resolve it as they
+            # do without an identity. Never guess one for a Working Memory read.
+            return {
+                "name": None,
+                "space_id": None,
+                "agent_id": canonical_agent,
+                "bundle_args": ["context", "--agent-id", canonical_agent, "--no-ensure"] + source_args,
+                "args": [],
+            }
+        if not exact_space(profile["defaultSpaceId"]):
             return None
         # This slice handles only the profile-owned default Space. Explicit
         # selectors keep their existing Working Memory behavior below.
@@ -146,7 +158,7 @@ def memory_scope(*, find_nmem, read_json, validate_selection, source_app=None, t
             "space_id": exact,
             "agent_id": canonical_agent,
             "bundle_args": ["context", "--agent-id", canonical_agent, "--space-id", exact, "--no-ensure"]
-            + (["--source-app", source_app] if source_app else []),
+            + source_args,
             "args": ["wm", "read", "--space-id", exact],
         }
     if space:
@@ -186,7 +198,7 @@ def valid_context_bundle(payload, *, agent_id, space_id):
             "workspace-settings:agentProfiles",
         }
         and isinstance(active_space, dict)
-        and active_space.get("primary_space_id") == space_id
+        and (space_id is None or active_space.get("primary_space_id") == space_id)
     )
 
 

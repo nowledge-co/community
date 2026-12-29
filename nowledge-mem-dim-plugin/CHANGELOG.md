@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 - Unreleased
+
+- Load the startup snapshot and save Sessions when an AI Identity has no default Space. The Space now resolves as it does without an identity; previously both were skipped without a message.
+
 ## 0.1.6 - Unreleased
 
 - Added a credential-free stdio setup for nmem 0.10.126+ without changing existing HTTP installations.
