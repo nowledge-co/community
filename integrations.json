@@ -638,7 +638,7 @@
         "name": "nowledge-mem-cloud",
         "directory": "nowledge-mem-claude-cloud-plugin",
         "version": "0.1.2",
-        "status": "unpublished",
+        "status": "published",
         "skills": ["recall-context", "save-decision"]
       },
       "capabilities": {
@@ -664,10 +664,10 @@
         "distill": "guided",
         "threads": "none",
         "bestResultRequires": [
+          "For a personal or Team workspace on Nowledge Cloud, add the Nowledge Mem Cloud plugin from Claude's directory and connect Nowledge Mem under Connectors",
+          "For an App workspace, use Access Anywhere with a custom connector under Customize > Connectors, not claude_desktop_config.json",
           "Remote custom connectors are available on Free, Pro, Max, Team, and Enterprise; Free accounts can add one custom connector",
-          "Open Claude's prefilled custom-connector link or add the public /mcp endpoint under Customize > Connectors, not claude_desktop_config.json",
-          "Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace",
-          "Complete Claude's remote custom connector OAuth approval",
+          "Complete the OAuth approval; the directory connection asks for read access, so search works and saving needs separate write permission",
           "Use an export or local Claude Code connector for transcript capture",
           "Configure a durable AI Identity explicitly when several Claude agents share a workspace"
         ]
@@ -675,8 +675,8 @@
       "install": {
         "detectionHint": "Claude Cloud is a hosted client and is not locally detectable by the desktop app",
         "agentGuide": {
-          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Reuse the intended connection if present. Otherwise open the prefilled Connect to Claude link for the selected public Nowledge Mem /mcp endpoint and let the user review the URL and authorize access. Use the Cloud endpoint for a Cloud workspace or Access Anywhere for an App workspace. Verify a memory search and, when available, a Context Bundle or Working Memory check. Only perform a scoped write if requested. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Report only verified results. Skip Thread sync and never repeat a save made by another integration.",
-          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。优先复用目标工作区的连接。未连接时，打开所选 Nowledge Mem /mcp 端点的 Connect to Claude 预填链接，让用户核对 URL 并授权。Cloud 工作区使用 Cloud 端点，App 工作区使用 Access Anywhere。通过一次记忆搜索验证读取，若支持则进行 Context Bundle 或 Working Memory 检查。仅在用户要求时执行有范围的写入。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。只报告已验证的结果。跳过 Thread 同步，不重复其他集成已完成的保存。"
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the Claude Cloud path. Reuse the intended connection if present. Otherwise, for a personal or Team workspace on Nowledge Cloud, ask the user to add the Nowledge Mem Cloud plugin from Claude's directory at https://claude.ai/customize/plugins/id/98f66f9c-4e85-4311-968a-0b9e6baf4131%40anthropic-plugin-directory?via=directory and connect Nowledge Mem under Connectors. For an App workspace, open the prefilled Connect to Claude link for its public Access Anywhere /mcp endpoint and let the user review the URL and authorize access. Verify a memory search and, when available, a Context Bundle or Working Memory check. Treat the connection as read-only unless the consent page granted permission to add memories. Only perform a scoped write if requested and permitted. Do not put this remote server in claude_desktop_config.json, use localhost, or claim automatic transcript capture. Report only verified results. Skip Thread sync and never repeat a save made by another integration.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 Claude 云端路径操作。优先复用目标工作区的连接。未连接时，个人或 Team 工作区在 Nowledge Cloud 的，请用户从 Claude 目录添加 Nowledge Mem Cloud 插件（https://claude.ai/customize/plugins/id/98f66f9c-4e85-4311-968a-0b9e6baf4131%40anthropic-plugin-directory?via=directory ），再在 Connectors 中连接 Nowledge Mem。App 工作区则打开 Access Anywhere 公开 /mcp 端点的 Connect to Claude 预填链接，让用户核对 URL 并授权。通过一次记忆搜索验证读取，若支持则进行 Context Bundle 或 Working Memory 检查。授权页没有给出添加记忆的权限时，按只读连接处理。仅在用户要求且已获授权时执行有范围的写入。不要把这个远程 server 写进 claude_desktop_config.json，不要使用 localhost，也不要声称会自动捕获对话。只报告已验证的结果。跳过 Thread 同步，不重复其他集成已完成的保存。"
         },
         "docsUrl": "/docs/integrations/claude-cloud",
         "supportLevel": "D",
@@ -684,7 +684,7 @@
           "local": false
         },
         "verify": {
-          "manualCheck": "Add custom connector via https://claude.ai/customize/connectors and complete OAuth"
+          "manualCheck": "Cloud workspace: add the Nowledge Mem Cloud plugin from Claude's directory and connect it under Connectors. App workspace: add a custom connector via https://claude.ai/customize/connectors. Complete OAuth, then search for a known memory"
         }
       },
       "toolNaming": {
