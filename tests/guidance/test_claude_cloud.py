@@ -31,6 +31,21 @@ class ClaudeCloud(unittest.TestCase):
         self.assertNotIn(manifest["name"], [p["name"] for p in market["plugins"]])
         self.assertGreaterEqual(len((CLOUD / "README.md").read_text(encoding="utf-8").split()), 40)
 
+    def test_published_bundle_is_the_cloud_setup_path_and_reads_by_default(self):
+        entries = read_json(ROOT / "integrations.json")["integrations"]
+        host = next(row for row in entries if row["id"] == "claude-cloud")
+        self.assertEqual(host["directoryBundle"]["status"], "published")
+        listing = ("https://claude.ai/customize/plugins/id/"
+                   "98f66f9c-4e85-4311-968a-0b9e6baf4131%40anthropic-plugin-directory?via=directory")
+        guide = host["install"]["agentGuide"]
+        for text, app_route, read_only in (
+            (guide["prompt"], "For an App workspace", "read-only unless"),
+            (guide["promptZh"], "App 工作区则", "按只读连接处理"),
+        ):
+            self.assertIn(listing, text)
+            self.assertLess(text.index(listing), text.index(app_route))
+            self.assertIn(read_only, text)
+
     def test_privacy_and_write_access_guidance(self):
         manifest = read_json(CLOUD / ".claude-plugin/plugin.json")
         readme = (CLOUD / "README.md").read_text(encoding="utf-8")
