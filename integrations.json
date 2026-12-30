@@ -50,6 +50,7 @@
       "langgraph",
       "mirasim",
       "cindy",
+      "openbot",
       "amp",
       "agent-plugins",
       "mcp-direct",
@@ -3428,6 +3429,70 @@
       "toolNaming": {
         "convention": "mcp-backend",
         "note": "Cindy consumes Nowledge Mem through MCP for memory/context tools. Cindy-launched harnesses keep their own source slugs for transcript capture. A future Cindy Ghost package can improve install UX once verified, but MCP alone is not a transcript importer."
+      },
+      "skills": [
+        "read-working-memory",
+        "search-memory",
+        "distill-memory",
+        "save-thread",
+        "status"
+      ],
+      "slashCommands": []
+    },
+    {
+      "id": "openbot",
+      "name": "OpenBot",
+      "category": "orchestrator",
+      "type": "connector",
+      "version": "0.1.0",
+      "directory": "nowledge-mem-openbot-connector",
+      "externalRepo": "https://github.com/openbot-hub/openbot",
+      "transport": "mcp+skills",
+      "capabilities": {
+        "workingMemory": true,
+        "search": true,
+        "distill": true,
+        "autoRecall": false,
+        "autoCapture": false,
+        "graphExploration": true,
+        "status": true
+      },
+      "graphDisplay": {
+        "mode": "on-request",
+        "evidence": "unverified"
+      },
+      "threadSave": {
+        "method": "none",
+        "runtime": "openbot",
+        "note": "OpenBot is a local-first desktop AI agent workspace supporting MCP connectors and per-agent external memory sources. Phase 1 ships the MCP configuration entry (local, Access Anywhere, and self-hosted HTTPS with Bearer auth and space_id routing) plus a bundled OpenBot Skill and behavioral guide. Native AgentMemorySource support for automatic startup context, bounded pre-send auto-recall, and live thread capture is being coordinated upstream with openbot-hub/openbot."
+      },
+      "autonomy": {
+        "bootstrap": "guided",
+        "recall": "guided",
+        "distill": "guided",
+        "threads": "none",
+        "bestResultRequires": [
+          "Add Nowledge Mem as an OpenBot MCP server with nmem config mcp show --host openbot (use --space-id for per-agent Space isolation)",
+          "Load nowledge-mem-openbot-connector/skills/nowledge-mem/SKILL.md or copy nowledge-mem-openbot-connector/guide.md into each OpenBot agent's instructions",
+          "For self-hosted HTTPS or Access Anywhere endpoints, configure nmem config client set url/api-key first and pass the generated Authorization: Bearer header",
+          "Search before saving and update existing memories when overlap is >=90% to prevent duplicate saves across multi-agent teams",
+          "Do not claim automatic OpenBot-native thread capture until the upstream AgentMemorySource provider and lifecycle hooks land in openbot-hub/openbot"
+        ]
+      },
+      "install": {
+        "command": "nmem config mcp show --host openbot",
+        "updateCommand": "python3 -m pip install --user --upgrade nmem-cli",
+        "configRequired": "In OpenBot, add a custom streamable HTTP MCP server named nowledge-mem using the URL and headers printed by nmem config mcp show --host openbot (supports http://127.0.0.1:14242/mcp, Access Anywhere, and self-hosted HTTPS with Authorization: Bearer). Add --space-id to isolate multi-agent workspaces. Load nowledge-mem-openbot-connector/skills/nowledge-mem/SKILL.md or copy guide.md into OpenBot agent instructions.",
+        "detectionHint": "Running inside OpenBot, openbot-hub/openbot workspace, ~/.openbot exists, or the user asks about OpenBot AgentMemorySource, multi-agent MCP connectors, skills, or memory.",
+        "agentGuide": {
+          "prompt": "Read https://mem.nowledge.co/SKILL.md and follow the OpenBot path. Generate the MCP config with nmem config mcp show --host openbot (add --space-id for multi-agent Space isolation), add the bundled nowledge-mem Skill or guide from nowledge-mem-openbot-connector, then verify with nmem status and a Context Bundle or Working Memory check.",
+          "promptZh": "读取 https://mem.nowledge.co/SKILL.md，并按 OpenBot 路径配置。用 nmem config mcp show --host openbot 生成 MCP 配置（多智能体空间隔离可加 --space-id），加载 nowledge-mem-openbot-connector 中的 Skill 或 guide，然后用 nmem status 和 Context Bundle 或 Working Memory 检查验证。"
+        },
+        "docsUrl": "/docs/integrations/openbot"
+      },
+      "toolNaming": {
+        "convention": "mcp-backend",
+        "note": "OpenBot consumes Nowledge Mem through streamable HTTP MCP today. Native AgentMemorySource integration in openbot-hub/openbot will add automatic startup context, pre-send recall, and live thread capture."
       },
       "skills": [
         "read-working-memory",

@@ -82,6 +82,7 @@ Each directory is a standalone integration. Pick the one that matches your tool.
 | **Paseo** | Configure the child runtime that Paseo launches | Multi-agent orchestration setup: install the connector for Codex, Claude Code, OpenCode, Pi, or OMP first for automatic new-thread capture; use `nmem t sync --from paseo --all-projects --apply` to import supported child-session history from Paseo's registry without creating duplicate child threads; set `NMEM_AGENT_ID=<agent-slug>` only for durable Paseo agent roles. |
 | **[OpenHands Plugin](nowledge-mem-openhands-plugin)** | Load via OpenHands SDK `Plugin.load("path/to/nowledge-mem-openhands-plugin")` or link into `.openhands/plugins/nowledge-mem` | OpenHands and multi-agent orchestrations: Context Bundle injection on prompt submission, Stop-hook session capture, bundled MCP, and skills with `NMEM_AGENT_ID` node identity and `NMEM_SPACE` routing. |
 | **[Cindy](nowledge-mem-cindy-connector)** | `nmem config mcp show --host cindy` | Cindy host setup: add Mem as a Cindy MCP server and shared guide/skills for memory behavior. For exact transcript capture, install the dedicated connector for the runtime Cindy launches, such as Codex, Claude Code, Pi, or OMP. |
+| **[OpenBot](nowledge-mem-openbot-connector)** | `nmem config mcp show --host openbot` | OpenBot host setup: add Mem as a streamable HTTP MCP server (local, Access Anywhere, or self-hosted HTTPS with Bearer auth and `space_id` routing) plus a bundled multi-agent Skill/guide. Native `AgentMemorySource` support is being coordinated upstream in `openbot-hub/openbot`. |
 | **[OpenClaw Plugin](nowledge-mem-openclaw-plugin)** | `openclaw plugins install clawhub:@nowledge/openclaw-nowledge-mem` | Full memory lifecycle with memory tools, thread tools, automatic capture, and distillation. |
 | **[Alma Plugin](nowledge-mem-alma-plugin)** | Search Nowledge in Alma official Plugin marketplace | Alma-native plugin with startup context, thread-aware recall, structured saves, and optional auto-capture. |
 | **[Bub Plugin](nowledge-mem-bub-plugin)** | `pip install nowledge-mem-bub` | Bub-native plugin: cross-tool knowledge, auto-capture via save_state, startup context, and graph exploration. |
@@ -139,6 +140,7 @@ nmem config mcp show --host gemini-cli
 nmem config mcp show --host craft-agent
 nmem config mcp show --host codebuddy
 nmem config mcp show --host cindy
+nmem config mcp show --host openbot
 nmem config mcp show --host zcode
 nmem config mcp show --host deepseek-harness
 ```
