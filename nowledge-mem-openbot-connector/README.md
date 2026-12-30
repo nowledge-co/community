@@ -49,14 +49,14 @@ rendered snippet with a live API key.
 
 ### Space isolation for multi-agent workspaces
 
-Pass `--space-id` when generating per-agent configs so each OpenBot agent stays
+Pass `--space` when generating per-agent configs so each OpenBot agent stays
 in its intended Mem Space:
 
 ```bash
-nmem config mcp show --host openbot --space-id "Research Agent"
+nmem config mcp show --host openbot --space "Research Agent"
 ```
 
-When you omit `--space-id`, reads use your key's allowed scope and writes land
+When you omit `--space`, reads use your key's allowed scope and writes land
 in your default/personal lane. For multi-agent setups, keep one dedicated Mem
 Space (or AI Identity via `agent_id`) per durable role instead of collapsing all
 agents into one shared profile.
