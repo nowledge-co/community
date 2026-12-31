@@ -91,6 +91,30 @@ def _nmem_command() -> str | None:
         return None
 
 
+def _retry_captures() -> None:
+    """Let the CLI recover this destination's backlog without holding Codex open."""
+    nmem = _nmem_command()
+    if not nmem:
+        return
+    options = _windows_no_window_kwargs()
+    if options:
+        options["creationflags"] |= getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+    else:
+        options["start_new_session"] = True
+    try:
+        subprocess.Popen(
+            _build_nmem_command(nmem, "--json", "t", "capture-retry", "--catch-up"),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            **options,
+        )
+    except (OSError, ValueError):
+        # Optional recovery must leave the normal context response intact.
+        return
+
+
 def _read_hook_input() -> dict[str, Any]:
     raw = sys.stdin.read(MAX_HOOK_INPUT_BYTES + 1)
     try:
@@ -481,6 +505,8 @@ def main(payload: dict[str, Any] | None = None) -> int:
         # existing 4 KiB child budget cannot truncate its safe reference JSON.
         context_parts.insert(0, pending_hint)
     if event_name == "SessionStart":
+        if not pending_gate and payload.get("source") in ("startup", "resume"):
+            _retry_captures()
         if host_context := render_host_session_context(payload, "codex"):
             context_parts.append(host_context)
         session_mode = os.environ.get("NMEM_BRIDGE_SESSION_MAILBOX") == "1"

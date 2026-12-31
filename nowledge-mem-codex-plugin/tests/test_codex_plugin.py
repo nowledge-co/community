@@ -1049,6 +1049,38 @@ class ContextHookTests(unittest.TestCase):
     def setUp(self):
         self.module = load_module("nmem_context", CONTEXT_MODULE_PATH)
 
+    def test_capture_retry_only_on_startup_and_resume(self):
+        with mock.patch.object(self.module, "_retry_captures") as retry, \
+             mock.patch.object(self.module, "_load_startup_context", return_value=""), \
+             mock.patch.object(self.module, "_pending_startup", return_value=(False, "")), \
+             mock.patch.object(self.module, "_nmem_command", return_value=None), \
+             mock.patch.object(self.module.sys, "stdout", io.StringIO()):
+            for source in ("startup", "resume", "clear", "compact", "fork", None):
+                retry.reset_mock()
+                self.module.main({"hook_event_name": "SessionStart", "source": source})
+                self.assertEqual(retry.call_count, int(source in ("startup", "resume")))
+            self.module.main({"hook_event_name": "UserPromptSubmit", "source": "startup"})
+            retry.assert_not_called()
+
+    def test_capture_retry_detaches_without_host_streams(self):
+        with mock.patch.object(self.module, "_nmem_command", return_value="nmem"), \
+             mock.patch.object(subprocess, "Popen") as spawn:
+            self.module._retry_captures()
+            spawn.assert_called_once()
+            args, kwargs = spawn.call_args
+            self.assertEqual(args[0], ["nmem", "--json", "t", "capture-retry", "--catch-up"])
+            for stream in ("stdin", "stdout", "stderr"):
+                self.assertEqual(kwargs[stream], subprocess.DEVNULL)
+            self.assertTrue(kwargs.get("start_new_session") or kwargs.get("creationflags"))
+
+    def test_capture_retry_missing_or_unlaunchable_cli(self):
+        with mock.patch.object(self.module, "_nmem_command", side_effect=[None, "nmem"]), \
+             mock.patch.object(subprocess, "Popen", side_effect=OSError) as spawn:
+            self.module._retry_captures()
+            spawn.assert_not_called()
+            self.module._retry_captures()
+            spawn.assert_called_once()
+
     def test_session_start_injects_routing_and_context_bundle(self):
         stdout = io.StringIO()
         with mock.patch.object(

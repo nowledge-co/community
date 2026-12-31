@@ -1365,3 +1365,72 @@ def test_ephemeral_flag_preserves_already_queued_work():
          patch.object(nmem_hook_save, "_drain_background_capture", return_value=0) as drain:
         assert nmem_hook_save.main() == 0
     drain.assert_called_once_with("job", "stop", "lease")
+
+
+def test_session_start_detach_spawns_capture_catch_up_without_capturing():
+    argv = ["nmem-hook-save.py", "--event", "session-start", "--detach"]
+
+    with patch.object(nmem_hook_save.sys, "argv", argv), \
+        patch.object(nmem_hook_save.sys, "stdin") as stdin, \
+        patch.object(nmem_hook_save, "_spawn_capture_catch_up") as catch_up, \
+        patch.object(nmem_hook_save, "_dispatch_background_capture") as dispatch, \
+        patch.object(nmem_hook_save, "_capture_payload") as capture:
+        stdin.read.return_value = json.dumps({"session_id": "s", "source": "startup"})
+        assert nmem_hook_save.main() == 0
+
+    catch_up.assert_called_once_with()
+    dispatch.assert_not_called()
+    capture.assert_not_called()
+
+
+def test_capture_catch_up_runs_capture_retry_detached(tmp_path):
+    with patch.object(nmem_hook_save, "_nmem_command", return_value="/usr/bin/nmem"), \
+        patch.object(nmem_hook_save, "_background_state_root", return_value=tmp_path), \
+        patch.object(nmem_hook_save.sys, "platform", "darwin"), \
+        patch.object(nmem_hook_save.subprocess, "Popen") as popen:
+        assert nmem_hook_save._spawn_capture_catch_up() is True
+
+    command = popen.call_args.args[0]
+    kwargs = popen.call_args.kwargs
+    assert command == ["/usr/bin/nmem", "--json", "t", "capture-retry", "--catch-up"]
+    assert kwargs["start_new_session"] is True
+    assert kwargs["stdin"] is subprocess.DEVNULL
+    assert nmem_hook_save.CAPTURE_BOUNDARY_ENV not in kwargs["env"]
+    assert (tmp_path / "catch-up.log").exists()
+
+
+def test_capture_catch_up_is_a_no_op_without_nmem(tmp_path):
+    with patch.object(nmem_hook_save, "_nmem_command", return_value=None), \
+        patch.object(nmem_hook_save, "_background_state_root", return_value=tmp_path), \
+        patch.object(nmem_hook_save.subprocess, "Popen") as popen:
+        assert nmem_hook_save._spawn_capture_catch_up() is False
+
+    popen.assert_not_called()
+
+
+def test_capture_catch_up_survives_spawn_failure(tmp_path, capsys):
+    with patch.object(nmem_hook_save, "_nmem_command", return_value="/usr/bin/nmem"), \
+        patch.object(nmem_hook_save, "_background_state_root", return_value=tmp_path), \
+        patch.object(nmem_hook_save.subprocess, "Popen", side_effect=OSError("boom")):
+        assert nmem_hook_save._spawn_capture_catch_up() is False
+
+    assert "capture catch-up" in capsys.readouterr().err
+
+
+def test_session_start_hook_runs_capture_catch_up_on_startup_and_resume():
+    hooks = json.loads((SCRIPT_PATH.parent.parent / "hooks" / "hooks.json").read_text())
+    groups = hooks["hooks"]["SessionStart"]
+    catch_up = [
+        (group["matcher"], hook)
+        for group in groups
+        for hook in group["hooks"]
+        if "--event session-start" in hook["command"]
+    ]
+
+    assert len(catch_up) == 1
+    matcher, hook = catch_up[0]
+    assert matcher == "startup|resume"
+    assert "nmem-hook-save.py" in hook["command"]
+    assert "--detach" in hook["command"]
+    assert hook["command"].rstrip().endswith("|| true")
+    assert hook["timeout"] <= 5

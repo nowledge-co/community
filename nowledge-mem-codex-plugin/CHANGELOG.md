@@ -4,6 +4,10 @@
 
 - Load startup identity and Rules when an AI Identity has no default Space. The Space now resolves as it does without an identity; previously the whole Context Bundle was dropped.
 
+## [0.1.87] - Unreleased
+
+- Retry pending captures and check for missed final turns in the background on trusted session startup and resume. Requires a CLI with `capture-retry --catch-up`.
+
 ## [0.1.86] - Unreleased
 
 - Set `NMEM_CODEX_SKILL_USAGE=external` to omit visible Skill receipts when the host already records usage. The default behavior is unchanged.
