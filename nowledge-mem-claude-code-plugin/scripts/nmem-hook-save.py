@@ -284,6 +284,33 @@ def _spawn_background_worker(key: str, event: str, lease_token: str) -> bool:
         return False
 
 
+def _spawn_capture_catch_up() -> bool:
+    """Start ``nmem t capture-retry --catch-up`` detached at SessionStart.
+
+    It retries captures a previous session left pending and re-queues
+    transcripts that grew after their last acknowledgment (community#700).
+    The host never waits for it. A CLI without the command fails in the
+    background log only.
+    """
+    nmem = _nmem_command()
+    if not nmem:
+        return False
+    command = _build_nmem_command(nmem, "--json", "t", "capture-retry", "--catch-up")
+    try:
+        root = _background_state_root()
+        root.mkdir(parents=True, exist_ok=True)
+        with (root / "catch-up.log").open("w", encoding="utf-8") as log_handle:
+            subprocess.Popen(
+                command,
+                env=_capture_env(None),
+                **_background_spawn_kwargs(log_handle),
+            )
+        return True
+    except Exception as exc:
+        print(f"nowledge-mem: could not start capture catch-up: {exc}", file=sys.stderr)
+        return False
+
+
 def _dispatch_background_capture(payload: dict[str, Any], event: str) -> None:
     key = _background_session_key(payload)
     _enqueue_background_payload(key, payload)
@@ -1116,7 +1143,7 @@ def main() -> int:
     parser.add_argument(
         "--event",
         default="hook",
-        choices=["pre-compact", "stop", "session-end", "subagent-stop", "hook"],
+        choices=["pre-compact", "stop", "session-end", "session-start", "subagent-stop", "hook"],
         help="Hook event label used only for diagnostics.",
     )
     parser.add_argument(
@@ -1137,6 +1164,13 @@ def main() -> int:
         return _drain_background_capture(
             args.background_worker, args.event, args.lease_token
         )
+
+    if args.event == "session-start":
+        # Drain stdin so the host never blocks on a full pipe, then hand
+        # pending and grown captures to the CLI without capturing this session.
+        _read_hook_input()
+        _spawn_capture_catch_up()
+        return 0
 
     payload = _with_capture_boundary(_read_hook_input(), args.event)
     if _ephemeral_claude_session(payload, args.event):

@@ -23,6 +23,16 @@
             "timeout": 12
           }
         ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ROOT=\"${GROK_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}\"; HELPER=\"$ROOT/scripts/nmem-python.sh\"; [ -f \"$HELPER\" ] && sh \"$HELPER\" \"$ROOT/scripts/nmem-hook-save.py\" --event session-start --detach || true",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "SubagentStart": [
