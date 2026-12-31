@@ -968,7 +968,7 @@
       "type": "plugin",
       "version": "0.1.79",
       "followWorkspaceRelease": {
-        "version": "0.1.86",
+        "version": "0.1.87",
         "minimumNmemVersion": "0.10.126",
         "marketplaceRef": "codex-workspace"
       },
