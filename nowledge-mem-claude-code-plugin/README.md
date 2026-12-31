@@ -129,6 +129,7 @@ This calls the Windows `nmem` via interop — no extra setup or network configur
 | Event | Trigger | Action |
 |-------|---------|--------|
 | `SessionStart` | New, resume, clear, or fork | Claude Code loads Context Bundle via `nmem context`, then falls back to `nmem wm read` in the same Space |
+| `SessionStart` | New or resumed session | Starts a detached `nmem t capture-retry --catch-up` to resend pending captures and re-capture transcripts that grew after their last save. The host does not wait for it |
 | `SessionStart` | After compaction | Claude Code re-loads Context Bundle or Working Memory + checkpoint prompt |
 | `SubagentStart` | Claude Code spawns a subagent | Selects full context, routing-only, or no-op behavior from `agent_type` |
 | `UserPromptSubmit` | Every user message | Claude Code injects a short targeted-retrieval reminder, even if startup reading failed; the full guidance is loaded at startup. Set `NMEM_NO_PROMPT_REMINDER=1` to turn it off |
