@@ -820,6 +820,31 @@ class HookTests(unittest.TestCase):
         )
 
 
+class PackagedMcpConfigTests(unittest.TestCase):
+    def test_bundled_mcp_forwards_identity_but_not_space_names(self):
+        """Codex starts stdio MCP servers with a small default environment.
+
+        Without env_vars, `nmem mcp` never sees the identity its launcher chose.
+        """
+        config = json.loads((PLUGIN_ROOT / ".mcp.json").read_text(encoding="utf-8"))
+        server = config["mcpServers"]["nowledge-mem"]
+
+        self.assertEqual((server["command"], server["args"]), ("nmem", ["mcp"]))
+        # NMEM_SPACE is left out on purpose: it may hold a Space name, but
+        # `nmem mcp` sends it as an exact ID, and a miss disables every tool.
+        self.assertEqual(
+            set(server.get("env_vars", [])),
+            {
+                "NMEM_AGENT_ID",
+                "NMEM_HOST_AGENT_ID",
+                "NMEM_SPACE_ID",
+                "NMEM_CLI_CONFIG_DIR",
+            },
+        )
+        # Names only: values and credentials stay out of the package.
+        self.assertNotIn("env", server)
+
+
 class PackagedHookConfigTests(unittest.TestCase):
     def test_mailbox_timeouts_respect_session_end_host_cap(self):
         hooks = json.loads(HOOKS_JSON_PATH.read_text(encoding="utf-8"))["hooks"]

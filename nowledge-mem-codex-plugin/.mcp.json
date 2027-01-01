@@ -4,6 +4,12 @@
       "command": "nmem",
       "args": [
         "mcp"
+      ],
+      "env_vars": [
+        "NMEM_AGENT_ID",
+        "NMEM_HOST_AGENT_ID",
+        "NMEM_SPACE_ID",
+        "NMEM_CLI_CONFIG_DIR"
       ]
     }
   }

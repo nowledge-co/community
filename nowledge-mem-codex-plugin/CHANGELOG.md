@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.89] - Unreleased
+
+- Pass the launcher's AI Identity (`NMEM_AGENT_ID`, `NMEM_HOST_AGENT_ID`), exact Space ID (`NMEM_SPACE_ID`) and `NMEM_CLI_CONFIG_DIR` to the bundled MCP server. Codex does not forward them by default, so memory tools ran without the identity unless `scripts/install_hooks.py` had written its own MCP block. `NMEM_SPACE` is still not forwarded: it can hold a Space name, which `nmem mcp` does not resolve.
+
 ## [0.1.87] - Unreleased
 
 - Retry pending captures and check for missed final turns in the background on trusted session startup and resume. Requires a CLI with `capture-retry --catch-up`.

@@ -415,7 +415,16 @@ def test_key_plugin_static_contracts_are_declared():
     assert codex_manifest["skills"] == "./skills/"
     assert codex_manifest["mcpServers"] == "./.mcp.json"
     assert codex_manifest["hooks"] == "./hooks/hooks.json"
-    assert codex_mcp["mcpServers"]["nowledge-mem"] == {"command": "nmem", "args": ["mcp"]}
+    assert codex_mcp["mcpServers"]["nowledge-mem"] == {
+        "command": "nmem",
+        "args": ["mcp"],
+        "env_vars": [
+            "NMEM_AGENT_ID",
+            "NMEM_HOST_AGENT_ID",
+            "NMEM_SPACE_ID",
+            "NMEM_CLI_CONFIG_DIR",
+        ],
+    }
     assert {"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"} <= set(codex_hooks)
     assert "nmem-context.py" in json.dumps(codex_hooks["SessionStart"])
     assert "nmem-context.py" in json.dumps(codex_hooks["SubagentStart"])
