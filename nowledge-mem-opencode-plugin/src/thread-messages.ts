@@ -45,6 +45,8 @@ type SessionToolPart = {
     input?: unknown
     content?: Array<{ type?: string; text?: string }>
     error?: { message?: string }
+    /** Code-mode `execute` records the tools it ran here. */
+    metadata?: { toolCalls?: Array<{ tool?: string }> }
   }
 }
 type SessionAssistantContent = SessionTextPart | SessionReasoningPart | SessionToolPart
@@ -100,6 +102,16 @@ function toolInput(input: unknown): string {
   return JSON.stringify(input, null, 2)
 }
 
+/** Whether the call is a Mem tool, or code-mode `execute` wrapping one. */
+function carriesMemPayload(part: SessionToolPart): boolean {
+  if (part.name?.startsWith(MEM_TOOL_PREFIX)) return true
+  if (part.name !== "execute") return false
+  const calls = part.state?.metadata?.toolCalls
+  if (Array.isArray(calls) && calls.some((call) => call?.tool?.includes(MEM_TOOL_PREFIX))) return true
+  // A running or failed call may not list its inner calls, so read the code too.
+  return toolInput(part.state?.input).includes(MEM_TOOL_PREFIX)
+}
+
 function toolActivity(part: SessionToolPart, includeToolDetails: boolean): ToolActivity {
   const activity: ToolActivity = { name: part.name ?? "unknown" }
   if (part.id) activity.id = part.id
@@ -107,7 +119,8 @@ function toolActivity(part: SessionToolPart, includeToolDetails: boolean): ToolA
   if (!state) return activity
 
   if (state.status) activity.status = state.status
-  if (includeToolDetails && !activity.name.startsWith(MEM_TOOL_PREFIX)) {
+  const keepDetails = includeToolDetails && !carriesMemPayload(part)
+  if (keepDetails) {
     const input = toolInput(state.input)
     if (input) activity.input = clip(input)
     // Keep leading indentation (e.g. `git status --short` columns); drop only
@@ -123,7 +136,7 @@ function toolActivity(part: SessionToolPart, includeToolDetails: boolean): ToolA
   if (state.status === "error") {
     activity.success = false
     const message = state.error?.message?.trim()
-    if (includeToolDetails && message && !activity.name.startsWith(MEM_TOOL_PREFIX)) activity.error = clip(message)
+    if (keepDetails && message) activity.error = clip(message)
   }
   return activity
 }

@@ -845,13 +845,21 @@ function toolInput(input) {
   if (!input || typeof input !== "object" || Object.keys(input).length === 0) return "";
   return JSON.stringify(input, null, 2);
 }
+function carriesMemPayload(part) {
+  if (part.name?.startsWith(MEM_TOOL_PREFIX)) return true;
+  if (part.name !== "execute") return false;
+  const calls = part.state?.metadata?.toolCalls;
+  if (Array.isArray(calls) && calls.some((call) => call?.tool?.includes(MEM_TOOL_PREFIX))) return true;
+  return toolInput(part.state?.input).includes(MEM_TOOL_PREFIX);
+}
 function toolActivity(part, includeToolDetails) {
   const activity = { name: part.name ?? "unknown" };
   if (part.id) activity.id = part.id;
   const state = part.state;
   if (!state) return activity;
   if (state.status) activity.status = state.status;
-  if (includeToolDetails && !activity.name.startsWith(MEM_TOOL_PREFIX)) {
+  const keepDetails = includeToolDetails && !carriesMemPayload(part);
+  if (keepDetails) {
     const input = toolInput(state.input);
     if (input) activity.input = clip(input);
     const output = (state.content ?? []).filter((item) => item.type === "text" && typeof item.text === "string").map((item) => item.text).join("\n").replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
@@ -860,7 +868,7 @@ function toolActivity(part, includeToolDetails) {
   if (state.status === "error") {
     activity.success = false;
     const message = state.error?.message?.trim();
-    if (includeToolDetails && message && !activity.name.startsWith(MEM_TOOL_PREFIX)) activity.error = clip(message);
+    if (keepDetails && message) activity.error = clip(message);
   }
   return activity;
 }
