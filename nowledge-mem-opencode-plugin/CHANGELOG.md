@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.14] - Unreleased
+## [0.4.14] - 2027-01-01
 
 - With tool details enabled, code-mode `execute` calls that run Mem tools now keep only their name and status, like direct Mem tool calls. Already-saved messages are not rewritten.
 
