@@ -10,6 +10,10 @@ Connects [Proma](https://github.com/proma-ai/proma) to Nowledge Mem so Proma can
 
 Proma is built on the Claude Agent SDK, but it keeps its own configuration under `~/.proma/`. Use the Proma paths below, not the Claude Code paths.
 
+> **Proma 0.20.0 and its embedded Pi agent.** The hooks in this package are Claude SDK hooks. Users report that they no longer fire under the embedded Pi agent, and they are not verified for it. This affects transcript saving, startup context and the Working Memory refresh. Transcripts are in `~/.proma/agent-sessions/`: import them from the Mem app's **Agent Sessions** view or with `nmem t sync --from proma --apply` (Nowledge Mem v0.10.100 or later). MCP tools are configured as described below. Loading the skills under the embedded Pi agent is not verified.
+>
+> **Duplicate threads.** The hook script saves a session as `proma-<session-id>`, and the import saves it as `proma-chat-<session-id>` with different message IDs. A session the hook script has already saved will appear as a second thread after import. Run `nmem t sync --from proma` without `--apply` first to preview.
+
 ## Prerequisites
 
 - Proma desktop app
@@ -181,7 +185,7 @@ The script reads Proma's current transcript from:
 ~/.proma/sdk-config/projects/<workspace-hash>/<session-id>.jsonl
 ```
 
-It saves the conversation as a Nowledge Mem thread with source `proma`, message-level deduplication, and stable IDs. Older Proma builds that still write `~/.proma/agent-sessions/*.jsonl` remain supported as a fallback.
+It saves the conversation as a Nowledge Mem thread with source `proma`, message-level deduplication, and stable IDs. The script also falls back to `~/.proma/agent-sessions/*.jsonl` when a hook does run. Under the embedded Pi agent, use the import described at the top instead.
 
 ### Proma Chat history
 
@@ -272,6 +276,7 @@ Logs are written to:
 
 **Hooks do not run**
 
+- Under the embedded Pi agent these hooks are not expected to run. See the note at the top.
 - Check `~/.proma/sdk-config/.claude/settings.json`, not `~/.proma/settings.json`.
 - Use absolute script paths if your Proma build does not expand environment variables.
 - Check `~/.proma/logs/nm-hooks.log`.
@@ -284,6 +289,7 @@ Logs are written to:
 
 **Proma Agent threads are not saved**
 
+- Under the embedded Pi agent, use the import described in the note at the top.
 - Confirm Proma is writing JSONL files under `~/.proma/sdk-config/projects/`.
 - Run:
 
