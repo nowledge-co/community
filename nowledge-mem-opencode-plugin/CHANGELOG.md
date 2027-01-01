@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.14] - 2027-01-01
+
+- With tool details enabled, code-mode `execute` calls that run Mem tools now keep only their name and status, like direct Mem tool calls. Already-saved messages are not rewritten.
+
 ## [0.4.13] - 2026-12-21
 
 - Automatically prepare Cloud Bridge sessions on first prompt via bounded single-shot `bridge session prepare --cloud-only` without requiring `NMEM_AGENT_CONTEXT` (`NMEM_BRIDGE_SESSION_MAILBOX=0` opts out); stay silent on Local backends, offline unverified probes, and unconfigured `feature_disabled` Cloud accounts (#1277).

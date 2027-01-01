@@ -291,3 +291,37 @@ test("keeps the latest payload in the original position only for matching SDK ID
   assert.equal(messages[0].content, "revised")
   assert.equal(messages[1].metadata.external_id, "opencode-msg-msg_assistant")
 })
+
+test("never stores payloads of execute calls that run Mem tools inside code mode", () => {
+  const execute = (id, code, state) => ({
+    type: "tool",
+    id,
+    name: "execute",
+    state: { input: { code }, content: [{ type: "text", text: "private memory text" }], ...state },
+  })
+  const wrapped = [{ tool: "read", status: "completed" }, { tool: "nowledge_mem_search", status: "completed" }]
+
+  assert.deepEqual(
+    activitiesOf(
+      // OpenCode 2.0.32 lists the inner calls in state.metadata.toolCalls.
+      execute("listed", "return await run()", { status: "completed", metadata: { toolCalls: wrapped } }),
+      // The list can be missing while the call is still running or after it failed.
+      execute("running", "return await tools.nowledge_mem_status()", { status: "running" }),
+      execute("failed", "await tools.nowledge_mem_context_bundle()", {
+        status: "error",
+        error: { message: "private memory text" },
+      }),
+    ),
+    [
+      { id: "listed", name: "execute", status: "completed" },
+      { id: "running", name: "execute", status: "running" },
+      { id: "failed", name: "execute", status: "error", success: false },
+    ],
+  )
+
+  const other = execute("other", "return await tools.read()", {
+    status: "completed",
+    metadata: { toolCalls: [{ tool: "read", status: "completed" }] },
+  })
+  assert.equal(activitiesOf(other)[0].output, "```\nprivate memory text\n```")
+})
