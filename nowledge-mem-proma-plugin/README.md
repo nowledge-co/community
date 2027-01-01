@@ -10,6 +10,8 @@ Connects [Proma](https://github.com/proma-ai/proma) to Nowledge Mem so Proma can
 
 Proma is built on the Claude Agent SDK, but it keeps its own configuration under `~/.proma/`. Use the Proma paths below, not the Claude Code paths.
 
+> **Proma 0.20.0 and its embedded Pi agent.** The hooks in this package are Claude SDK hooks. Users report that they no longer fire under the embedded Pi agent, and they are not verified for it. Its transcripts are in `~/.proma/agent-sessions/`: import them from the Mem app's **Agent Sessions** view or with `nmem t sync --from proma --apply` (Nowledge Mem v0.10.100 or later). The MCP tools and skills are configured as described below.
+
 ## Prerequisites
 
 - Proma desktop app
@@ -181,7 +183,7 @@ The script reads Proma's current transcript from:
 ~/.proma/sdk-config/projects/<workspace-hash>/<session-id>.jsonl
 ```
 
-It saves the conversation as a Nowledge Mem thread with source `proma`, message-level deduplication, and stable IDs. Older Proma builds that still write `~/.proma/agent-sessions/*.jsonl` remain supported as a fallback.
+It saves the conversation as a Nowledge Mem thread with source `proma`, message-level deduplication, and stable IDs. The script also falls back to `~/.proma/agent-sessions/*.jsonl` when a hook does run. Under the embedded Pi agent, use the import described at the top instead.
 
 ### Proma Chat history
 
