@@ -10,9 +10,9 @@ Connects [Proma](https://github.com/proma-ai/proma) to Nowledge Mem so Proma can
 
 Proma is built on the Claude Agent SDK, but it keeps its own configuration under `~/.proma/`. Use the Proma paths below, not the Claude Code paths.
 
-> **Proma 0.20.0 and its embedded Pi agent.** The hooks in this package are Claude SDK hooks. Users report that they no longer fire under the embedded Pi agent, and they are not verified for it. This affects transcript saving, startup context and the Working Memory refresh. Transcripts are in `~/.proma/agent-sessions/`: import them from the Mem app's **Agent Sessions** view or with `nmem t sync --from proma --apply` (Nowledge Mem v0.10.100 or later). MCP tools are configured as described below. Loading the skills under the embedded Pi agent is not verified.
+> **Proma 0.20.0 and its embedded Pi agent.** The hooks in this package are Claude SDK hooks. Users report that they no longer fire under the embedded Pi agent, and they are not verified for it. This affects transcript saving, startup context and the Working Memory refresh. Transcripts are in `~/.proma/agent-sessions/`: import them from the Mem app's **Agent Sessions** view or with `nmem t sync --from proma` (Nowledge Mem v0.10.100 or later). The command only previews until you add `--apply`. It scans all projects and both the Chat and Agent stores, so an unfiltered `--apply` also imports unrelated older conversations. To recover one session, add `--session-id <pi-id>`, check that the preview selects only that session, then add `--apply`. MCP tools are configured as described below. Loading the skills under the embedded Pi agent is not verified.
 >
-> **Duplicate threads.** The hook script saves a session as `proma-<session-id>`, and the import saves it as `proma-chat-<session-id>` with different message IDs. A session the hook script has already saved will appear as a second thread after import. Run `nmem t sync --from proma` without `--apply` first to preview.
+> **Duplicate threads.** The hook script saves a session as `proma-<session-id>`, and the import saves it as `proma-chat-<session-id>` with different message IDs. A session the hook script has already saved will appear as a second thread after import.
 
 ## Prerequisites
 
