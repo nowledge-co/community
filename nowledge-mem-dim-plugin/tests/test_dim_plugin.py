@@ -511,6 +511,9 @@ import json, os, sys
 from pathlib import Path
 argv = sys.argv[1:]
 args = argv
+if args[:3] == ["--json", "agents", "show"]:
+    sys.stdout.write(os.environ["TEST_PROFILE"])
+    sys.exit(0)
 file_path = args[args.index("--file") + 1] if "--file" in args else ""
 payload = json.loads(Path(file_path).read_text(encoding="utf-8"))
 with open(os.environ["TEST_NMEM_LOG"], "a", encoding="utf-8") as handle:
@@ -632,6 +635,29 @@ class CaptureProcessTests(unittest.TestCase):
             {path.relative_to(self.home) for path in self.home.rglob("*")},
             {Path("rust"), Path("rust") / dim_link_name()},
         )
+
+    def test_an_identity_without_a_default_space_is_still_captured(self):
+        self.env["NMEM_AGENT_ID"] = "reviewer"
+        for number, default_space in enumerate(("", None)):
+            with self.subTest(default_space=default_space):
+                self.env["TEST_PROFILE"] = json.dumps(
+                    {"id": "reviewer", "defaultSpaceId": default_space}
+                )
+                completed = self.run_capture(session_id="s-%d" % number)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                calls = self.calls()
+                self.assertEqual(len(calls), number + 1)
+                argv = calls[-1]["argv"]
+                self.assertEqual(argv[argv.index("--agent-id") + 1], "reviewer")
+                self.assertNotIn("--space-id", argv)
+
+    def test_an_unverified_identity_is_not_captured(self):
+        self.env["NMEM_AGENT_ID"] = "reviewer"
+        for profile in ({"id": "other", "defaultSpaceId": ""}, {"id": "reviewer", "defaultSpaceId": 7}):
+            with self.subTest(profile=profile):
+                self.env["TEST_PROFILE"] = json.dumps(profile)
+                self.assertEqual(self.run_capture().returncode, 0)
+                self.assertEqual(self.calls(), [])
 
     def test_unchanged_conversation_is_not_imported_again(self):
         self.assertEqual(self.run_capture().returncode, 0)
@@ -1139,6 +1165,40 @@ class CaptureProcessTests(unittest.TestCase):
         self.export_path.write_text(json.dumps(document), encoding="utf-8")
         self.assertEqual(self.run_capture(session_id="s-member", role="member").returncode, 0)
         self.assertEqual(self.state("s-member")["count"], 1)
+
+
+class SpaceSelectorTests(unittest.TestCase):
+    def attempts(self, profile, **extra):
+        env = {"NMEM_AGENT_ID": "reviewer", **extra}
+        with mock.patch.dict(os.environ, env), mock.patch.object(
+            nmem_common, "run_json", return_value=(True, profile)
+        ):
+            return nmem_hook.context_attempts("nmem", time.monotonic() + 5)
+
+    def test_an_unset_default_space_is_left_to_the_server(self):
+        for default_space in ("", None):
+            with self.subTest(default_space=default_space):
+                attempts = self.attempts({"id": "reviewer", "defaultSpaceId": default_space})
+                self.assertEqual(
+                    attempts,
+                    [(["--json", "context", "--source-app", "dim", "--agent-id", "reviewer"], "Context Bundle")],
+                )
+
+    def test_a_stored_default_space_is_still_pinned(self):
+        attempts = self.attempts({"id": "reviewer", "defaultSpaceId": "team-space"})
+        self.assertEqual([source for _, source in attempts], ["Context Bundle", "Working Memory"])
+        for args, _ in attempts:
+            self.assertEqual(args[args.index("--space-id") + 1], "team-space")
+
+    def test_an_unverified_identity_or_alias_still_loads_nothing(self):
+        self.assertEqual(self.attempts({"id": "other", "defaultSpaceId": ""}), [])
+        self.assertEqual(
+            self.attempts(
+                {"id": "reviewer", "defaultSpaceId": "", "hostAgentId": "other"},
+                NMEM_HOST_AGENT_ID="host-1",
+            ),
+            [],
+        )
 
 
 class StateRootSecurityTests(unittest.TestCase):

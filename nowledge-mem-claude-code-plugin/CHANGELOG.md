@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.69] - Unreleased
+
+- Load startup identity and Rules when an AI Identity has no default Space. The Space now resolves as it does without an identity; previously the whole Context Bundle was dropped.
+
 ## [0.7.68] - Unreleased
 
 - Retry pending session captures when a session starts or resumes. A detached `nmem t capture-retry --catch-up` resends captures an earlier session left queued and re-captures transcripts that grew after their last save, so a busy queue or a closed window no longer leaves the last turns unsaved. Needs an `nmem` CLI with `capture-retry`; older CLIs skip it and only note the error in the hook's temporary log.

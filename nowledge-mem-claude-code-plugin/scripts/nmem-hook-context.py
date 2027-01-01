@@ -326,7 +326,8 @@ def load_context(total_timeout: float = TOTAL_TIMEOUT_SECONDS) -> ContextRead:
                 return ContextRead("", "", "scope_unresolved")
             if "bundle_args" in selected:
                 attempts = [(selected["bundle_args"], "Context Bundle", selected)]
-                attempts.append((selected["args"], "Working Memory", None))
+                if selected["args"]:
+                    attempts.append((selected["args"], "Working Memory", None))
             else:
                 attempts = [(selected["args"], "Working Memory", None)]
         else:

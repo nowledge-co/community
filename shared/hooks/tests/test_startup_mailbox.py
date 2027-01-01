@@ -419,6 +419,7 @@ class StartupMailboxTests(unittest.TestCase):
         event="SessionStart", pending_reference=None,
         original_kind=None, pending=True, memory_available=True, cli_available=True,
         selection_available=True, agent_type="researcher", bundle_mode="old_cli", automatic=False, backend="cloud", legacy_mailbox_ready=False, legacy_cloud_only=False, prepare_named=False,
+        default_space="team-space",
     ):
         folder = ROOT / ("nowledge-mem-codex-plugin/hooks" if host == "codex" else "nowledge-mem-claude-code-plugin/scripts")
         script = folder / ("nmem-context.py" if host == "codex" else "nmem-hook-context.py")
@@ -441,7 +442,9 @@ class StartupMailboxTests(unittest.TestCase):
                 if bundle_mode == "unavailable":
                     return subprocess.CompletedProcess(argv, 1, '{"error":"service_unavailable"}', "")
                 requested_agent = args[args.index("--agent-id") + 1]
-                requested_space = args[args.index("--space-id") + 1]
+                requested_space = args[args.index("--space-id") + 1] if "--space-id" in args else ""
+                # Without a Space, Local resolves Default. Cloud may name none.
+                requested_space = requested_space or (None if bundle_mode == "workspace_stored" else "default")
                 if bundle_mode == "derived":
                     reply = {"agent_profile": {"agent_id": requested_agent, "source": "derived:default"},
                              "active_space": {"primary_space_id": requested_space}, "rendered_markdown": "must not leak"}
@@ -543,7 +546,7 @@ class StartupMailboxTests(unittest.TestCase):
                 reply = {"schema_version": 1, "host": host, "session_id": "exact-native", "context": "reviewer", "mailbox_kind": original_kind or ("cloud-session" if source in {"resume", "compact"} else "local-session")}
             elif args[:2] == ["agents", "show"]:
                 if args[2:] in (["reviewer"], ["review-er"]):
-                    reply = {"id": args[2], "defaultSpaceId": "team-space"}
+                    reply = {"id": args[2], "defaultSpaceId": default_space}
                     if host_agent_id:
                         reply["hostAgentId"] = host_agent_id
                 else:
@@ -702,6 +705,34 @@ class StartupMailboxTests(unittest.TestCase):
                     self.assertNotIn("## Current Nowledge context", context)
                     self.assertNotIn("must not leak", context)
                     self.assertNotIn("independent working memory", context)
+                    self.assertFalse(any(args[:2] == ["wm", "read"] for args in calls))
+
+    def test_identity_without_a_default_space_loads_the_server_selected_bundle(self):
+        for host in ("codex", "claude-code"):
+            for default_space in ("", None):
+                for bundle_mode in ("stored", "workspace_stored"):
+                    with self.subTest(host=host, default_space=default_space, source=bundle_mode):
+                        context, calls = self.invoke(host, named=False, native=False, identity="reviewer",
+                                                     default_space=default_space, bundle_mode=bundle_mode)
+                        self.assertIn("profile briefing", context)
+                        self.assertEqual(calls, [["agents", "show", "reviewer"],
+                            ["context", "--agent-id", "reviewer", "--no-ensure", "--source-app", host]])
+
+    def test_subagent_identity_without_a_default_space_loads_the_bundle(self):
+        context, calls = self.invoke("codex", named=False, native=False, identity="reviewer", pending=False,
+                                     event="SubagentStart", agent_type="planner", default_space="", bundle_mode="stored")
+        self.assertIn("profile briefing", context)
+        self.assertEqual(calls, [["agents", "show", "reviewer"],
+            ["context", "--agent-id", "reviewer", "--no-ensure", "--source-app", "codex"]])
+
+    def test_identity_without_a_default_space_never_guesses_one(self):
+        for host in ("codex", "claude-code"):
+            for bundle_mode in ("derived", "wrong_agent", "unknown_source", "malformed_source", "old_cli", "unavailable"):
+                with self.subTest(host=host, bundle=bundle_mode):
+                    context, calls = self.invoke(host, named=False, native=False, identity="reviewer",
+                                                 default_space="", bundle_mode=bundle_mode)
+                    self.assertNotIn("## Current Nowledge context", context)
+                    self.assertNotIn("must not leak", context)
                     self.assertFalse(any(args[:2] == ["wm", "read"] for args in calls))
 
     def test_identity_context_fallbacks_preserve_mailbox_and_selector_compatibility(self):

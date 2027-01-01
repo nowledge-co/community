@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.88] - Unreleased
+
+- Load startup identity and Rules when an AI Identity has no default Space. The Space now resolves as it does without an identity; previously the whole Context Bundle was dropped.
+
 ## [0.1.87] - Unreleased
 
 - Retry pending captures and check for missed final turns in the background on trusted session startup and resume. Requires a CLI with `capture-retry --catch-up`.
