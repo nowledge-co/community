@@ -289,25 +289,23 @@ def _spawn_capture_catch_up() -> bool:
 
     It retries captures a previous session left pending and re-queues
     transcripts that grew after their last acknowledgment (community#700).
-    The host never waits for it. A CLI without the command fails in the
-    background log only.
+    The detached helper owns the profile lock and discards CLI output.
     """
     nmem = _nmem_command()
     if not nmem:
         return False
     command = _build_nmem_command(nmem, "--json", "t", "capture-retry", "--catch-up")
+    # Preserve native cmd.exe quoting across the Python helper boundary.
+    args = ["--windows-command", command] if isinstance(command, str) else command
     try:
-        root = _background_state_root()
-        root.mkdir(parents=True, exist_ok=True)
-        with (root / "catch-up.log").open("w", encoding="utf-8") as log_handle:
-            subprocess.Popen(
-                command,
-                env=_capture_env(None),
-                **_background_spawn_kwargs(log_handle),
-            )
+        subprocess.Popen(
+            [sys.executable, str(_SCRIPT_DIR / "nmem_catch_up.py"), *args],
+            env=_capture_env(None),
+            **_background_spawn_kwargs(subprocess.DEVNULL),
+        )
         return True
-    except Exception as exc:
-        print(f"nowledge-mem: could not start capture catch-up: {exc}", file=sys.stderr)
+    except (OSError, ValueError):
+        print("nowledge-mem: could not start capture catch-up", file=sys.stderr)
         return False
 
 

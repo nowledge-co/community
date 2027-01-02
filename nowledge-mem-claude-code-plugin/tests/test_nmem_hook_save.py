@@ -1436,3 +1436,13 @@ def test_session_start_hook_runs_capture_catch_up_on_startup_and_resume():
     assert "--detach" in hook["command"]
     assert hook["command"].rstrip().endswith("|| true")
     assert hook["timeout"] <= 5
+
+
+def test_capture_catch_up_preserves_native_windows_command():
+    cli = r"C:\Program Files\Mem\nmem.cmd"
+    with patch.object(nmem_hook_save, "_nmem_command", return_value=cli), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as spawn:
+        expected = nmem_hook_save._build_nmem_command(cli, "--json", "t", "capture-retry", "--catch-up")
+        assert nmem_hook_save._spawn_capture_catch_up()
+        assert spawn.call_args.args[0][2:] == ["--windows-command", expected]

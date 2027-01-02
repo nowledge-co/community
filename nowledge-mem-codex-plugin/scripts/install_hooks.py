@@ -162,6 +162,7 @@ def install_runtime_hook() -> None:
         ("nmem_bridge_notice.py", "nmem_bridge_notice.py"),
         ("nmem_bridge_lifecycle.py", "nmem_bridge_lifecycle.py"),
         ("nmem_startup.py", "nmem_startup.py"),
+        ("nmem_catch_up.py", "nmem_catch_up.py"),
     ):
         source = PLUGIN_ROOT / "hooks" / source_name
         if not source.is_file():
