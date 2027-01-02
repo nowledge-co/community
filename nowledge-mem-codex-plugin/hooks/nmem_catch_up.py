@@ -6,6 +6,7 @@ import sys
 import time
 
 COOLDOWN_SECONDS = 600
+SWEEP_TIMEOUT_SECONDS = 30 * 60
 
 
 def run(command):
@@ -27,9 +28,16 @@ def run(command):
             return
         # Keep the descriptor open until the worker exits, even on older CLIs.
         # Never persist worker output, credentials, or transcript paths.
-        subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, check=False,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            subprocess.run(
+                command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, check=False, timeout=SWEEP_TIMEOUT_SECONDS,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.TimeoutExpired:
+            # run() has killed and reaped its child. Cool down even on timeout
+            # so a stuck destination cannot cause a restart storm.
+            pass
         guard.write(b"1")
 
 
