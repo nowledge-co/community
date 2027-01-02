@@ -1392,11 +1392,13 @@ def test_capture_catch_up_runs_capture_retry_detached(tmp_path):
 
     command = popen.call_args.args[0]
     kwargs = popen.call_args.kwargs
-    assert command == ["/usr/bin/nmem", "--json", "t", "capture-retry", "--catch-up"]
+    assert Path(command[1]).name == "nmem_catch_up.py"
+    assert command[2:] == ["/usr/bin/nmem", "--json", "t", "capture-retry", "--catch-up"]
     assert kwargs["start_new_session"] is True
     assert kwargs["stdin"] is subprocess.DEVNULL
     assert nmem_hook_save.CAPTURE_BOUNDARY_ENV not in kwargs["env"]
-    assert (tmp_path / "catch-up.log").exists()
+    assert kwargs["stdout"] == subprocess.DEVNULL
+    assert not (tmp_path / "catch-up.log").exists()
 
 
 def test_capture_catch_up_is_a_no_op_without_nmem(tmp_path):
@@ -1434,3 +1436,13 @@ def test_session_start_hook_runs_capture_catch_up_on_startup_and_resume():
     assert "--detach" in hook["command"]
     assert hook["command"].rstrip().endswith("|| true")
     assert hook["timeout"] <= 5
+
+
+def test_capture_catch_up_preserves_native_windows_command():
+    cli = r"C:\Program Files\Mem\nmem.cmd"
+    with patch.object(nmem_hook_save, "_nmem_command", return_value=cli), \
+         patch.object(nmem_hook_save.sys, "platform", "win32"), \
+         patch.object(nmem_hook_save.subprocess, "Popen") as spawn:
+        expected = nmem_hook_save._build_nmem_command(cli, "--json", "t", "capture-retry", "--catch-up")
+        assert nmem_hook_save._spawn_capture_catch_up()
+        assert spawn.call_args.args[0][2:] == ["--windows-command", expected]

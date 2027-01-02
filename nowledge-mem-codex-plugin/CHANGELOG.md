@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.88] - Unreleased
+
+- Session starts now share one background capture recovery pass per CLI profile and wait ten minutes after it finishes before starting another. Recovery discards command output.
+
 ## [0.1.87] - Unreleased
 
 - Retry pending captures and check for missed final turns in the background on trusted session startup and resume. Requires a CLI with `capture-retry --catch-up`.

@@ -103,7 +103,8 @@ def _retry_captures() -> None:
         options["start_new_session"] = True
     try:
         subprocess.Popen(
-            _build_nmem_command(nmem, "--json", "t", "capture-retry", "--catch-up"),
+            [sys.executable, str(_SCRIPT_DIR / "nmem_catch_up.py"),
+             *_build_nmem_command(nmem, "--json", "t", "capture-retry", "--catch-up")],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

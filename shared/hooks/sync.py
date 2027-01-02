@@ -14,6 +14,7 @@ def main() -> int:
     for filename in (
         "nmem_mailbox_stop.py",
         "nmem_startup.py",
+        "nmem_catch_up.py",
         "nmem_bridge_notice.py",
         "nmem_bridge_lifecycle.py",
     ):
