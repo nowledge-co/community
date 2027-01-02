@@ -1068,7 +1068,8 @@ class ContextHookTests(unittest.TestCase):
             self.module._retry_captures()
             spawn.assert_called_once()
             args, kwargs = spawn.call_args
-            self.assertEqual(args[0], ["nmem", "--json", "t", "capture-retry", "--catch-up"])
+            self.assertEqual(Path(args[0][1]).name, "nmem_catch_up.py")
+            self.assertEqual(args[0][2:], ["nmem", "--json", "t", "capture-retry", "--catch-up"])
             for stream in ("stdin", "stdout", "stderr"):
                 self.assertEqual(kwargs[stream], subprocess.DEVNULL)
             self.assertTrue(kwargs.get("start_new_session") or kwargs.get("creationflags"))

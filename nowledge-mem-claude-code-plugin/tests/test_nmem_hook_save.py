@@ -1392,11 +1392,13 @@ def test_capture_catch_up_runs_capture_retry_detached(tmp_path):
 
     command = popen.call_args.args[0]
     kwargs = popen.call_args.kwargs
-    assert command == ["/usr/bin/nmem", "--json", "t", "capture-retry", "--catch-up"]
+    assert Path(command[1]).name == "nmem_catch_up.py"
+    assert command[2:] == ["/usr/bin/nmem", "--json", "t", "capture-retry", "--catch-up"]
     assert kwargs["start_new_session"] is True
     assert kwargs["stdin"] is subprocess.DEVNULL
     assert nmem_hook_save.CAPTURE_BOUNDARY_ENV not in kwargs["env"]
-    assert (tmp_path / "catch-up.log").exists()
+    assert kwargs["stdout"] == subprocess.DEVNULL
+    assert not (tmp_path / "catch-up.log").exists()
 
 
 def test_capture_catch_up_is_a_no_op_without_nmem(tmp_path):
