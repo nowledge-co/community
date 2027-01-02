@@ -146,7 +146,7 @@ docker compose exec -T mem nmem license activate <CODE>       # optional
 
 The interactive terminal UI is bundled too:
 
-    docker compose exec -it mem nmem tui      # Settings, Access Anywhere, status, all in a TUI
+    docker compose exec -it mem nmem tui      # Settings and Access Anywhere status
 
 ---
 
@@ -175,9 +175,54 @@ Caddy.
 
 ## Access Anywhere (Cloudflare Tunnel) is turnkey
 
-`cloudflared` is bundled in the image (both the CPU and `:cuda` builds). You no longer install or run a separate Cloudflare Tunnel container. Bundled does not mean enabled by default: configure Access Anywhere once, then the server starts and maintains the tunnel.
+The CPU, CUDA and Vulkan images bundle `cloudflared`. The tunnel is off by default. Let Mem manage the connector.
+An independently run tunnel is [unsupported for native Remote MCP OAuth](https://github.com/nowledge-co/community/issues/1327#issuecomment-8058289626).
 
 A browser or desktop app connected to the Docker server is a remote client, even when reached through an SSH port forward. It shows the connection URL and key rather than privileged tunnel controls.
+
+### Configure a Cloudflare Account hostname on headless Docker
+
+On `0.10.143-vulkan`, neither the TUI nor the CLI can save Account settings.
+Upgrade to a build with `nmem remote-access configure`. The command was
+[verified on stable `0.10.147-vulkan`](https://github.com/nowledge-co/community/issues/1327#issuecomment-8261764600).
+In that build, **Settings → Access Anywhere** still only shows status.
+
+In Cloudflare, route a public hostname on your named tunnel to
+`http://127.0.0.1:14242` inside the container. Replace `https://mem.example.com`
+below with the matching public HTTPS origin, without a path. Store the tunnel
+token in a protected file on the Docker host. The shell passes it to the CLI
+through standard input. No token environment variable or manual edit to
+`remote-access.json` is needed.
+
+Run these commands from the Compose directory with the same local credentials.
+Stopping first disconnects active clients and prevents automatic recovery
+while you replace the saved Account URL and token. Continue only if each
+command succeeds.
+
+```bash
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access stop &&
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access configure \
+  --public-url https://mem.example.com --token-stdin < /run/secrets/cloudflared_token &&
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access status
+```
+
+Check for Account mode, the expected URL and a stopped tunnel. To stay
+offline, stop here. When ready to expose Mem, start the bundled connector.
+
+```bash
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access start
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access status
+```
+
+For native Remote MCP OAuth, confirm the tunnel is running at the expected
+HTTPS origin and review the intended access scope before pairing. Keep the
+returned browser link private.
+
+```bash
+docker compose exec -T mem nmem --api-url http://127.0.0.1:14242 remote-access pair-mcp
+```
+
+### Older images and Dots pairing
 
 **Docker 0.10.125:** the host-side `nmem tui` does not offer named tunnel configuration, and `nmem remote-access` provides status, start, and stop only. To configure a named tunnel without rotating an existing Mem API key, follow the [maintainer's container-loopback workflow](https://github.com/nowledge-co/community/issues/1104#issuecomment-7256044442): create the tunnel and public hostname in Cloudflare, configure its HTTPS origin and token from inside the container, then start it with `nmem remote-access start`. The issue reporter confirmed the tunnel running on ARM64.
 
